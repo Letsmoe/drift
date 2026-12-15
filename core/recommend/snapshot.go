@@ -31,6 +31,8 @@ type snapshot struct {
 	// lastPlayed maps a track to its latest play within the last week.
 	lastPlayed map[string]time.Time
 	steering   Steering
+	// daypart is the part of the user's local day the snapshot was taken in.
+	daypart Daypart
 }
 
 // Dislikes are read without a time window: a disliked track never comes back.
@@ -75,7 +77,9 @@ func (e *Engine) takeSnapshot(ctx context.Context) (*snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &snapshot{now: now, profile: profile, ignored: ignored, lastPlayed: lastPlayed, steering: steering}, nil
+	return &snapshot{
+		now: now, profile: profile, ignored: ignored, lastPlayed: lastPlayed, steering: steering, daypart: e.daypartAt(now),
+	}, nil
 }
 
 // profileAt builds the taste profile as of now, returning the ignored
@@ -110,7 +114,7 @@ func (e *Engine) profileAt(ctx context.Context, now time.Time) (*Profile, map[st
 		return nil, nil, err
 	}
 	profile := buildProfile(profileInput{
-		signals: signals, tracks: tracks, saved: saved, disliked: disliked, hidden: hidden, blocked: blocked, now: now,
+		signals: signals, tracks: tracks, saved: saved, disliked: disliked, hidden: hidden, blocked: blocked, now: now, location: e.location(),
 	})
 	return profile, ignored, nil
 }

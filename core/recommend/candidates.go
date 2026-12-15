@@ -93,7 +93,7 @@ func (e *Engine) generateCandidates(ctx context.Context, state *snapshot) (*cand
 	if err != nil {
 		return nil, err
 	}
-	plan := newSourcePlan(state.profile, queries, state.steering)
+	plan := newSourcePlan(state.profile, queries, state.steering, state.daypart)
 	runLimited(ctx, e.logger, plan.primaryTasks(e.catalog))
 	plan.chooseExploreArtists(state.profile)
 	runLimited(ctx, e.logger, plan.exploreTasks(e.catalog))

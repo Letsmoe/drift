@@ -72,6 +72,36 @@ const (
 	skipGrace = 5 * time.Minute
 )
 
+// Time of day (see daypart.go). Plays are weighed by how close the hour they
+// happened at is to the hour of the request, blended with the all-day weight.
+const (
+	// Daypart boundaries in local hours: morning from 5, day from 11, evening
+	// from 17 and night from 22 until 5. A daypart names the mix and keys the
+	// memoized feed; the lean itself is the smooth kernel below.
+	daypartMorningStart = 5
+	daypartDayStart     = 11
+	daypartEveningStart = 17
+	daypartNightStart   = 22
+	// daypartBlend is how much of a play's weight comes from its closeness to
+	// the current hour; the rest is the all-day weight.
+	daypartBlend = 0.35
+	// daypartKernelWidthHours is the standard deviation of the bell curve
+	// (wrapped around midnight) that rates how close two hours are.
+	daypartKernelWidthHours = 3.0
+	// daypartMinimumPlays is how many plays the history needs before it leans
+	// at all; fewer say nothing about habits.
+	daypartMinimumPlays = 8
+	// daypartMaxFactor caps how much one play's weight can grow.
+	daypartMaxFactor = 2.5
+	// daypartSeedLean is how much stronger a seed must be at this hour than
+	// over the whole day to count as a seed of the daypart's mix, and
+	// daypartMixMinimumSeeds how many such seeds the mix needs to be offered.
+	daypartSeedLean        = 1.25
+	daypartMixMinimumSeeds = 2
+	// daypartMixSeedLimit is how many of the leaning seeds feed the mix.
+	daypartMixSeedLimit = 3
+)
+
 // Candidate generation sizes.
 const (
 	// seedMinimumWeight is the decayed signal weight a track needs to seed

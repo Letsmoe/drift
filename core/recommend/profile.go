@@ -57,6 +57,9 @@ type Seed struct {
 	VideoID string  `json:"videoId"`
 	Title   string  `json:"title"`
 	Weight  float64 `json:"weight"`
+	// lean is the seed's weight at the current hour divided by its all-day
+	// weight: above 1 for a track played mostly around this time of day.
+	lean float64
 }
 
 // profileInput is everything buildProfile reads.
@@ -68,6 +71,9 @@ type profileInput struct {
 	hidden   map[string]bool
 	blocked  blocks
 	now      time.Time
+	// location is the user's time zone, which decides the hour of day plays
+	// are compared at; nil means the zone of now.
+	location *time.Location
 }
 
 // Empty reports whether there is no signal yet (cold start).
@@ -96,8 +102,8 @@ func buildProfile(input profileInput) *Profile {
 		BlockedPodcasts: input.blocked.podcasts,
 		SignalCount:     len(input.signals),
 	}
-	trackWeights := decayedTrackWeights(input.signals, input.now)
-	for videoID, weight := range trackWeights {
+	weights := decayedTrackWeights(input.signals, localTime(input.now, input.location))
+	for videoID, weight := range weights.leaning {
 		track, found := input.tracks[videoID]
 		if found {
 			profile.addTrack(track, weight)
@@ -106,15 +112,34 @@ func buildProfile(input profileInput) *Profile {
 	profile.addSaved(input.saved)
 	normalizeAffinities(profile.Artists)
 	normalizeAffinities(profile.Albums)
-	profile.Seeds = seedsFrom(trackWeights, input.tracks)
+	profile.Seeds = seedsFrom(weights, input.tracks)
 	return profile
 }
 
-// decayedTrackWeights sums each track's signals after time decay.
-func decayedTrackWeights(signals []signal, now time.Time) map[string]float64 {
-	weights := map[string]float64{}
+// localTime is moment in location, or unchanged when there is none.
+func localTime(moment time.Time, location *time.Location) time.Time {
+	if location == nil {
+		return moment
+	}
+	return moment.In(location)
+}
+
+// trackWeights holds each track's summed signal weight twice: as it is over
+// the whole day and as it leans towards the current hour of day.
+type trackWeights struct {
+	allDay  map[string]float64
+	leaning map[string]float64
+}
+
+// decayedTrackWeights sums each track's signals after time decay. now carries
+// the user's time zone.
+func decayedTrackWeights(signals []signal, now time.Time) trackWeights {
+	weights := trackWeights{allDay: map[string]float64{}, leaning: map[string]float64{}}
+	lean := newHourLean(signals, now)
 	for _, entry := range signals {
-		weights[entry.videoID] += entry.weight * decayFactor(now.Sub(entry.at), AffinityHalfLife)
+		decayed := entry.weight * decayFactor(now.Sub(entry.at), AffinityHalfLife)
+		weights.allDay[entry.videoID] += decayed
+		weights.leaning[entry.videoID] += decayed * lean.factor(entry)
 	}
 	return weights
 }
@@ -184,12 +209,12 @@ func normalizeAffinities(affinities map[string]float64) {
 }
 
 // seedsFrom picks the tracks strong enough to seed radios, strongest first.
-func seedsFrom(trackWeights map[string]float64, tracks map[string]music.Track) []Seed {
+func seedsFrom(weights trackWeights, tracks map[string]music.Track) []Seed {
 	seeds := []Seed{}
-	for videoID, weight := range trackWeights {
+	for videoID, weight := range weights.leaning {
 		track, found := tracks[videoID]
 		if found && weight >= seedMinimumWeight {
-			seeds = append(seeds, Seed{VideoID: videoID, Title: track.Title, Weight: weight})
+			seeds = append(seeds, Seed{VideoID: videoID, Title: track.Title, Weight: weight, lean: leanOf(weight, weights.allDay[videoID])})
 		}
 	}
 	sort.Slice(seeds, func(left, right int) bool {
@@ -202,6 +227,15 @@ func seedsFrom(trackWeights map[string]float64, tracks map[string]music.Track) [
 		seeds = seeds[:seedLimit]
 	}
 	return seeds
+}
+
+// leanOf is the weight at the current hour relative to the all-day weight; 1
+// when the track has no positive all-day weight to compare with.
+func leanOf(leaningWeight, allDayWeight float64) float64 {
+	if allDayWeight <= 0 {
+		return 1
+	}
+	return leaningWeight / allDayWeight
 }
 
 // TopEntities returns up to limit ids with a positive value, highest first

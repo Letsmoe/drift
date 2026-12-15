@@ -114,7 +114,7 @@ func newTestEnvironment(t *testing.T) *testEnvironment {
 	}
 	t.Cleanup(func() { _ = lib.Close() })
 	catalog := newFakeCatalog()
-	engine := New(lib, catalog, WithClock(clock.now))
+	engine := New(lib, catalog, WithClock(clock.now), WithLocation(time.UTC))
 	return &testEnvironment{engine: engine, library: lib, catalog: catalog, clock: clock}
 }
 

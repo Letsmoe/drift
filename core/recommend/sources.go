@@ -24,22 +24,33 @@ type sourcePlan struct {
 	steering    Steering
 	moodQueries []string
 	moods       [][]music.Track
+
+	// daypart and daypartSeeds name the mix whose seeds lean towards the
+	// current hour; their radios carry the daypart reason.
+	daypart      Daypart
+	daypartSeeds map[string]bool
 }
 
 // newSourcePlan picks the seeds, top artists and searches to fetch for.
-func newSourcePlan(profile *Profile, queries []string, steering Steering) *sourcePlan {
+func newSourcePlan(profile *Profile, queries []string, steering Steering, daypart Daypart) *sourcePlan {
 	artistIDs := TopEntities(profile.Artists, steering.topArtistBudget())
 	moodSearches := moodQueries(steering)
+	daypartSeeds := map[string]bool{}
+	for _, seed := range profile.daypartSeeds() {
+		daypartSeeds[seed.VideoID] = true
+	}
 	return &sourcePlan{
-		seeds:       profile.Seeds,
-		artistIDs:   artistIDs,
-		queries:     queries,
-		radios:      make([][]music.Track, len(profile.Seeds)),
-		artistPages: make([]*music.ArtistPage, len(artistIDs)),
-		searches:    make([][]music.Track, len(queries)),
-		steering:    steering,
-		moodQueries: moodSearches,
-		moods:       make([][]music.Track, len(moodSearches)),
+		daypart:      daypart,
+		daypartSeeds: daypartSeeds,
+		seeds:        profile.Seeds,
+		artistIDs:    artistIDs,
+		queries:      queries,
+		radios:       make([][]music.Track, len(profile.Seeds)),
+		artistPages:  make([]*music.ArtistPage, len(artistIDs)),
+		searches:     make([][]music.Track, len(queries)),
+		steering:     steering,
+		moodQueries:  moodSearches,
+		moods:        make([][]music.Track, len(moodSearches)),
 	}
 }
 
@@ -188,9 +199,18 @@ func (plan *sourcePlan) radioCandidates() []candidate {
 		seedFactor := 1 - seedWeightInfluence + seedWeightInfluence*seed.Weight/strongestWeight
 		tracks := withoutTrack(plan.radios[index], seed.VideoID, radioTracksPerSeed)
 		prior := sourcePriors[SourceRadio] * seedFactor
-		candidates = append(candidates, trackCandidates(tracks, SourceRadio, prior, relatedReason(seed))...)
+		candidates = append(candidates, trackCandidates(tracks, SourceRadio, prior, plan.radioReason(seed))...)
 	}
 	return candidates
+}
+
+// radioReason explains a seed's radio: the daypart's mix for seeds that lean
+// towards the current hour, otherwise the seed itself.
+func (plan *sourcePlan) radioReason(seed Seed) Reason {
+	if plan.daypartSeeds[seed.VideoID] {
+		return daypartReason(plan.daypart)
+	}
+	return relatedReason(seed)
 }
 
 // withoutTrack drops one track from the list and keeps at most limit.
