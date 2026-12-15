@@ -48,6 +48,7 @@ func (core *Core) startDownloads(dataDir string) {
 		download.WithLogger(core.logger),
 		download.WithListener(core.emitDownloadUpdate),
 		download.WithCoverURL(core.coverURL),
+		download.WithLyrics(core.lyrics),
 	)
 	if err != nil {
 		core.logger.Error("downloads failed to open", "error", err)
@@ -177,6 +178,15 @@ func (core *Core) ResumeDownloads() {
 func (core *Core) SetAllowDownloads(allowed bool) {
 	if core.downloads != nil {
 		core.downloads.SetAllowDownloads(allowed)
+	}
+}
+
+// SetAllowLRCLIBForDownloads says whether downloading a song may also ask lrclib.net
+// for its lyrics, mirroring the app's LRCLIB setting (off by default). Without it a
+// download still keeps YouTube's lyrics for offline use.
+func (core *Core) SetAllowLRCLIBForDownloads(allowed bool) {
+	if core.downloads != nil {
+		core.downloads.SetAllowLRCLIB(allowed)
 	}
 }
 

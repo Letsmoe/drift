@@ -288,24 +288,11 @@ private fun lyricsOrNone(lines: List<LyricLine>): ShareLyrics {
     return ShareLyrics.Ready(lines)
 }
 
-// Takes what the lyrics view already loaded, so another song's lookup does not push it out of that cache.
+// Reads through the repository, which the lyrics view and the prefetch share, and then the core's cache.
 private suspend fun lookUpLyrics(container: AppContainer, track: Track, allowLrclib: Boolean): ShareLyrics {
-    val cached = container.lyricsRepository.cached(track, allowLrclib)
-    if (cached is LyricsState.Found) {
-        return lyricsOrNone(cached.lyrics.lines)
+    val state = container.lyricsRepository.load(track, allowLrclib)
+    if (state is LyricsState.Found) {
+        return lyricsOrNone(state.lyrics.lines)
     }
-    if (cached != null) {
-        return ShareLyrics.None
-    }
-    try {
-        val lyrics = container.core.trackLyrics(track, allowLrclib)
-        if (lyrics == null) {
-            return ShareLyrics.None
-        }
-        return lyricsOrNone(lyrics.lines)
-    } catch (cancellation: CancellationException) {
-        throw cancellation
-    } catch (failure: Exception) {
-        return ShareLyrics.None
-    }
+    return ShareLyrics.None
 }

@@ -23,6 +23,7 @@ func (app *App) startDownloads() {
 	}
 	manager, err := download.New(app.library, app.resolver, filepath.Join(app.dataDirectory, "downloads"),
 		download.WithCatalog(app.innertube),
+		download.WithLyrics(app.lyrics),
 		download.WithLogger(app.logger),
 		download.WithListener(app.emitDownloadUpdate),
 		download.WithCoverURL(func(videoID string) string { return app.streamBaseURL + stream.CoverPath(videoID) }),

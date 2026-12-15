@@ -27,11 +27,38 @@ class LyricsRepositoryTest {
     }
 
     @Test
-    fun forgetsTheOldTrackWhenAnotherOneIsLoaded() = runBlocking {
+    fun remembersSeveralTracksAtOnce() = runBlocking {
         val repository = LyricsRepository { _, _ -> lyrics }
         repository.load(firstTrack, false)
         repository.load(secondTrack, false)
-        assertNull(repository.cached(firstTrack, false))
+        assertEquals(LyricsState.Found(lyrics), repository.cached(firstTrack, false))
+        assertEquals(LyricsState.Found(lyrics), repository.cached(secondTrack, false))
+    }
+
+    @Test
+    fun forgetsTheLeastRecentlyUsedTrackWhenFull() = runBlocking {
+        val repository = LyricsRepository(capacity = 2) { _, _ -> lyrics }
+        val thirdTrack = Track(videoId = "third")
+        repository.load(firstTrack, false)
+        repository.load(secondTrack, false)
+        repository.cached(firstTrack, false)
+        repository.load(thirdTrack, false)
+        assertNull(repository.cached(secondTrack, false))
+        assertEquals(LyricsState.Found(lyrics), repository.cached(firstTrack, false))
+        assertEquals(LyricsState.Found(lyrics), repository.cached(thirdTrack, false))
+    }
+
+    @Test
+    fun aPrefetchedTrackOpensWithoutFetching() = runBlocking {
+        var fetches = 0
+        val repository = LyricsRepository { _, _ ->
+            fetches += 1
+            lyrics
+        }
+        repository.prefetch(secondTrack, false)
+        assertEquals(LyricsState.Found(lyrics), repository.cached(secondTrack, false))
+        assertEquals(LyricsState.Found(lyrics), repository.load(secondTrack, false))
+        assertEquals(1, fetches)
     }
 
     @Test

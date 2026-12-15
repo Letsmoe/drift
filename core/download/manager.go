@@ -67,15 +67,18 @@ type Manager struct {
 	backoff      func(attempt int) time.Duration
 	coverURL     func(videoID string) string
 	listener     func(Update)
+	lyrics       LyricsReader
 
 	// syncMutex serializes collection syncs, which read, diff and rewrite membership.
 	syncMutex sync.Mutex
 
-	mutex    sync.Mutex
-	paused   bool
-	allowed  bool
-	active   map[string]context.CancelCauseFunc
-	progress map[string]*progressState
+	mutex   sync.Mutex
+	paused  bool
+	allowed bool
+	// allowLRCLIB lets downloads ask lrclib.net for lyrics; off until the app says so.
+	allowLRCLIB bool
+	active      map[string]context.CancelCauseFunc
+	progress    map[string]*progressState
 
 	ctx    context.Context
 	cancel context.CancelFunc
