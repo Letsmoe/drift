@@ -30,6 +30,25 @@ fun playerViewOf(own: QueueState, jam: JamState, playingVideoId: String?): Playe
     return PlayerView(partyEntryOf(hostQueue, playingVideoId), hostQueue.context)
 }
 
+/** The queue the queue sheet shows; [isHostQueue] means this phone may look at it but not change it. */
+data class QueueView(val state: QueueState, val isHostQueue: Boolean)
+
+/**
+ * A party speaker guest plays the host's queue, so that is the one its queue sheet shows, read-only
+ * (the host owns it). Everyone else sees and edits the queue of their own phone. A guest that has
+ * not received the host's queue yet sees an empty one rather than its own.
+ */
+fun queueViewOf(own: QueueState, jam: JamState): QueueView {
+    if (!jam.isGuestInParty) {
+        return QueueView(own, isHostQueue = false)
+    }
+    val hostQueue = jam.queue
+    if (hostQueue == null) {
+        return QueueView(QueueState.Empty, isHostQueue = true)
+    }
+    return QueueView(hostQueue, isHostQueue = true)
+}
+
 private fun partyEntryOf(hostQueue: QueueState, playingVideoId: String?): QueueEntry? {
     val current = hostQueue.currentEntry
     if (playingVideoId.isNullOrEmpty() || current?.track?.videoId == playingVideoId) {

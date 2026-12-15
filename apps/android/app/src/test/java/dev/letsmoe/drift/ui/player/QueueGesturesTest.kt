@@ -27,6 +27,12 @@ class QueueGesturesTest {
     }
 
     @Test
+    fun aReadOnlyQueueAcceptsNoGesture() {
+        assertTrue(gesturesFor(queuePosition = 3, currentIndex = 2, isReadOnly = true).isEmpty())
+        assertTrue(gesturesFor(queuePosition = 5, currentIndex = 2, isReadOnly = true).isEmpty())
+    }
+
+    @Test
     fun theEntryRightAfterTheCurrentOneCannotBePlayedNext() {
         val gestures = gesturesFor(queuePosition = 3, currentIndex = 2)
 
