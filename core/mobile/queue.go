@@ -75,6 +75,16 @@ func (core *Core) QueuePlayNext(tracksJSON string) (string, error) {
 	return mustEncode(core.queue.PlayNext(tracks)), nil
 }
 
+// QueueInsert inserts tracks at index within the upcoming entries, which puts a removed entry back.
+func (core *Core) QueueInsert(tracksJSON string, index int) (string, error) {
+	var tracks []music.Track
+	err := decode(tracksJSON, &tracks)
+	if err != nil {
+		return "", err
+	}
+	return mustEncode(core.queue.Insert(tracks, index)), nil
+}
+
 // QueueAdd appends tracks to the queue.
 func (core *Core) QueueAdd(tracksJSON string) (string, error) {
 	var tracks []music.Track
