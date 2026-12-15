@@ -40,6 +40,9 @@ import dev.letsmoe.drift.ui.LocalSnackbarHostState
 import dev.letsmoe.drift.ui.player.MiniPlayer
 import dev.letsmoe.drift.ui.player.NowPlayingOverlay
 import dev.letsmoe.drift.ui.player.rememberNowPlayingArtColors
+import dev.letsmoe.drift.ui.share.LocalOpenShareCard
+import dev.letsmoe.drift.ui.share.ShareCardHost
+import dev.letsmoe.drift.ui.share.ShareCardRequest
 import dev.letsmoe.drift.ui.screens.album.AlbumScreen
 import dev.letsmoe.drift.ui.screens.artist.ArtistScreen
 import dev.letsmoe.drift.ui.screens.discover.DiscoverScreen
@@ -88,12 +91,14 @@ fun AppShell() {
     val selectedTab = selectedTabOf(navController)
     // Discover plays its own previews, so the queue's mini player would only get in the way there.
     val isMiniPlayerHidden = isPlayerShown || selectedTab == Tab.Discover
+    var shareCardRequest by remember { mutableStateOf<ShareCardRequest?>(null) }
     OpenJamForInvites(navController)
     OpenNewReleasesFromNotification(navController)
 
     CompositionLocalProvider(
         LocalNavController provides navController,
         LocalOpenNowPlaying provides { isNowPlayingOpen = true },
+        LocalOpenShareCard provides { request -> shareCardRequest = request },
         LocalSnackbarHostState provides snackbarHostState,
         LocalBottomOverlayPadding provides overlayHeight,
         LocalArtColors provides artColors,
@@ -121,6 +126,7 @@ fun AppShell() {
                     sharedTransitionScope = this@SharedTransitionLayout,
                     onClose = { isNowPlayingOpen = false },
                 )
+                ShareCardHost(request = shareCardRequest, onClose = { shareCardRequest = null })
                 AppSnackbarHost(
                     hostState = snackbarHostState,
                     isPlayerShown = isPlayerShown,

@@ -5,7 +5,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -36,6 +37,8 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -66,10 +69,10 @@ private enum class LinePosition { Past, Active, Upcoming }
 /**
  * The lines of [lyrics]. Synced lyrics follow the playing position, highlight the current line and
  * seek when a line is tapped; dragging the list pauses following for a few seconds. Plain lyrics
- * are just scrollable text.
+ * are just scrollable text. Pressing and holding any line calls [onShareLine] with its index.
  */
 @Composable
-internal fun LyricsLines(lyrics: Lyrics, tint: Color, modifier: Modifier = Modifier) {
+internal fun LyricsLines(lyrics: Lyrics, tint: Color, onShareLine: (Int) -> Unit, modifier: Modifier = Modifier) {
     val player = LocalAppContainer.current.playerController
     val positionMs = player.positionMs.collectAsStateWithLifecycle()
     val activeIndexState = remember(lyrics) {
@@ -105,6 +108,7 @@ internal fun LyricsLines(lyrics: Lyrics, tint: Color, modifier: Modifier = Modif
                         isFollowing.value = true
                         player.seekTo(line.startMs)
                     },
+                    onLongClick = { onShareLine(index) },
                 )
             }
             item { Spacer(Modifier.height(if (lyrics.synced) maxHeight else 24.dp)) }
@@ -162,31 +166,47 @@ private fun LyricLineRow(
     tint: Color,
     isSynced: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     if (line.text.isEmpty()) {
         Spacer(Modifier.height(20.dp))
         return
     }
     if (!isSynced) {
-        PlainLine(line.text, tint)
+        PlainLine(line.text, tint, onLongClick)
         return
     }
-    SyncedLine(line.text, position, tint, onClick)
+    SyncedLine(line.text, position, tint, onClick, onLongClick)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PlainLine(text: String, tint: Color) {
+private fun PlainLine(text: String, tint: Color, onLongClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
         color = lineColor(LinePosition.Active, tint),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                indication = null,
+                interactionSource = remember { MutableInteractionSource() },
+                onClick = {},
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                },
+            )
+            .padding(vertical = 6.dp),
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SyncedLine(text: String, position: LinePosition, tint: Color, onClick: () -> Unit) {
+private fun SyncedLine(text: String, position: LinePosition, tint: Color, onClick: () -> Unit, onLongClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
+    val haptics = LocalHapticFeedback.current
     val color by animateColorAsState(lineColor(position, tint), tween(HIGHLIGHT_MS), label = "lyricLineColor")
     val scale by animateFloatAsState(
         targetValue = if (position == LinePosition.Active) 1f else INACTIVE_LINE_SCALE,
@@ -205,7 +225,15 @@ private fun SyncedLine(text: String, position: LinePosition, tint: Color, onClic
                 scaleY = scale
                 transformOrigin = TransformOrigin(0f, 0.5f)
             }
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                },
+            )
             .padding(vertical = 10.dp),
     )
 }
