@@ -58,9 +58,6 @@ class QueuePlaybackDriver(
     /** The entry the player holds paused with no play started; the first play starts the play record. */
     private var pausedEntryId: Long? = null
 
-    /** The entry the player holds paused with no play started; the first play starts the play record. */
-    private var pausedEntryId: Long? = null
-
     /** While the jam's party speaker plays, the schedule drives the player and the queue does not. */
     private var partySuspended = false
 
