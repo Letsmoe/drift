@@ -45,6 +45,10 @@ type Entry struct {
 	// Played marks entries that have been current. Entries before the current one
 	// can be unplayed: Play keeps the tracks before its start track for Previous.
 	Played bool `json:"played"`
+	// Hidden marks entries whose song or artist the user hid. Next, Advance and
+	// Previous step over them; Jump and Play still start them. It is worked out
+	// for each State and never stored.
+	Hidden bool `json:"hidden,omitempty"`
 }
 
 // State is a snapshot of the queue.
@@ -82,6 +86,14 @@ func WithExtender(extender Extender) Option {
 func WithRecommender(recommender Recommender) Option {
 	return func(queue *Queue) {
 		queue.recommender = recommender
+	}
+}
+
+// WithHidden sets the test for hidden tracks. It runs under the queue's lock for
+// every entry, so it must answer from memory.
+func WithHidden(isHidden func(music.Track) bool) Option {
+	return func(queue *Queue) {
+		queue.isHidden = isHidden
 	}
 }
 
@@ -138,6 +150,7 @@ type Queue struct {
 
 	extender    Extender
 	recommender Recommender
+	isHidden    func(music.Track) bool
 	onChange    func(State)
 	logger      *slog.Logger
 	random      *rand.Rand
@@ -169,6 +182,7 @@ func (queue *Queue) stateLocked() State {
 	entries := make([]Entry, len(queue.items))
 	for position, queued := range queue.items {
 		entries[position] = queued.entry
+		entries[position].Hidden = queue.hiddenLocked(queued.entry)
 	}
 	return State{
 		Entries:      entries,
@@ -229,6 +243,15 @@ func (queue *Queue) renumberLocked() {
 func (queue *Queue) newItemLocked(track music.Track, kind music.ItemKind, autoplay bool) item {
 	queue.nextEntryID++
 	return item{entry: Entry{ID: queue.nextEntryID, Track: track, Kind: kind, Autoplay: autoplay}}
+}
+
+// hiddenLocked reports whether the entry's song or artist is hidden. Episodes
+// are never hidden.
+func (queue *Queue) hiddenLocked(entry Entry) bool {
+	if queue.isHidden == nil || entry.Kind == music.ItemKindEpisode {
+		return false
+	}
+	return queue.isHidden(entry.Track)
 }
 
 func (queue *Queue) positionOfLocked(entryID int64) int {

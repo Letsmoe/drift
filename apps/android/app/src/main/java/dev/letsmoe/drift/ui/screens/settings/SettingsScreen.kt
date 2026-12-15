@@ -10,13 +10,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.letsmoe.drift.recommendations.describeHidden
 import dev.letsmoe.drift.settings.CrossfadeSeconds
 import dev.letsmoe.drift.settings.SettingsStore
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.LocalBottomOverlayPadding
 import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.components.DetailTopBar
+import dev.letsmoe.drift.ui.components.SettingsNavigationRow
 import dev.letsmoe.drift.ui.components.SettingsSection
+import dev.letsmoe.drift.ui.navigation.openHidden
 import dev.letsmoe.drift.ui.components.SettingsSliderRow
 import dev.letsmoe.drift.ui.components.SettingsSwitchRow
 
@@ -37,7 +40,21 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             LyricsSection(settings)
             DownloadsSection(settings)
             SmartDownloadsSection()
+            RecommendationsSection(onOpenHidden = navController::openHidden)
         }
+    }
+}
+
+@Composable
+private fun RecommendationsSection(onOpenHidden: () -> Unit) {
+    val hiddenItems by LocalAppContainer.current.hiddenState.items.collectAsStateWithLifecycle()
+
+    SettingsSection(title = "Recommendations") {
+        SettingsNavigationRow(
+            title = "Hidden",
+            description = describeHidden(hiddenItems),
+            onClick = onOpenHidden,
+        )
     }
 }
 

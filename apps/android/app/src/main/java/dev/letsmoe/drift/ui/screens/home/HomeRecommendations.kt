@@ -27,9 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.letsmoe.drift.core.model.RecommendedItem
 import dev.letsmoe.drift.core.model.RecommendedRow
+import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.components.MediaCard
 import dev.letsmoe.drift.ui.components.MediaCardSize
@@ -38,6 +38,7 @@ import dev.letsmoe.drift.ui.components.ShelfRow
 import dev.letsmoe.drift.ui.components.SongTile
 import dev.letsmoe.drift.ui.components.TrackActionSheet
 import dev.letsmoe.drift.ui.components.moreOfThisPulse
+import dev.letsmoe.drift.ui.components.rememberIsDismissed
 import dev.letsmoe.drift.ui.navigation.EmphasizedEasing
 
 private const val FEED_CONTEXT = "recommend:feed"
@@ -61,7 +62,7 @@ fun RecommendedGrid(
     modifier: Modifier = Modifier,
 ) {
     val playerController = LocalAppContainer.current.playerController
-    val dismissedVideoIds by LocalAppContainer.current.feedbackState.dismissedVideoIds.collectAsStateWithLifecycle()
+    val isDismissed = rememberIsDismissed()
     var menuItem by remember { mutableStateOf<RecommendedItem?>(null) }
     val tracks = items.map { item -> item.track }
     val columns = items.withIndex().chunked(SONGS_PER_COLUMN)
@@ -84,7 +85,7 @@ fun RecommendedGrid(
                             placementSpec = tween(EXIT_MS, easing = EmphasizedEasing),
                         ),
                         width = columnWidth + ColumnGap,
-                        dismissedVideoIds = dismissedVideoIds,
+                        isDismissed = isDismissed,
                         onClick = { entry ->
                             viewModel.click(entry.value, entry.index)
                             playerController.playOrToggle(entry.value.track, tracks, entry.index, FEED_CONTEXT)
@@ -105,13 +106,13 @@ fun RecommendedGrid(
 private fun RecommendedColumn(
     column: List<IndexedValue<RecommendedItem>>,
     width: Dp,
-    dismissedVideoIds: Set<String>,
+    isDismissed: (Track) -> Boolean,
     onClick: (IndexedValue<RecommendedItem>) -> Unit,
     onLongClick: (IndexedValue<RecommendedItem>) -> Unit,
     onVisible: (IndexedValue<RecommendedItem>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isColumnShown = column.any { entry -> entry.value.track.videoId !in dismissedVideoIds }
+    val isColumnShown = column.any { entry -> !isDismissed(entry.value.track) }
     AnimatedVisibility(
         modifier = modifier,
         visible = isColumnShown,
@@ -121,7 +122,7 @@ private fun RecommendedColumn(
             for (entry in column) {
                 RecommendedTile(
                     item = entry.value,
-                    isShown = entry.value.track.videoId !in dismissedVideoIds,
+                    isShown = !isDismissed(entry.value.track),
                     onClick = { onClick(entry) },
                     onLongClick = { onLongClick(entry) },
                     onVisible = { onVisible(entry) },
@@ -169,9 +170,9 @@ fun RecommendedCardRow(
     modifier: Modifier = Modifier,
 ) {
     val playerController = LocalAppContainer.current.playerController
-    val dismissedVideoIds by LocalAppContainer.current.feedbackState.dismissedVideoIds.collectAsStateWithLifecycle()
+    val isDismissed = rememberIsDismissed()
     var menuItem by remember { mutableStateOf<RecommendedItem?>(null) }
-    val shownItems = row.items.filter { item -> item.track.videoId !in dismissedVideoIds }
+    val shownItems = row.items.filter { item -> !isDismissed(item.track) }
     if (shownItems.isEmpty()) {
         return
     }

@@ -10,6 +10,7 @@ import dev.letsmoe.drift.core.model.DownloadItem
 import dev.letsmoe.drift.core.model.DownloadStatus
 import dev.letsmoe.drift.core.model.DownloadSummary
 import dev.letsmoe.drift.core.model.DownloadUpdate
+import dev.letsmoe.drift.core.model.HiddenItems
 import dev.letsmoe.drift.core.model.HistoryPage
 import dev.letsmoe.drift.core.model.Hole
 import dev.letsmoe.drift.core.model.HomePage
@@ -319,6 +320,28 @@ class DriftCore(dataDirectory: String) {
 
     suspend fun recommendationFeedback(videoIds: List<String>): Map<String, TrackFeedback> =
         call { DriftJson.decodeFromString(core.recommendationFeedback(DriftJson.encodeToString(videoIds))) }
+
+    // Hidden songs and artists
+
+    /** Never recommends or plays [track] again; the queue skips it, searching and opening it still work. */
+    suspend fun hideSong(track: Track) {
+        call { core.hideSong(DriftJson.encodeToString(track)) }
+    }
+
+    /** Hides [artistId] and every song of theirs, featured ones included. */
+    suspend fun hideArtist(artistId: String, name: String) {
+        call { core.hideArtist(artistId, name) }
+    }
+
+    suspend fun unhideSong(videoId: String) {
+        call { core.unhideSong(videoId) }
+    }
+
+    suspend fun unhideArtist(artistId: String) {
+        call { core.unhideArtist(artistId) }
+    }
+
+    suspend fun hiddenItems(): HiddenItems = call { DriftJson.decodeFromString(core.hiddenItems()) }
 
     suspend fun recommendationSteering(): Steering =
         call { DriftJson.decodeFromString(core.recommendationSteering()) }

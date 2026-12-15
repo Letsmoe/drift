@@ -59,6 +59,15 @@ class CrossfadePlannerTest {
     }
 
     @Test
+    fun nextIndexStepsOverHiddenEntriesLikeTheCoreQueue() {
+        val hidden = setOf(1, 2)
+        assertEquals(3, CrossfadePlanner.nextIndex(4, 0, RepeatMode.Off) { position -> position in hidden })
+        assertEquals(null, CrossfadePlanner.nextIndex(3, 0, RepeatMode.Off) { position -> position in hidden })
+        assertEquals(0, CrossfadePlanner.nextIndex(4, 3, RepeatMode.All) { position -> position in hidden })
+        assertEquals(null, CrossfadePlanner.nextIndex(3, 2, RepeatMode.All) { true })
+    }
+
+    @Test
     fun skipsSongsShorterThanThreeFadeLengths() {
         val shortSituation = situation(fadeSeconds = 6, durationMs = 17_999, positionMs = 15_000)
         assertFalse(CrossfadePlanner.shouldStart(shortSituation))

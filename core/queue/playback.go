@@ -67,31 +67,61 @@ func (queue *Queue) Advance() (state State, ok bool) {
 }
 
 func (queue *Queue) stepForwardLocked() bool {
-	if queue.index+1 < len(queue.items) {
-		queue.index++
-		return true
+	target := queue.nextPlayablePositionLocked()
+	if target < 0 {
+		return false
 	}
-	if queue.repeat == RepeatAll && len(queue.items) > 0 {
-		queue.index = 0
-		return true
-	}
-	return false
+	queue.index = target
+	return true
 }
 
-// Previous moves back one entry. At the start it wraps with RepeatAll and
-// otherwise stays.
+// nextPlayablePositionLocked is the first position after the current one that
+// is not hidden, wrapping to the start with RepeatAll, or -1 when there is none.
+func (queue *Queue) nextPlayablePositionLocked() int {
+	for position := queue.index + 1; position < len(queue.items); position++ {
+		if !queue.hiddenLocked(queue.items[position].entry) {
+			return position
+		}
+	}
+	if queue.repeat != RepeatAll {
+		return -1
+	}
+	for position := 0; position <= queue.index && position < len(queue.items); position++ {
+		if !queue.hiddenLocked(queue.items[position].entry) {
+			return position
+		}
+	}
+	return -1
+}
+
+// Previous moves back one entry that is not hidden. At the start it wraps with
+// RepeatAll and otherwise stays.
 func (queue *Queue) Previous() State {
 	return queue.apply(func() bool {
-		if queue.index > 0 {
-			queue.index--
-			return true
+		target := queue.previousPlayablePositionLocked()
+		if target < 0 {
+			return false
 		}
-		if queue.repeat == RepeatAll && len(queue.items) > 1 {
-			queue.index = len(queue.items) - 1
-			return true
-		}
-		return false
+		queue.index = target
+		return true
 	})
+}
+
+func (queue *Queue) previousPlayablePositionLocked() int {
+	for position := queue.index - 1; position >= 0; position-- {
+		if !queue.hiddenLocked(queue.items[position].entry) {
+			return position
+		}
+	}
+	if queue.repeat != RepeatAll {
+		return -1
+	}
+	for position := len(queue.items) - 1; position > queue.index; position-- {
+		if !queue.hiddenLocked(queue.items[position].entry) {
+			return position
+		}
+	}
+	return -1
 }
 
 // Jump makes the given entry current.

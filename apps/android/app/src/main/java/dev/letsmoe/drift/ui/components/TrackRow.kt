@@ -69,16 +69,19 @@ fun TrackRow(
     val isPlaying by container.playerController.isPlaying.collectAsStateWithLifecycle()
     val likedVideoIds by container.libraryState.likedVideoIds.collectAsStateWithLifecycle()
     val downloadState by rememberDownloadState(track.videoId)
+    val hiddenItems by container.hiddenState.items.collectAsStateWithLifecycle()
     var showActions by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
 
     val isCurrent = currentTrack?.videoId == track.videoId
+    val isHidden = kind != ItemKind.Episode && hiddenItems.hides(track)
     val titleColor = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
+            .hiddenDim(isHidden)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -113,6 +116,9 @@ fun TrackRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        if (isHidden) {
+            HiddenMark()
         }
         if (track.videoId in likedVideoIds) {
             Icon(

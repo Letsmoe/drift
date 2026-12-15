@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.letsmoe.drift.core.DriftCore
 import dev.letsmoe.drift.core.model.Album
 import dev.letsmoe.drift.core.model.Artist
@@ -67,6 +68,9 @@ fun TrackActionSheet(
     var showArtistPicker by remember { mutableStateOf(false) }
     // The artist picker serves "Go to artist" and "Rabbit hole"; this says which one asked.
     var pickerIsForRabbitHole by remember { mutableStateOf(false) }
+    var showHideArtistPicker by remember { mutableStateOf(false) }
+    var artistToHide by remember { mutableStateOf<Artist?>(null) }
+    val hideActions = rememberHideActions()
 
     val openAlbum = onOpenAlbum ?: { album: Album -> navController.openAlbum(album.id) }
     val openArtist = onOpenArtist ?: { artist: Artist -> navController.openArtist(artist.id) }
@@ -93,6 +97,13 @@ fun TrackActionSheet(
                 pickerIsForRabbitHole = true
                 showArtistPicker = true
             },
+            onHideArtist = {
+                if (linkedArtists.size == 1) {
+                    artistToHide = linkedArtists.first()
+                } else {
+                    showHideArtistPicker = true
+                }
+            },
         )
     }
 
@@ -105,8 +116,31 @@ fun TrackActionSheet(
             },
         )
     }
+    if (showHideArtistPicker) {
+        ArtistPickerDialog(
+            title = "Hide artist",
+            artists = linkedArtists,
+            onPick = { artist ->
+                showHideArtistPicker = false
+                artistToHide = artist
+            },
+            onDismiss = { showHideArtistPicker = false },
+        )
+    }
+    artistToHide?.let { artist ->
+        ConfirmHideArtistDialog(
+            artist = artist,
+            onConfirm = {
+                hideActions.hideArtist(artist)
+                artistToHide = null
+                onDismiss()
+            },
+            onDismiss = { artistToHide = null },
+        )
+    }
     if (showArtistPicker) {
         ArtistPickerDialog(
+            title = "Go to artist",
             artists = linkedArtists,
             onPick = { artist ->
                 showArtistPicker = false
@@ -135,9 +169,13 @@ private fun TrackActionRows(
     onSaveToPlaylist: () -> Unit,
     onPickArtist: () -> Unit,
     onPickArtistForRabbitHole: () -> Unit,
+    onHideArtist: () -> Unit,
 ) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
+    val hideActions = rememberHideActions()
+    val hiddenItems by container.hiddenState.items.collectAsStateWithLifecycle()
+    val isSongHidden = hiddenItems.songs.any { song -> song.track.videoId == track.videoId }
     // Outlives the sheet, which closes right after starting the radio.
     val scope = container.applicationScope
     val linkedArtists = track.artists.filter { artist -> artist.id.isNotEmpty() }
@@ -193,6 +231,39 @@ private fun TrackActionRows(
                 dismiss()
             })
         }
+        if (kind != ItemKind.Episode) {
+            HideRows(
+                isSongHidden = isSongHidden,
+                hasArtist = linkedArtists.isNotEmpty(),
+                onHideSong = {
+                    hideActions.hideSong(track)
+                    dismiss()
+                },
+                onUnhideSong = {
+                    hideActions.unhideSong(track)
+                    dismiss()
+                },
+                onHideArtist = onHideArtist,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HideRows(
+    isSongHidden: Boolean,
+    hasArtist: Boolean,
+    onHideSong: () -> Unit,
+    onUnhideSong: () -> Unit,
+    onHideArtist: () -> Unit,
+) {
+    if (isSongHidden) {
+        ActionRow(DriftIcons.Hidden, "Unhide song", onUnhideSong, isActive = true)
+    } else {
+        ActionRow(DriftIcons.Hidden, "Hide song", onHideSong)
+    }
+    if (hasArtist) {
+        ActionRow(DriftIcons.Hidden, "Hide artist", onHideArtist)
     }
 }
 
@@ -256,10 +327,10 @@ fun trackSubtitle(track: Track): String {
 }
 
 @Composable
-private fun ArtistPickerDialog(artists: List<Artist>, onPick: (Artist) -> Unit, onDismiss: () -> Unit) {
+private fun ArtistPickerDialog(title: String, artists: List<Artist>, onPick: (Artist) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Go to artist") },
+        title = { Text(title) },
         text = {
             Column {
                 for (artist in artists) {

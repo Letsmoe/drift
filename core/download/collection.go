@@ -301,6 +301,8 @@ func (manager *Manager) handleLibraryChange(change library.Change) {
 			{Kind: CollectionLikes, ID: LikedID},
 			{Kind: CollectionSmart, ID: SmartID},
 		}
+	case library.ChangeBlocks:
+		refs = []CollectionRef{{Kind: CollectionSmart, ID: SmartID}}
 	case library.ChangePlaylist:
 		refs = []CollectionRef{{Kind: CollectionLocalPlaylist, ID: change.ID}}
 	case library.ChangeSmartPlaylist:
@@ -314,7 +316,7 @@ func (manager *Manager) handleLibraryChange(change library.Change) {
 		for _, ref := range refs {
 			manager.refreshIfKept(ref)
 		}
-		if change.Kind == library.ChangeLikes || change.Kind == library.ChangePlaylist {
+		if change.Kind == library.ChangeLikes || change.Kind == library.ChangePlaylist || change.Kind == library.ChangeBlocks {
 			manager.refreshKeptSmartPlaylists()
 		}
 	}()

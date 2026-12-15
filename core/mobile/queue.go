@@ -42,6 +42,7 @@ func (core *Core) newQueue() *queue.Queue {
 	return queue.New(
 		queue.WithExtender(engineExtender{core: core}),
 		queue.WithRecommender(engineExtender{core: core}),
+		queue.WithHidden(core.isTrackHidden),
 		queue.WithOnChange(core.emitQueueState),
 		queue.WithLogger(core.logger),
 	)

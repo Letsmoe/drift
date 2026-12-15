@@ -118,7 +118,7 @@ class Crossfader(
             positionMs = mainPlayer.currentPosition,
             durationMs = durationMs,
             isPlaying = mainPlayer.isPlaying,
-            hasNextEntry = CrossfadePlanner.hasNextEntry(queue.entries.size, queue.index, queue.repeat),
+            hasNextEntry = GaplessPlanner.nextEntry(queue) != null,
             continuesAlbum = GaplessPlanner.nextAlbumEntry(queue) != null,
         )
     }
