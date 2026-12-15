@@ -106,7 +106,8 @@ func (library *Library) Playlists(ctx context.Context) ([]PlaylistSummary, error
 	rows, err := library.db.QueryContext(ctx, `SELECT p.id, p.name, p.description, p.updated_at,
 		(SELECT COUNT(*) FROM playlist_entry e WHERE e.playlist_id = p.id),
 		(SELECT t.thumbnails FROM playlist_entry e JOIN track t ON t.video_id = e.video_id
-			WHERE e.playlist_id = p.id ORDER BY e.position LIMIT 1)
+			WHERE e.playlist_id = p.id ORDER BY e.position LIMIT 1),
+		(SELECT e.video_id FROM playlist_entry e WHERE e.playlist_id = p.id ORDER BY e.position LIMIT 1)
 		FROM playlist p ORDER BY p.updated_at DESC, p.created_at DESC, p.id`)
 	if err != nil {
 		return nil, fmt.Errorf("library: query playlists: %w", err)
@@ -130,8 +131,8 @@ func (library *Library) Playlists(ctx context.Context) ([]PlaylistSummary, error
 func scanPlaylistSummary(row rowScanner) (PlaylistSummary, error) {
 	var summary PlaylistSummary
 	var updatedAt string
-	var thumbnails sql.NullString
-	err := row.Scan(&summary.ID, &summary.Name, &summary.Description, &updatedAt, &summary.TrackCount, &thumbnails)
+	var thumbnails, firstVideoID sql.NullString
+	err := row.Scan(&summary.ID, &summary.Name, &summary.Description, &updatedAt, &summary.TrackCount, &thumbnails, &firstVideoID)
 	if err != nil {
 		return PlaylistSummary{}, fmt.Errorf("scan playlist: %w", err)
 	}
@@ -147,6 +148,8 @@ func scanPlaylistSummary(row rowScanner) (PlaylistSummary, error) {
 	if err != nil {
 		return PlaylistSummary{}, fmt.Errorf("decode playlist cover: %w", err)
 	}
+	cover := music.Track{VideoID: firstVideoID.String, Thumbnails: summary.Thumbnails}
+	summary.Thumbnails = cover.WithoutLocalCover().Thumbnails
 	return summary, nil
 }
 

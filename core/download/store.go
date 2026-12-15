@@ -49,7 +49,7 @@ func (manager *Manager) inTransaction(ctx context.Context, change func(tx *sql.T
 // upsertDownload queues a track, or refreshes the metadata of a known one. A
 // failed download is queued again; explicit is never cleared by an upsert.
 func (manager *Manager) upsertDownload(ctx context.Context, db executor, track music.Track, kind music.ItemKind, explicit bool) error {
-	encoded, err := json.Marshal(track)
+	encoded, err := json.Marshal(track.WithoutLocalCover())
 	if err != nil {
 		return fmt.Errorf("download: encode track %s: %w", track.VideoID, err)
 	}
