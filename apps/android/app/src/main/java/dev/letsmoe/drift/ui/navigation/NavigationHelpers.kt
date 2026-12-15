@@ -45,6 +45,10 @@ fun NavController.openHistory() {
     navigate(Routes.History)
 }
 
+fun NavController.openRecap() {
+    navigate(Routes.Recap)
+}
+
 fun NavController.openSettings() {
     navigate(Routes.Settings)
 }

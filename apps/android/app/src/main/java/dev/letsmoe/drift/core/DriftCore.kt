@@ -29,6 +29,8 @@ import dev.letsmoe.drift.core.model.PodcastPage
 import dev.letsmoe.drift.core.model.QueueState
 import dev.letsmoe.drift.core.model.QueueStep
 import dev.letsmoe.drift.core.model.Feedback
+import dev.letsmoe.drift.core.model.Recap
+import dev.letsmoe.drift.core.model.RecapPeriod
 import dev.letsmoe.drift.core.model.RecommendedItem
 import dev.letsmoe.drift.core.model.RecommendedRow
 import dev.letsmoe.drift.core.model.TrackFeedback
@@ -204,6 +206,10 @@ class DriftCore(dataDirectory: String) {
     /** One page of the listening history, newest first; pass the previous page's cursor, empty for the first. */
     suspend fun history(cursor: String, limit: Int): HistoryPage =
         call { DriftJson.decodeFromString(core.history(cursor, limit.toLong())) }
+
+    /** The listening of the current [period] in [timeZoneId] (an IANA name) next to the one before; top lists hold [limit] entries. */
+    suspend fun recap(period: RecapPeriod, timeZoneId: String, limit: Int): Recap =
+        call { DriftJson.decodeFromString(core.recap(period.wireName, timeZoneId, limit.toLong())) }
 
     suspend fun recentSearches(limit: Int): List<String> =
         call { DriftJson.decodeFromString(core.recentSearches(limit.toLong())) }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import dev.letsmoe.drift.ui.components.LoadingMoreFooter
 import dev.letsmoe.drift.ui.components.OnNearEnd
 import dev.letsmoe.drift.ui.components.TrackRow
 import dev.letsmoe.drift.ui.icons.DriftIcons
+import dev.letsmoe.drift.ui.navigation.openRecap
 import dev.letsmoe.drift.ui.screens.common.LoadStateContent
 import dev.letsmoe.drift.ui.theme.Canvas
 import dev.letsmoe.drift.ui.theme.DriftTheme
@@ -54,7 +56,11 @@ fun HistoryScreen(modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {
-        DetailTopBar(title = "History", onBack = { navController.popBackStack() })
+        DetailTopBar(title = "History", onBack = { navController.popBackStack() }) {
+            IconButton(onClick = navController::openRecap) {
+                Icon(DriftIcons.Chart.outline, contentDescription = "Recap")
+            }
+        }
         LoadStateContent(state = state, onRetry = viewModel::retry) {
             HistoryList(viewModel = viewModel)
         }

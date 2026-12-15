@@ -45,5 +45,8 @@ object Routes {
     data object History
 
     @Serializable
+    data object Recap
+
+    @Serializable
     data object Settings
 }

@@ -14,6 +14,7 @@ fun contextLabel(context: String): String {
         "artist" -> "Artist"
         "podcast" -> "Podcast"
         "search" -> "Search"
+        "recap" -> "Your recap"
         "track" -> "Your queue"
         else -> context
     }
