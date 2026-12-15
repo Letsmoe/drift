@@ -208,6 +208,18 @@ func (core *Core) StreamURL(videoID string) string {
 	return core.streamBaseURL + stream.Path(videoID)
 }
 
+// SetDataSaver turns data saver on or off; the app owns the setting and sends
+// it at startup and on every change. While on, streaming picks a low-bitrate
+// format (about a third of the data) and Discover previews never fetch a heat
+// map. Downloads and the party speaker stay in the best quality. A stream
+// already playing keeps its format; the next song follows the new setting.
+func (core *Core) SetDataSaver(enabled bool) {
+	core.resolver.SetDataSaver(enabled)
+	if core.previews != nil {
+		core.previews.SetDataSaver(enabled)
+	}
+}
+
 // TrackGain is the gain in decibels that brings videoID to the common target
 // loudness (-14 LUFS, at most +6 dB), or 0 when YouTube gave no measurement.
 // It resolves the stream when the loudness is not remembered, which the player

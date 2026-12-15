@@ -120,6 +120,7 @@ class Crossfader(
             isPlaying = mainPlayer.isPlaying,
             hasNextEntry = GaplessPlanner.nextEntry(queue) != null,
             continuesAlbum = GaplessPlanner.nextAlbumEntry(queue) != null,
+            dataSaver = settings.dataSaver.value,
         )
     }
 

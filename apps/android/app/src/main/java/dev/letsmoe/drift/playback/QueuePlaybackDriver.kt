@@ -15,6 +15,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /** Seconds into a track after which Previous restarts it instead of going back. */
@@ -35,6 +36,8 @@ class QueuePlaybackDriver(
     private val scope: CoroutineScope,
     private val sleepTimer: SleepTimer,
     private val gains: TrackGains,
+    /** While true the next song is not loaded ahead of time. */
+    private val dataSaver: StateFlow<Boolean>,
 ) {
     private val reporter = PlayReporter(core, scope)
     private var loadedEntryId: Long? = null
@@ -95,6 +98,8 @@ class QueuePlaybackDriver(
         }
         // A timer that waits for the song to end needs the player to end, so it takes the prepared song away.
         scope.launch { sleepTimer.state.collect { syncPreparedEntry(core.queueState.value) } }
+        // Turning data saver on takes the loaded-ahead song away; turning it off brings it back.
+        scope.launch { dataSaver.collect { syncPreparedEntry(core.queueState.value) } }
         scope.launch { reportWhilePlaying() }
     }
 
@@ -314,8 +319,9 @@ class QueuePlaybackDriver(
 
     /**
      * Keeps the media item behind the current one in step with the queue: the next entry when it
-     * continues the album, otherwise nothing. With the next song already queued, ExoPlayer buffers it
-     * ahead and switches without a gap, which loading it after the song ended cannot.
+     * continues the album, otherwise nothing (and nothing while data saver is on). With the next song
+     * already queued, ExoPlayer buffers it ahead and switches without a gap, which loading it after
+     * the song ended cannot.
      */
     private fun syncPreparedEntry(state: QueueState) {
         val current = state.currentEntry
@@ -324,7 +330,7 @@ class QueuePlaybackDriver(
         }
         var wanted: QueueEntry? = null
         if (!sleepTimer.isWaitingForSongEnd()) {
-            wanted = GaplessPlanner.nextAlbumEntry(state)
+            wanted = GaplessPlanner.entryToPrepare(state, dataSaver.value)
         }
         if (wanted?.id == preparedEntryId) {
             return

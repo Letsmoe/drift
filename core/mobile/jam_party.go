@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/letsmoe/drift/core/jam"
+	"github.com/letsmoe/drift/core/stream"
 )
 
 // The party speaker: every phone in a jam plays what the host schedules. The
@@ -24,7 +25,8 @@ func (core *Core) jamAudioProbe(ctx context.Context, videoID string) (jam.AudioI
 			return jam.AudioIdentity{MimeType: containerOf(file.MimeType), ContentLength: info.Size()}, nil
 		}
 	}
-	resolved, err := core.resolver.Resolve(ctx, videoID)
+	// The party ignores data saver, so every phone picks from the best formats.
+	resolved, err := core.resolver.ResolveBest(ctx, videoID)
 	if err != nil {
 		return jam.AudioIdentity{}, fmt.Errorf("resolve %s: %w", videoID, err)
 	}
@@ -115,7 +117,7 @@ func (core *Core) JamPartyStreamURL(videoID string) string {
 	if source.FromHost {
 		return source.URL
 	}
-	return core.StreamURL(videoID)
+	return core.streamBaseURL + stream.BestPath(videoID)
 }
 
 // JamRequestTick starts a tick test on every phone in the jam.

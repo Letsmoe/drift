@@ -44,7 +44,7 @@ class PlaybackService : MediaLibraryService() {
         exoPlayer = buildExoPlayer()
         startSoundSettings()
         val sleepTimer = container.sleepTimer
-        driver = QueuePlaybackDriver(exoPlayer, container.core, container.playbackEvents, serviceScope, sleepTimer, container.trackGains)
+        driver = QueuePlaybackDriver(exoPlayer, container.core, container.playbackEvents, serviceScope, sleepTimer, container.trackGains, container.settings.dataSaver)
         party = PartyPlayback(exoPlayer, container.core, driver, container.settings, OutputProbe(this), container.trackGains, serviceScope)
         crossfader = Crossfader(
             mainPlayer = exoPlayer,
@@ -84,6 +84,7 @@ class PlaybackService : MediaLibraryService() {
     private fun buildExoPlayer(): ExoPlayer {
         val processor = SoundProcessor(container.sharedEqualizer)
         val player = ExoPlayer.Builder(this, SoundRenderersFactory(this, processor))
+            .setLoadControl(DataSaverLoadControl(container.settings.dataSaver::value))
             .setAudioAttributes(musicAudioAttributes(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -98,6 +99,7 @@ class PlaybackService : MediaLibraryService() {
     private fun buildOutgoingPlayer(): ExoPlayer {
         val processor = SoundProcessor(container.sharedEqualizer)
         val player = ExoPlayer.Builder(this, SoundRenderersFactory(this, processor))
+            .setLoadControl(DataSaverLoadControl(container.settings.dataSaver::value))
             .setAudioAttributes(musicAudioAttributes(), false)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()

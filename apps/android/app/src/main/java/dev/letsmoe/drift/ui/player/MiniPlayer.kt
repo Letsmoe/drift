@@ -52,6 +52,7 @@ import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.components.Cover
+import dev.letsmoe.drift.ui.components.DataSaverMark
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
@@ -145,6 +146,7 @@ private fun MiniPlayerCard(track: Track, player: PlayerController, sharedCover: 
 // The text cross-fades when the track changes, e.g. after a swipe or a skip.
 @Composable
 private fun TrackTitles(track: Track, modifier: Modifier = Modifier) {
+    val isDataSaverOn by LocalAppContainer.current.settings.dataSaver.collectAsStateWithLifecycle()
     AnimatedContent(
         targetState = track,
         modifier = modifier,
@@ -154,13 +156,16 @@ private fun TrackTitles(track: Track, modifier: Modifier = Modifier) {
     ) { shownTrack ->
         Column {
             Text(shownTrack.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                text = shownTrack.artistNames,
-                style = MaterialTheme.typography.bodySmall,
-                color = DriftTheme.colors.textMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                DataSaverMark(isOn = isDataSaverOn)
+                Text(
+                    text = shownTrack.artistNames,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DriftTheme.colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

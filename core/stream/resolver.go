@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/letsmoe/drift/core/innertube"
@@ -37,15 +38,35 @@ type playerSource interface {
 	Player(ctx context.Context, profile innertube.Profile, videoID string) (innertube.Player, error)
 }
 
-// Resolver finds the best audio stream for a video. It is safe for concurrent use.
+// lowQualityFloor is the lowest bitrate data saver mode accepts: Opus at
+// about 50 kbit/s (itag 249) is where speech and music still hold together.
+const lowQualityFloor = 48000
+
+// quality says which format a resolve picks.
+type quality int
+
+const (
+	qualityBest quality = iota
+	qualityLow
+)
+
+// cacheKey keeps the streams of the two qualities apart.
+type cacheKey struct {
+	videoID string
+	quality quality
+}
+
+// Resolver finds the audio stream for a video: the best one, or a low-bitrate
+// one while data saver is on. It is safe for concurrent use.
 type Resolver struct {
 	players        playerSource
 	profiles       []innertube.Profile
 	mimePreference []string
 	now            func() time.Time
+	dataSaver      atomic.Bool
 
 	cacheMutex     sync.Mutex
-	cache          map[string]Stream
+	cache          map[cacheKey]Stream
 	loudnessMemory LoudnessMemory
 }
 
@@ -74,7 +95,7 @@ func NewResolver(players playerSource, options ...ResolverOption) *Resolver {
 		profiles:       []innertube.Profile{innertube.VisionOS},
 		mimePreference: []string{"audio/webm", "audio/mp4"},
 		now:            time.Now,
-		cache:          map[string]Stream{},
+		cache:          map[cacheKey]Stream{},
 	}
 	for _, option := range options {
 		option(resolver)
@@ -82,18 +103,47 @@ func NewResolver(players playerSource, options ...ResolverOption) *Resolver {
 	return resolver
 }
 
-// Resolve returns a cached stream for videoID while it is fresh, otherwise asks
-// each profile in order and returns the first stream found.
+// SetDataSaver turns data saver on or off. While on, [Resolver.Resolve] picks a
+// low-bitrate format, about a third of the data of the best one. Streams already
+// resolved stay cached per quality, so switching back and forth never serves
+// the wrong one.
+func (resolver *Resolver) SetDataSaver(enabled bool) {
+	resolver.dataSaver.Store(enabled)
+}
+
+// DataSaver reports whether data saver is on.
+func (resolver *Resolver) DataSaver() bool {
+	return resolver.dataSaver.Load()
+}
+
+// Resolve returns the stream for videoID in the current mode: the best format,
+// or a low-bitrate one while data saver is on.
 func (resolver *Resolver) Resolve(ctx context.Context, videoID string) (Stream, error) {
-	if cached, found := resolver.cached(videoID); found {
+	if resolver.dataSaver.Load() {
+		return resolver.resolveQuality(ctx, videoID, qualityLow)
+	}
+	return resolver.resolveQuality(ctx, videoID, qualityBest)
+}
+
+// ResolveBest returns the best stream whatever the mode. Downloads and the
+// party speaker use it: a file kept for later and a sound every phone must
+// decode alike do not shrink with a data plan.
+func (resolver *Resolver) ResolveBest(ctx context.Context, videoID string) (Stream, error) {
+	return resolver.resolveQuality(ctx, videoID, qualityBest)
+}
+
+// resolveQuality returns a cached stream while it is fresh, otherwise asks each
+// profile in order and returns the first stream found.
+func (resolver *Resolver) resolveQuality(ctx context.Context, videoID string, wanted quality) (Stream, error) {
+	if cached, found := resolver.cached(videoID, wanted); found {
 		return cached, nil
 	}
 
 	var failures []error
 	for _, profile := range resolver.profiles {
-		stream, err := resolver.resolveWith(ctx, profile, videoID)
+		stream, err := resolver.resolveWith(ctx, profile, videoID, wanted)
 		if err == nil {
-			resolver.store(stream)
+			resolver.store(stream, wanted)
 			resolver.rememberLoudness(ctx, stream)
 			return stream, nil
 		}
@@ -102,20 +152,22 @@ func (resolver *Resolver) Resolve(ctx context.Context, videoID string) (Stream, 
 	return Stream{}, fmt.Errorf("resolve %s: %w", videoID, errors.Join(failures...))
 }
 
-// Invalidate drops the cached stream, e.g. after the CDN rejected its URL.
+// Invalidate drops the cached streams of both qualities, e.g. after the CDN
+// rejected a URL.
 func (resolver *Resolver) Invalidate(videoID string) {
 	resolver.cacheMutex.Lock()
 	defer resolver.cacheMutex.Unlock()
-	delete(resolver.cache, videoID)
+	delete(resolver.cache, cacheKey{videoID: videoID, quality: qualityBest})
+	delete(resolver.cache, cacheKey{videoID: videoID, quality: qualityLow})
 }
 
-func (resolver *Resolver) resolveWith(ctx context.Context, profile innertube.Profile, videoID string) (Stream, error) {
+func (resolver *Resolver) resolveWith(ctx context.Context, profile innertube.Profile, videoID string, wanted quality) (Stream, error) {
 	player, err := resolver.players.Player(ctx, profile, videoID)
 	if err != nil {
 		return Stream{}, err
 	}
 
-	format, found := resolver.bestAudioFormat(player.Formats)
+	format, found := resolver.pickAudioFormat(player.Formats, wanted)
 	if !found {
 		return Stream{}, fmt.Errorf("%s: %w", profile.Name, ErrNoAudioFormat)
 	}
@@ -132,14 +184,53 @@ func (resolver *Resolver) resolveWith(ctx context.Context, profile innertube.Pro
 	}, nil
 }
 
-func (resolver *Resolver) bestAudioFormat(formats []innertube.Format) (innertube.Format, bool) {
+func (resolver *Resolver) pickAudioFormat(formats []innertube.Format, wanted quality) (innertube.Format, bool) {
 	for _, mimeType := range resolver.mimePreference {
-		format, found := highestBitrate(formats, mimeType)
+		format, found := pickInContainer(formats, mimeType, wanted)
 		if found {
 			return format, true
 		}
 	}
 	return innertube.Format{}, false
+}
+
+func pickInContainer(formats []innertube.Format, mimeType string, wanted quality) (innertube.Format, bool) {
+	if wanted == qualityLow {
+		return lowestAboveFloor(formats, mimeType)
+	}
+	return highestBitrate(formats, mimeType)
+}
+
+// lowestAboveFloor picks the smallest format that is still at or above
+// [lowQualityFloor], so a track is never squeezed below what is listenable. A
+// container with nothing at or above the floor gives its best, as normal mode
+// would. Ties are broken like [highestBitrate], so the pick does not depend on
+// YouTube's list order.
+func lowestAboveFloor(formats []innertube.Format, mimeTypePrefix string) (innertube.Format, bool) {
+	var lowest innertube.Format
+	found := false
+	for _, format := range formats {
+		if !strings.HasPrefix(format.MimeType, mimeTypePrefix) || format.Bitrate < lowQualityFloor {
+			continue
+		}
+		if !found || smallerFormat(format, lowest) {
+			lowest = format
+			found = true
+		}
+	}
+	if found {
+		return lowest, true
+	}
+	return highestBitrate(formats, mimeTypePrefix)
+}
+
+// smallerFormat orders by bitrate, lowest first; equal bitrates fall back to
+// [betterFormat]'s tie-break.
+func smallerFormat(candidate, lowest innertube.Format) bool {
+	if candidate.Bitrate != lowest.Bitrate {
+		return candidate.Bitrate < lowest.Bitrate
+	}
+	return betterFormat(candidate, lowest)
 }
 
 // highestBitrate picks the same format whatever order YouTube lists them in:
@@ -170,19 +261,19 @@ func betterFormat(candidate, best innertube.Format) bool {
 	return candidate.Itag < best.Itag
 }
 
-func (resolver *Resolver) cached(videoID string) (Stream, bool) {
+func (resolver *Resolver) cached(videoID string, wanted quality) (Stream, bool) {
 	resolver.cacheMutex.Lock()
 	defer resolver.cacheMutex.Unlock()
 
-	stream, found := resolver.cache[videoID]
+	stream, found := resolver.cache[cacheKey{videoID: videoID, quality: wanted}]
 	if !found || resolver.now().After(stream.ExpiresAt) {
 		return Stream{}, false
 	}
 	return stream, true
 }
 
-func (resolver *Resolver) store(stream Stream) {
+func (resolver *Resolver) store(stream Stream, wanted quality) {
 	resolver.cacheMutex.Lock()
 	defer resolver.cacheMutex.Unlock()
-	resolver.cache[stream.VideoID] = stream
+	resolver.cache[cacheKey{videoID: stream.VideoID, quality: wanted}] = stream
 }

@@ -37,7 +37,9 @@ type fakeCDN struct {
 
 	mutex  sync.Mutex
 	ranges []string
-	broken atomic.Bool
+	// qualities holds the q parameter of every audio request.
+	qualities []string
+	broken    atomic.Bool
 }
 
 func newFakeCDN(t *testing.T) *fakeCDN {
@@ -55,6 +57,7 @@ func (cdn *fakeCDN) serve(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 	cdn.recordRange(request.Header.Get("Range"))
+	cdn.recordQuality(request.URL.Query().Get("q"))
 	generation, _ := strconv.Atoi(request.URL.Query().Get("g"))
 	if cdn.rejectAll || generation == cdn.rejectGeneration {
 		writer.WriteHeader(http.StatusForbidden)
@@ -73,6 +76,18 @@ func (cdn *fakeCDN) serve(writer http.ResponseWriter, request *http.Request) {
 		panic(http.ErrAbortHandler)
 	}
 	_, _ = writer.Write(body)
+}
+
+func (cdn *fakeCDN) recordQuality(quality string) {
+	cdn.mutex.Lock()
+	defer cdn.mutex.Unlock()
+	cdn.qualities = append(cdn.qualities, quality)
+}
+
+func (cdn *fakeCDN) recordedQualities() []string {
+	cdn.mutex.Lock()
+	defer cdn.mutex.Unlock()
+	return append([]string{}, cdn.qualities...)
 }
 
 func (cdn *fakeCDN) recordRange(rangeHeader string) {
@@ -96,7 +111,7 @@ type fakeResolver struct {
 	invalidated int
 }
 
-func (resolver *fakeResolver) Resolve(_ context.Context, videoID string) (stream.Stream, error) {
+func (resolver *fakeResolver) ResolveBest(_ context.Context, videoID string) (stream.Stream, error) {
 	resolver.mutex.Lock()
 	defer resolver.mutex.Unlock()
 	return stream.Stream{

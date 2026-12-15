@@ -83,6 +83,13 @@ class GaplessPlannerTest {
     }
 
     @Test
+    fun theNextAlbumSongIsPreparedUnlessDataSaverIsOn() {
+        val queue = state(listOf(entry(1, "A"), entry(2, "A")), index = 0)
+        assertEquals(2L, GaplessPlanner.entryToPrepare(queue, dataSaver = false)?.id)
+        assertNull(GaplessPlanner.entryToPrepare(queue, dataSaver = true))
+    }
+
+    @Test
     fun sameAlbumNeedsEqualNonEmptyIds() {
         assertTrue(GaplessPlanner.isSameAlbum(entry(1, "A").track, entry(2, "A").track))
         assertFalse(GaplessPlanner.isSameAlbum(entry(1, "A").track, entry(2, "B").track))

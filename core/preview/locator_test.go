@@ -94,3 +94,30 @@ func TestLocateFallsBackWithoutCachingAFailure(t *testing.T) {
 		t.Errorf("retried = %+v, want the heat map after the source recovered", retried)
 	}
 }
+
+func TestDataSaverNeverFetchesAHeatMapButUsesACachedOne(t *testing.T) {
+	source := &fakeSource{markers: curve(200, func(second int) float64 {
+		if second >= 100 && second < 130 {
+			return 1
+		}
+		return 0.2
+	})}
+	locator := newTestLocator(t, source)
+	locator.SetDataSaver(true)
+
+	estimated := locator.Locate(t.Context(), testTrack)
+	if estimated.Source != SourceEstimate || source.calls != 0 {
+		t.Fatalf("with data saver: segment %+v after %d requests, want the estimate and none", estimated, source.calls)
+	}
+
+	locator.SetDataSaver(false)
+	fetched := locator.Locate(t.Context(), testTrack)
+	locator.SetDataSaver(true)
+	cached := locator.Locate(t.Context(), testTrack)
+	if cached != fetched || cached.Source != SourceHeatMap {
+		t.Errorf("cached under data saver = %+v, want the heat map %+v", cached, fetched)
+	}
+	if source.calls != 1 {
+		t.Errorf("source called %d times, want 1", source.calls)
+	}
+}

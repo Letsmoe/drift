@@ -38,8 +38,10 @@ var (
 )
 
 // Resolver finds the stream to download; *stream.Resolver implements it.
+// ResolveBest is asked for, not Resolve: a downloaded file is kept for good, so
+// it is the best quality even while data saver shrinks what is streamed.
 type Resolver interface {
-	Resolve(ctx context.Context, videoID string) (stream.Stream, error)
+	ResolveBest(ctx context.Context, videoID string) (stream.Stream, error)
 	Invalidate(videoID string)
 }
 

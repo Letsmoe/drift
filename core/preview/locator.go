@@ -3,6 +3,7 @@ package preview
 import (
 	"context"
 	"log/slog"
+	"sync/atomic"
 	"time"
 
 	"github.com/letsmoe/drift/core/library"
@@ -26,15 +27,23 @@ type HeatMapSource interface {
 // Locator finds the preview segment of tracks, caching heat maps in the
 // library. Safe for concurrent use.
 type Locator struct {
-	library *library.Library
-	source  HeatMapSource
-	logger  *slog.Logger
+	library   *library.Library
+	source    HeatMapSource
+	logger    *slog.Logger
+	dataSaver atomic.Bool
 }
 
 // NewLocator returns a locator reading heat maps from source and keeping them
 // in lib.
 func NewLocator(lib *library.Library, source HeatMapSource, logger *slog.Logger) *Locator {
 	return &Locator{library: lib, source: source, logger: logger}
+}
+
+// SetDataSaver turns data saver on or off. While on, [Locator.Locate] never
+// asks YouTube for a heat map (the response is about 400 KB per track) and
+// answers like [Locator.Quick]: a cached curve or the estimate.
+func (locator *Locator) SetDataSaver(enabled bool) {
+	locator.dataSaver.Store(enabled)
 }
 
 // Quick returns the segment without any network request: from the cached heat
@@ -51,6 +60,9 @@ func (locator *Locator) Quick(ctx context.Context, track music.Track) Segment {
 // cached. A failing request falls back to the estimate and is not cached, so a
 // later call tries again; a track YouTube has no heat map for is cached as such.
 func (locator *Locator) Locate(ctx context.Context, track music.Track) Segment {
+	if locator.dataSaver.Load() {
+		return locator.Quick(ctx, track)
+	}
 	markers, found := locator.cachedHeatMap(ctx, track.VideoID)
 	if !found {
 		fetched, ok := locator.fetchHeatMap(ctx, track.VideoID)

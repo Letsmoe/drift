@@ -37,12 +37,21 @@ interface SettingsStore {
     /** The equaliser: off and flat by default. */
     val equalizer: StateFlow<EqualizerSettings>
 
+    /**
+     * Data saver, switched by hand for mobile data: lower audio quality, no look-ups ahead of time
+     * (next song's lyrics, a loaded-ahead or crossfaded next song, Discover's heat maps) and less
+     * buffering. Downloads and the party speaker keep the best quality. Off by default.
+     */
+    val dataSaver: StateFlow<Boolean>
+
     /** The IDs of the one-time hints (coach marks) the user has been shown; each is shown once ever. */
     val seenCoachMarks: StateFlow<Set<String>>
 
     fun markCoachMarkSeen(id: String)
 
     fun setNormalizeVolume(enabled: Boolean)
+
+    fun setDataSaver(enabled: Boolean)
 
     fun setEqualizer(settings: EqualizerSettings)
 

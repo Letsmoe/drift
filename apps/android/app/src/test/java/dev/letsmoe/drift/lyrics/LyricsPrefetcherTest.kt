@@ -54,6 +54,34 @@ class LyricsPrefetcherTest {
     }
 
     @Test
+    fun dataSaverPrefetchesOnlyThePlayingSong() {
+        val queue = state(0, entry("now"), entry("next"))
+        assertEquals(listOf("now"), tracksToPrefetch(queue, dataSaver = true).map { track -> track.videoId })
+    }
+
+    @Test
+    fun turningDataSaverOnStopsAskingForTheNextSong() = runBlocking {
+        val asked = CopyOnWriteArrayList<String>()
+        val repository = LyricsRepository { track, _ ->
+            asked.add(track.videoId)
+            Lyrics()
+        }
+        val queue = MutableStateFlow(state(0, entry("a"), entry("b")))
+        val dataSaver = MutableStateFlow(true)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        LyricsPrefetcher(queue, MutableStateFlow(false), dataSaver, repository, scope).start()
+
+        waitUntil { asked.size == 1 }
+        delay(100)
+        assertEquals(listOf("a"), asked.toList())
+
+        dataSaver.value = false
+        waitUntil { asked.contains("b") }
+        assertEquals(true, asked.contains("b"))
+        scope.cancel()
+    }
+
+    @Test
     fun lookupsFollowTheQueueAndRestartOnlyWhenTheSongsChange() = runBlocking {
         val asked = CopyOnWriteArrayList<String>()
         val repository = LyricsRepository { track, _ ->
@@ -62,7 +90,7 @@ class LyricsPrefetcherTest {
         }
         val queue = MutableStateFlow(state(0, entry("a"), entry("b"), entry("c")))
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        LyricsPrefetcher(queue, MutableStateFlow(false), repository, scope).start()
+        LyricsPrefetcher(queue, MutableStateFlow(false), MutableStateFlow(false), repository, scope).start()
 
         waitUntil { asked.size == 2 }
         assertEquals(listOf("a", "b"), asked.toList())
