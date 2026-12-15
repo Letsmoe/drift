@@ -8,6 +8,7 @@ import dev.letsmoe.drift.core.model.Hole
 import dev.letsmoe.drift.hole.HOLE_EXTENSION_STEPS
 import dev.letsmoe.drift.hole.adoptRemote
 import dev.letsmoe.drift.hole.isHoleQueue
+import dev.letsmoe.drift.hole.togglesInsteadOfPlaying
 import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.ui.describeError
 import dev.letsmoe.drift.ui.screens.common.LoadState
@@ -152,5 +153,25 @@ class RabbitHoleViewModel(
         }
         hasChangedSincePlay = false
         playerController.playHole(fromStep)
+    }
+
+    /** Plays the chain starting at song [trackIndex] of [stepIndex]; pauses or resumes when that song is the playing one. */
+    fun playTrack(stepIndex: Int, trackIndex: Int) {
+        val hole = currentHole() ?: return
+        val tappedTrack = hole.steps.getOrNull(stepIndex)?.tracks?.getOrNull(trackIndex) ?: return
+        val queue = playerController.queue.value
+        val toggles = togglesInsteadOfPlaying(
+            hole = hole,
+            queueContext = queue.context,
+            currentVideoId = queue.currentEntry?.track?.videoId,
+            tappedVideoId = tappedTrack.videoId,
+            hasChangedSincePlay = hasChangedSincePlay,
+        )
+        if (toggles) {
+            playerController.toggle()
+            return
+        }
+        hasChangedSincePlay = false
+        playerController.playHole(stepIndex, trackIndex)
     }
 }

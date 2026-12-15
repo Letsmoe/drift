@@ -106,7 +106,7 @@ private fun RabbitHoleContent(hole: Hole, viewModel: RabbitHoleViewModel, modifi
                     onPlay = { viewModel.play(0) },
                 )
             },
-            onPlayFrom = viewModel::play,
+            onPlayTrack = viewModel::playTrack,
             onChoose = viewModel::choose,
         )
     }
@@ -133,7 +133,7 @@ private fun HoleList(
     isExtending: Boolean,
     switchingStep: Int?,
     header: @Composable () -> Unit,
-    onPlayFrom: (Int) -> Unit,
+    onPlayTrack: (stepIndex: Int, trackIndex: Int) -> Unit,
     onChoose: (stepIndex: Int, candidateIndex: Int) -> Unit,
 ) {
     val navController = LocalNavController.current
@@ -164,7 +164,7 @@ private fun HoleList(
                 revealDelayMillis = revealDelayMillis(index, firstUnrevealed),
                 onRevealed = { revealedKeys.add(key) },
                 onOpenArtist = { navController.openArtist(step.artist.id) },
-                onPlay = { onPlayFrom(index) },
+                onPlayTrack = { trackIndex -> onPlayTrack(index, trackIndex) },
                 onChoose = { choice -> onChoose(index, choice.candidateIndex) },
                 modifier = Modifier.animateItem(),
             )

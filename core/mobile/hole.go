@@ -121,6 +121,13 @@ func (core *Core) HoleState() string {
 // while the queue runs low autoplay extends the hole instead of using the
 // radio. It returns the new queue.State JSON.
 func (core *Core) HolePlay(fromStep int) (string, error) {
+	return core.HolePlayTrack(fromStep, 0)
+}
+
+// HolePlayTrack is HolePlay starting at one song of the step: trackIndex is
+// its position among that step's songs (clamped to them). The step's earlier
+// songs stay in the queue before it.
+func (core *Core) HolePlayTrack(fromStep, trackIndex int) (string, error) {
 	core.hole.operation.Lock()
 	defer core.hole.operation.Unlock()
 	hole := core.hole.current()
@@ -131,9 +138,19 @@ func (core *Core) HolePlay(fromStep int) (string, error) {
 	if len(tracks) == 0 {
 		return "", errNoHole
 	}
-	state := core.queue.Play(tracks, music.ItemKindSong, 0, holeContext(*hole))
+	startIndex := stepTrackIndex(*hole, fromStep, trackIndex)
+	state := core.queue.Play(tracks, music.ItemKindSong, startIndex, holeContext(*hole))
 	core.hole.set(*hole, len(hole.Steps))
 	return mustEncode(state), nil
+}
+
+// stepTrackIndex is where a song of step fromStep sits in hole.TracksFrom(fromStep),
+// which starts with that step's songs.
+func stepTrackIndex(hole recommend.Hole, fromStep, trackIndex int) int {
+	if fromStep < 0 || fromStep >= len(hole.Steps) {
+		return 0
+	}
+	return max(0, min(trackIndex, len(hole.Steps[fromStep].Tracks)-1))
 }
 
 // extendHole returns the songs autoplay adds while a rabbit hole plays: the

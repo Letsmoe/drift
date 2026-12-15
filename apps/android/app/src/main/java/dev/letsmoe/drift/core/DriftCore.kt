@@ -437,8 +437,12 @@ class DriftCore(dataDirectory: String) {
     /** The current hole, which autoplay keeps extending while it plays; null before one was started. */
     suspend fun holeState(): Hole? = call { DriftJson.decodeFromString<Hole?>(core.holeState()) }
 
-    /** Plays the current hole from step [fromStep] on; its queue context is [Hole.queueContext]. */
-    suspend fun holePlay(fromStep: Int): QueueState = callQueue { core.holePlay(fromStep.toLong()) }
+    /**
+     * Plays the current hole from step [fromStep] on, starting at that step's song number
+     * [trackIndex]; its queue context is [Hole.queueContext].
+     */
+    suspend fun holePlay(fromStep: Int, trackIndex: Int): QueueState =
+        callQueue { core.holePlayTrack(fromStep.toLong(), trackIndex.toLong()) }
 
     // Era radio
 

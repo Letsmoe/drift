@@ -48,6 +48,28 @@ class HoleModelTest {
     }
 
     @Test
+    fun tappingThePlayingSongOfThisHolePausesInsteadOfRestarting() {
+        val chain = hole(2, id = "artist-1")
+
+        assertTrue(togglesInsteadOfPlaying(chain, "hole:artist-1", "v1", "v1", hasChangedSincePlay = false))
+    }
+
+    @Test
+    fun tappingAnotherSongStartsIt() {
+        val chain = hole(2, id = "artist-1")
+
+        assertFalse(togglesInsteadOfPlaying(chain, "hole:artist-1", "v0", "v1", hasChangedSincePlay = false))
+    }
+
+    @Test
+    fun aChangedChainOrAnotherQueueAlwaysStartsTheTappedSong() {
+        val chain = hole(2, id = "artist-1")
+
+        assertFalse(togglesInsteadOfPlaying(chain, "hole:artist-1", "v1", "v1", hasChangedSincePlay = true))
+        assertFalse(togglesInsteadOfPlaying(chain, "album:x", "v1", "v1", hasChangedSincePlay = false))
+    }
+
+    @Test
     fun aQueueBelongsToTheHoleItsContextNames() {
         val chain = hole(2, id = "artist-1")
 
