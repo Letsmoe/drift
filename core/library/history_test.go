@@ -85,6 +85,9 @@ func TestHistoryCollapsesConsecutiveRepeats(t *testing.T) {
 	if page.Entries[1].PlayCount != 3 {
 		t.Fatalf("repeat count = %d, want 3", page.Entries[1].PlayCount)
 	}
+	if page.Entries[1].PlayID != 4 {
+		t.Fatalf("repeat play id = %d, want the newest play of the run (4)", page.Entries[1].PlayID)
+	}
 }
 
 func TestHistoryPagesWithoutSplittingARepeat(t *testing.T) {

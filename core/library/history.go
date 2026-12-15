@@ -19,8 +19,10 @@ const (
 // Plays of the same track that follow each other are collapsed into one entry, so
 // repeating a song does not fill the history with it.
 type PlayedTrack struct {
-	Track music.Track    `json:"track"`
-	Kind  music.ItemKind `json:"kind"`
+	// PlayID identifies the most recent of the collapsed plays; it is unique per entry.
+	PlayID int64          `json:"playId"`
+	Track  music.Track    `json:"track"`
+	Kind   music.ItemKind `json:"kind"`
 	// PlayedAt is when the most recent of the collapsed plays began.
 	PlayedAt time.Time `json:"playedAt"`
 	// ProgressSeconds and Completed describe that most recent play.
@@ -184,6 +186,7 @@ func newHistoryGroup(row playedRow) (*historyGroup, error) {
 		return nil, err
 	}
 	group := &historyGroup{entry: PlayedTrack{
+		PlayID:          row.playID,
 		Track:           row.track,
 		Kind:            music.ItemKind(row.kind),
 		PlayedAt:        playedAt,
