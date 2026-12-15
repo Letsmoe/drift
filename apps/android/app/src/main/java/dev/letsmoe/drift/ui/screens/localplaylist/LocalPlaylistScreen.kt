@@ -220,6 +220,7 @@ private fun PlaylistList(
                         },
                         modifier = Modifier.background(rowBackground(isDragging)),
                         onRemoveFromPlaylist = { onRemove(entry) },
+                        swipeToSave = false,
                         trailing = {
                             IconButton(
                                 onClick = {},

@@ -40,7 +40,8 @@ import dev.letsmoe.drift.ui.theme.DriftTheme
 
 /**
  * A track list row: cover, title, "Artist • Album", a playing indicator when it is the current
- * track and a "more" button that opens the [TrackActionSheet].
+ * track and a "more" button that opens the [TrackActionSheet]. Swiping the row to the right opens
+ * the playlist picker (see [SwipeToSaveRow]); a long press opens the action sheet.
  *
  * @param subtitle replaces the default "Artist • Album" line (e.g. only the artist on album pages).
  * @param showCover hide the cover for album track lists.
@@ -50,6 +51,8 @@ import dev.letsmoe.drift.ui.theme.DriftTheme
  * @param trailing extra content before the "more" button, e.g. a drag handle.
  * @param onRemoveFromPlaylist adds "Remove from playlist" to the action sheet.
  * @param detail extra content under the subtitle, e.g. the lyric line a search matched.
+ * @param swipeToSave turns the swipe to the right off for rows that have swipes of their own or
+ * that do something else with a song, like adding it to a jam.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -65,6 +68,7 @@ fun TrackRow(
     trailing: (@Composable () -> Unit)? = null,
     onRemoveFromPlaylist: (() -> Unit)? = null,
     detail: (@Composable () -> Unit)? = null,
+    swipeToSave: Boolean = true,
 ) {
     val container = LocalAppContainer.current
     val currentTrack by container.playerController.currentTrack.collectAsStateWithLifecycle()
@@ -73,75 +77,78 @@ fun TrackRow(
     val downloadState by rememberDownloadState(track.videoId)
     val hiddenItems by container.hiddenState.items.collectAsStateWithLifecycle()
     var showActions by remember { mutableStateOf(false) }
+    var showPlaylistPicker by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
 
     val isCurrent = currentTrack?.videoId == track.videoId
     val isHidden = kind != ItemKind.Episode && hiddenItems.hides(track)
     val titleColor = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .hiddenDim(isHidden)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    showActions = true
-                },
-            )
-            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (trackNumber != null) {
-            TrackNumber(number = trackNumber, isCurrent = isCurrent, isPlaying = isPlaying)
-        }
-        if (showCover) {
-            TrackCover(track = track, isCurrent = isCurrent && trackNumber == null, isPlaying = isPlaying)
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = track.title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = titleColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle.isNotEmpty()) {
+    SwipeToSaveRow(onSave = { showPlaylistPicker = true }, enabled = swipeToSave) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .hiddenDim(isHidden)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        showActions = true
+                    },
+                )
+                .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (trackNumber != null) {
+                TrackNumber(number = trackNumber, isCurrent = isCurrent, isPlaying = isPlaying)
+            }
+            if (showCover) {
+                TrackCover(track = track, isCurrent = isCurrent && trackNumber == null, isPlaying = isPlaying)
+            }
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = DriftTheme.colors.textDim,
+                    text = track.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (subtitle.isNotEmpty()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = DriftTheme.colors.textDim,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                detail?.invoke()
             }
-            detail?.invoke()
-        }
-        if (isHidden) {
-            HiddenMark()
-        }
-        if (track.videoId in likedVideoIds) {
-            Icon(
-                imageVector = DriftIcons.Heart.filled,
-                contentDescription = "Liked",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        DownloadMark(state = downloadState)
-        if (showDuration && track.durationSeconds > 0) {
-            Text(
-                text = formatDuration(track.durationSeconds),
-                style = MaterialTheme.typography.bodySmall,
-                color = DriftTheme.colors.textDim,
-            )
-        }
-        trailing?.invoke()
-        IconButton(onClick = { showActions = true }) {
-            Icon(DriftIcons.More.outline, contentDescription = "More", tint = DriftTheme.colors.textMuted)
+            if (isHidden) {
+                HiddenMark()
+            }
+            if (track.videoId in likedVideoIds) {
+                Icon(
+                    imageVector = DriftIcons.Heart.filled,
+                    contentDescription = "Liked",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            DownloadMark(state = downloadState)
+            if (showDuration && track.durationSeconds > 0) {
+                Text(
+                    text = formatDuration(track.durationSeconds),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DriftTheme.colors.textDim,
+                )
+            }
+            trailing?.invoke()
+            IconButton(onClick = { showActions = true }) {
+                Icon(DriftIcons.More.outline, contentDescription = "More", tint = DriftTheme.colors.textMuted)
+            }
         }
     }
 
@@ -152,6 +159,9 @@ fun TrackRow(
             onDismiss = { showActions = false },
             onRemoveFromPlaylist = onRemoveFromPlaylist,
         )
+    }
+    if (showPlaylistPicker) {
+        PlaylistPickerSheet(tracks = listOf(track), onDismiss = { showPlaylistPicker = false })
     }
 }
 
