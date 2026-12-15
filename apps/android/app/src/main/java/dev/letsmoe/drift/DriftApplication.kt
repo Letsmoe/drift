@@ -19,6 +19,7 @@ import dev.letsmoe.drift.downloads.platform.ConnectivityNetworkMonitor
 import dev.letsmoe.drift.jam.JamController
 import dev.letsmoe.drift.jam.platform.NsdJamNetwork
 import dev.letsmoe.drift.jam.platform.SharedPreferencesJamProfile
+import dev.letsmoe.drift.notifications.NotificationPermission
 import dev.letsmoe.drift.library.ImpressionLogger
 import dev.letsmoe.drift.library.LibraryState
 import dev.letsmoe.drift.lyrics.LyricsRepository
@@ -72,6 +73,8 @@ class AppContainer(context: Context) {
         profile = SharedPreferencesJamProfile(context),
         scope = applicationScope,
     )
+
+    val notificationPermission = NotificationPermission(context, SharedPreferencesStorage(context))
 
     init {
         jamController.reportPlaybackOf(
