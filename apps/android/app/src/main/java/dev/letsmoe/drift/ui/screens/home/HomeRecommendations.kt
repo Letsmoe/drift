@@ -27,12 +27,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.letsmoe.drift.core.model.Daypart
+import dev.letsmoe.drift.core.model.Reason
 import dev.letsmoe.drift.core.model.RecommendedItem
 import dev.letsmoe.drift.core.model.RecommendedRow
 import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.components.DaypartGlyph
+import dev.letsmoe.drift.ui.components.DeepCutGlyph
 import dev.letsmoe.drift.ui.components.MediaCard
 import dev.letsmoe.drift.ui.components.MediaCardSize
 import dev.letsmoe.drift.ui.components.SectionHeader
@@ -183,7 +184,7 @@ fun RecommendedCardRow(
     ShelfRow(
         title = row.title,
         modifier = modifier,
-        titleLeadingContent = daypartGlyphFor(row.reason.daypart),
+        titleLeadingContent = glyphFor(row.reason),
     ) {
         itemsIndexed(shownItems, key = { _, item -> item.track.videoId }) { index, item ->
             LaunchedEffect(item.track.videoId) { viewModel.impress(item, index) }
@@ -211,12 +212,16 @@ fun RecommendedCardRow(
     }
 }
 
-/** The sun or moon before a "Your evening mix" title; other rows have none. */
-private fun daypartGlyphFor(daypart: Daypart?): (@Composable () -> Unit)? {
-    if (daypart == null) {
-        return null
+/** The sun or moon before a "Your evening mix" title and a record before "Deep cuts from"; other rows have none. */
+private fun glyphFor(reason: Reason): (@Composable () -> Unit)? {
+    val daypart = reason.daypart
+    if (daypart != null) {
+        return { DaypartGlyph(daypart) }
     }
-    return { DaypartGlyph(daypart) }
+    if (reason.isDeepCuts) {
+        return { DeepCutGlyph() }
+    }
+    return null
 }
 
 private fun cardSizeFor(isFeatured: Boolean): Dp {
