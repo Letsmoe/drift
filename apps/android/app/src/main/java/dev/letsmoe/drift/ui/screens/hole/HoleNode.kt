@@ -94,7 +94,7 @@ internal fun HoleNode(
     revealDelayMillis: Int,
     onRevealed: () -> Unit,
     onOpenArtist: () -> Unit,
-    onPlay: () -> Unit,
+    onPlayTrack: (trackIndex: Int) -> Unit,
     onChoose: (BranchChoice) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -144,7 +144,7 @@ internal fun HoleNode(
                 transformOrigin = TransformOrigin(0f, 0f)
             },
         ) { shownStep ->
-            NodeContent(shownStep, state, onOpenArtist, onPlay, onChoose)
+            NodeContent(shownStep, state, onOpenArtist, onPlayTrack, onChoose)
         }
     }
 }
@@ -170,7 +170,7 @@ private fun NodeContent(
     step: HoleStep,
     state: NodeState,
     onOpenArtist: () -> Unit,
-    onPlay: () -> Unit,
+    onPlayTrack: (trackIndex: Int) -> Unit,
     onChoose: (BranchChoice) -> Unit,
 ) {
     Row(
@@ -182,8 +182,12 @@ private fun NodeContent(
         ArtistPhoto(step = step, isCurrent = state.isCurrent, onClick = onOpenArtist)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ArtistHeading(step = step, state = state)
-            for (track in step.tracks) {
-                SongChip(track = track, isCurrent = track.videoId == state.playingVideoId, onClick = onPlay)
+            for ((trackIndex, track) in step.tracks.withIndex()) {
+                SongChip(
+                    track = track,
+                    isCurrent = track.videoId == state.playingVideoId,
+                    onClick = { onPlayTrack(trackIndex) },
+                )
             }
         }
         BranchAvatars(step = step, isEnabled = !state.isSwitching, onChoose = onChoose)

@@ -137,6 +137,42 @@ func TestHolePlayQueuesTheChainUnderItsContext(t *testing.T) {
 	}
 }
 
+func TestHolePlayTrackStartsAtTheTappedSong(t *testing.T) {
+	core := openHoleCore(t, 12)
+	_, err := core.HoleStart("a0")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	encoded, err := core.HolePlayTrack(1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	state := decodeInto[queue.State](t, encoded)
+	if len(state.Entries) != 12 {
+		t.Fatalf("queue has %d entries, want the 12 of the chain from step 1", len(state.Entries))
+	}
+	if state.Index != 2 || state.Entries[state.Index].Track.VideoID != "a1-3" {
+		t.Fatalf("current = %d (%s), want the third song of step 1", state.Index, state.Entries[state.Index].Track.VideoID)
+	}
+}
+
+func TestHolePlayTrackClampsTheSongIndex(t *testing.T) {
+	core := openHoleCore(t, 12)
+	_, _ = core.HoleStart("a0")
+
+	encoded, err := core.HolePlayTrack(1, 99)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	state := decodeInto[queue.State](t, encoded)
+	if state.Entries[state.Index].Track.VideoID != "a1-3" {
+		t.Fatalf("started at %s, want the last song of step 1", state.Entries[state.Index].Track.VideoID)
+	}
+}
+
 func TestAutoplayExtendsTheHoleWhilePlayingIt(t *testing.T) {
 	core := openHoleCore(t, 12)
 	_, err := core.HoleStart("a0")

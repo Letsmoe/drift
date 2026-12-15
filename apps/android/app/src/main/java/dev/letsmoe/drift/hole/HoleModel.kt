@@ -41,6 +41,23 @@ fun stepIndexOf(hole: Hole, videoId: String?): Int {
 /** True while the queue was started from this hole, so its current song says where in the chain the user is. */
 fun isHoleQueue(queueContext: String, hole: Hole): Boolean = hole.id.isNotEmpty() && queueContext == hole.queueContext
 
+/**
+ * True when tapping the song [tappedVideoId] should pause or resume instead of starting it: the
+ * queue still plays this hole as the user last started it and that song is the current one.
+ */
+fun togglesInsteadOfPlaying(
+    hole: Hole,
+    queueContext: String,
+    currentVideoId: String?,
+    tappedVideoId: String,
+    hasChangedSincePlay: Boolean,
+): Boolean {
+    if (hasChangedSincePlay || !isHoleQueue(queueContext, hole)) {
+        return false
+    }
+    return currentVideoId == tappedVideoId
+}
+
 /** Whether to ask for more steps: the user sees one of the last ones and nothing is loading already. */
 fun shouldExtend(lastVisibleStep: Int, hole: Hole, isBusy: Boolean): Boolean {
     if (hole.ended || isBusy || hole.steps.isEmpty()) {
