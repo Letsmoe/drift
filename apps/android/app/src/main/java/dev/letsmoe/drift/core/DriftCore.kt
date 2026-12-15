@@ -442,19 +442,19 @@ class DriftCore(dataDirectory: String) {
 
     // Import
 
-    /** Counts what a Spotify data export (zip, folder or JSON) or an Exportify file or folder holds. */
-    suspend fun spotifyPreviewExport(path: String): ImportSummary =
-        call { DriftJson.decodeFromString(core.spotifyPreviewExport(path)) }
-
-    /** Counts what a public open.spotify.com playlist or album link holds. */
-    suspend fun spotifyPreviewUrl(link: String): ImportSummary =
-        call { DriftJson.decodeFromString(core.spotifyPreviewURL(link)) }
+    /**
+     * Counts what a source holds: a file path for a Spotify data export or Exportify file, Apple
+     * Music's privacy export, Deezer's spreadsheet or a Last.fm CSV, or a link for a public Spotify
+     * or Deezer playlist or album. [sourceKind] says which.
+     */
+    suspend fun previewImport(sourceKind: ImportSourceKind, pathOrUrl: String): ImportSummary =
+        call { DriftJson.decodeFromString(core.previewImport(sourceKind.wireName, pathOrUrl)) }
 
     /**
-     * Starts a Spotify import in the background; [listener] hears its progress and its end. Throws
-     * when the import cannot start, e.g. because another one is running.
+     * Starts an import of any source in the background; [listener] hears its progress and its end.
+     * Throws when the import cannot start, e.g. because another one is running.
      */
-    suspend fun spotifyImport(
+    suspend fun startImport(
         sourceKind: ImportSourceKind,
         pathOrUrl: String,
         options: ImportOptions,

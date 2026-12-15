@@ -26,6 +26,9 @@ data class ImportState(
     val includeAlbums: Boolean = false,
     val includeArtists: Boolean = false,
     val includeShows: Boolean = false,
+    val includePlays: Boolean = false,
+    /** How many of the most played songs of the history to match; 0 means all of them. */
+    val playTrackLimit: Int = 0,
     val selectedPlaylistKeys: Set<String> = emptySet(),
     val progress: ImportProgress? = null,
     val result: ImportResult? = null,
@@ -59,7 +62,25 @@ data class ImportState(
             count += flagCount(includeAlbums, loadedSummary.albums)
             count += flagCount(includeArtists, loadedSummary.artists)
             count += flagCount(includeShows, loadedSummary.shows)
+            count += flagCount(includePlays, loadedSummary.plays)
             return count
+        }
+
+    /** The limits offered for the history, fewest songs first, with 0 (all songs) last; only those that cut something. */
+    val playLimitChoices: List<Int>
+        get() {
+            val songs = summary?.playTracks ?: return emptyList()
+            return PLAY_LIMITS.filter { limit -> limit < songs } + 0
+        }
+
+    /** How many songs the history import matches with the chosen limit. */
+    val playSongsToMatch: Int
+        get() {
+            val songs = summary?.playTracks ?: return 0
+            if (playTrackLimit <= 0) {
+                return songs
+            }
+            return minOf(songs, playTrackLimit)
         }
 
     val canStart: Boolean
@@ -93,6 +114,8 @@ data class ImportState(
             albums = includeAlbums,
             artists = includeArtists,
             shows = includeShows,
+            plays = includePlays,
+            playTrackLimit = playTrackLimit,
         )
 
     private fun flagCount(included: Boolean, count: Int): Int {
@@ -102,16 +125,33 @@ data class ImportState(
         return 0
     }
 
-    private companion object {
-        const val SESSION_EXPIRED_HINT = "sign in again"
-        val MATCHING_LABELS = mapOf(
+    companion object {
+        private const val SESSION_EXPIRED_HINT = "sign in again"
+
+        /** The song counts the history can be cut down to. Searching a song takes about a fifth of a second. */
+        val PLAY_LIMITS = listOf(250, 1000, 5000)
+        const val DEFAULT_PLAY_LIMIT = 1000
+        private const val SECONDS_PER_MATCHED_SONG = 0.2
+
+        /** The limit a fresh preview starts with: the default, or all songs when the history is shorter. */
+        fun initialPlayLimit(playTracks: Int): Int {
+            if (playTracks <= DEFAULT_PLAY_LIMIT) {
+                return 0
+            }
+            return DEFAULT_PLAY_LIMIT
+        }
+
+        /** A rough time to match [songs] songs, in whole minutes; 0 when it is under a minute. */
+        fun estimatedMatchMinutes(songs: Int): Int = (songs * SECONDS_PER_MATCHED_SONG / 60).toInt()
+
+        private val MATCHING_LABELS = mapOf(
             "tracks" to "Matching songs",
             "albums" to "Matching albums",
             "artists" to "Matching artists",
             "shows" to "Matching podcasts",
             "saving" to "Saving to your library",
         )
-        val READING_LABELS = mapOf(
+        private val READING_LABELS = mapOf(
             "tracks" to "Reading songs and playlists",
             "albums" to "Reading albums",
             "artists" to "Reading artists",

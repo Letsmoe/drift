@@ -72,7 +72,7 @@ private fun subtitle(state: ImportState): String {
     return when (state.step) {
         ImportStep.Running -> runningSubtitle(state)
         ImportStep.Done -> "See summary"
-        else -> "From YouTube Music or Spotify"
+        else -> "From YouTube Music, Spotify, Apple Music, Deezer or Last.fm"
     }
 }
 

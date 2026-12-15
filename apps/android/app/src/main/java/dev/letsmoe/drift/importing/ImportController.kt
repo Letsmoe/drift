@@ -123,30 +123,32 @@ class ImportController(
         }
     }
 
-    /** Reads a public Spotify playlist or album link and moves on to choosing what to import. */
-    fun previewLink(link: String) {
+    /** Reads a public playlist or album link of [service] and moves on to choosing what to import. */
+    fun previewLink(service: ImportService, link: String) {
         val trimmedLink = link.trim()
-        if (trimmedLink.isEmpty() || !canChooseSource()) {
+        val linkKind = service.linkKind
+        if (trimmedLink.isEmpty() || linkKind == null || !canChooseSource()) {
             return
         }
         loadJob = scope.launch {
             location = trimmedLink
-            loadPreview(ImportSourceKind.Url) { core.spotifyPreviewUrl(trimmedLink) }
+            loadPreview(linkKind) { core.previewImport(linkKind, trimmedLink) }
         }
     }
 
-    /** Reads a picked data export or Exportify file; [documentReference] is what [ImportFileStore] resolves. */
-    fun previewFile(documentReference: String) {
+    /** Reads a picked export file of [service]; [documentReference] is what [ImportFileStore] resolves. */
+    fun previewFile(service: ImportService, documentReference: String) {
         if (!canChooseSource()) {
             return
         }
         loadJob = scope.launch {
+            val fileKind = service.fileKind
             mutableState.update { it.copy(step = ImportStep.Loading, errorMessage = "") }
             deleteCopiedFile()
-            val path = copyPickedFile(documentReference) ?: return@launch
+            val path = copyPickedFile(fileKind, documentReference) ?: return@launch
             location = path
             copiedFilePath = path
-            loadPreview(ImportSourceKind.Export) { core.spotifyPreviewExport(path) }
+            loadPreview(fileKind) { core.previewImport(fileKind, path) }
         }
     }
 
@@ -157,6 +159,11 @@ class ImportController(
     fun setIncludeArtists(included: Boolean) = mutableState.update { it.copy(includeArtists = included) }
 
     fun setIncludeShows(included: Boolean) = mutableState.update { it.copy(includeShows = included) }
+
+    fun setIncludePlays(included: Boolean) = mutableState.update { it.copy(includePlays = included) }
+
+    /** [limit] is how many of the most played songs to match; 0 means all. */
+    fun setPlayTrackLimit(limit: Int) = mutableState.update { it.copy(playTrackLimit = limit) }
 
     fun togglePlaylist(key: String) {
         mutableState.update { current ->
@@ -238,7 +245,7 @@ class ImportController(
             if (current.isAccountSource) {
                 core.youTubeImport(current.toOptions(), eventListener)
             } else {
-                core.spotifyImport(current.sourceKind, location, current.toOptions(), eventListener)
+                core.startImport(current.sourceKind, location, current.toOptions(), eventListener)
             }
         } catch (cancellation: CancellationException) {
             throw cancellation
@@ -252,13 +259,13 @@ class ImportController(
         loadPreview(ImportSourceKind.YouTubeAccount) { core.youTubePreview() }
     }
 
-    private suspend fun copyPickedFile(documentReference: String): String? {
+    private suspend fun copyPickedFile(sourceKind: ImportSourceKind, documentReference: String): String? {
         try {
             return fileStore.copyIntoWorkspace(documentReference)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: Exception) {
-            returnToSource(ImportSourceKind.Export, describe(error))
+            returnToSource(sourceKind, describe(error))
             return null
         }
     }
@@ -275,6 +282,8 @@ class ImportController(
                 includeAlbums = summary.albums > 0,
                 includeArtists = summary.artists > 0,
                 includeShows = summary.shows > 0,
+                includePlays = summary.plays > 0,
+                playTrackLimit = ImportState.initialPlayLimit(summary.playTracks),
                 selectedPlaylistKeys = summary.playlists.map { it.key }.toSet(),
                 account = mutableState.value.account,
             )
