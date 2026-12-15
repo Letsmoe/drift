@@ -8,6 +8,7 @@ import {
 	pauseAudio,
 	playAudio,
 	seekAudio,
+	setAudioNormalization,
 	setAudioVolume,
 	stopAudio
 } from '#lib/player/audioEngine.ts';
@@ -23,6 +24,8 @@ import type { Player } from '#lib/player/player.svelte.ts';
  */
 export function connectAudio(player: Player, crossfade: Crossfade): void {
 	$effect(() => listen<AudioEvent>('audio', (event) => handleAudioEvent(player, crossfade, event)));
+	// Before the load effect, so a song never starts at the previous song's level.
+	$effect(() => followNormalization(player));
 	$effect(() => loadWhenSourceChanges(player));
 	$effect(() => playOrPauseWhenPausedChanges(player));
 	$effect(() => player.onSeek((seconds) => seekAudio(mainSlot, seconds)));
@@ -64,6 +67,11 @@ function followVolume(player: Player): void {
 		volume = 0;
 	}
 	setAudioVolume(volume);
+}
+
+// The main slot plays the current song; the crossfade copies this onto the slot of the ending song.
+function followNormalization(player: Player): void {
+	setAudioNormalization(mainSlot, player.normalizationFactor);
 }
 
 function endCrossfadeWhenEntryChanges(player: Player, crossfade: Crossfade): void {

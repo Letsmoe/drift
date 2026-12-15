@@ -23,7 +23,8 @@ import {
 	type QueueState,
 	type RepeatMode
 } from '#lib/api/queue.ts';
-import { streamUrl } from '#lib/api/music.ts';
+import { streamUrl, trackGain } from '#lib/api/music.ts';
+import { playbackSettings } from '#lib/player/playbackSettings.svelte.ts';
 import type { RemotePlayback } from '#lib/api/together.ts';
 import { describeError } from '#lib/format.ts';
 
@@ -58,6 +59,12 @@ export class Player {
 	muted = $state(false);
 	buffering = $state(false);
 	errorMessage = $state('');
+	/** Decibels that bring the loaded song to the common loudness, from the backend. */
+	normalizationGain = $state(0);
+	/** What the audio engine multiplies the song with: 1 while normalisation is off. */
+	normalizationFactor = $derived(
+		playbackSettings.normalization ? 10 ** (this.normalizationGain / 20) : 1
+	);
 
 	// A slow URL lookup must not override a track the user picked afterwards.
 	#latestRequestId = 0;
@@ -362,11 +369,13 @@ export class Player {
 		this.#playIdPromise = this.#startPlayReport(entry);
 
 		try {
-			const [source, resumeSeconds] = await Promise.all([
+			const [source, resumeSeconds, gainDecibels] = await Promise.all([
 				streamUrl(entry.track.videoId),
-				this.#lookUpResumeSeconds(entry)
+				this.#lookUpResumeSeconds(entry),
+				this.#lookUpGain(entry)
 			]);
 			if (requestId === this.#latestRequestId) {
+				this.normalizationGain = gainDecibels;
 				this.#startPlayback(source, resumeSeconds);
 			}
 		} catch (error) {
@@ -437,6 +446,15 @@ export class Player {
 			// Resuming is a convenience; start from the beginning instead.
 		}
 		return 0;
+	}
+
+	// The backend answers 0 when YouTube gave no measurement; a failed call plays the song as it is.
+	async #lookUpGain(entry: QueueEntry): Promise<number> {
+		try {
+			return await trackGain(entry.track.videoId);
+		} catch {
+			return 0;
+		}
 	}
 
 	#unload(): void {

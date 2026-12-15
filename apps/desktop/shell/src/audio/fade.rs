@@ -20,6 +20,9 @@ pub struct Mixer {
     volume: f64,
     /// A multiplier on `volume` for each slot.
     gains: [f64; SLOT_COUNT],
+    /// Loudness normalisation of the song each slot plays, as a factor. Unlike `gains` it can raise a
+    /// quiet song, and a crossfade leaves it alone.
+    normalization: [f64; SLOT_COUNT],
     /// The crossfade that owns the gains right now. A newer or cancelled fade makes an older thread stop.
     running_fade: Option<u64>,
     fades_started: u64,
@@ -27,13 +30,24 @@ pub struct Mixer {
 
 impl Mixer {
     pub fn new() -> Mixer {
-        Mixer { volume: 1.0, gains: [1.0; SLOT_COUNT], running_fade: None, fades_started: 0 }
+        Mixer {
+            volume: 1.0,
+            gains: [1.0; SLOT_COUNT],
+            normalization: [1.0; SLOT_COUNT],
+            running_fade: None,
+            fades_started: 0,
+        }
     }
 
     fn slot_volume(&self, slot_index: usize) -> f64 {
-        (self.volume * self.gains[slot_index]).clamp(0.0, 1.0)
+        let volume = self.volume * self.gains[slot_index] * self.normalization[slot_index];
+        volume.clamp(0.0, MAXIMUM_SLOT_VOLUME)
     }
 }
+
+/// The most a slot's volume can reach: a +6 dB boost (about 2) with room to spare. GStreamer's own
+/// limit is 10.
+const MAXIMUM_SLOT_VOLUME: f64 = 4.0;
 
 /// The gains of the song coming in and of the song going out at `progress` (0 to 1) of the crossfade.
 /// The squares of the two add up to one, so the loudness stays even while both songs play.
@@ -55,6 +69,15 @@ impl AudioEngine {
         self.slot(slot_index)?;
         let mut mixer = self.lock_mixer();
         mixer.gains[slot_index] = gain.clamp(0.0, 1.0);
+        self.apply_volumes(&mixer);
+        Ok(())
+    }
+
+    /// Sets the loudness normalisation factor of the song a slot plays (1 leaves it as it is).
+    pub fn set_normalization(&self, slot_index: usize, factor: f64) -> Result<(), String> {
+        self.slot(slot_index)?;
+        let mut mixer = self.lock_mixer();
+        mixer.normalization[slot_index] = factor.clamp(0.0, MAXIMUM_SLOT_VOLUME);
         self.apply_volumes(&mixer);
         Ok(())
     }
@@ -167,7 +190,31 @@ impl AudioEngine {
 
 #[cfg(test)]
 mod tests {
-    use super::equal_power_gains;
+    use super::{Mixer, equal_power_gains};
+
+    #[test]
+    fn normalization_raises_a_quiet_song_above_the_users_volume() {
+        let mut mixer = Mixer::new();
+        mixer.volume = 0.5;
+        mixer.normalization[0] = 1.5;
+        assert!((mixer.slot_volume(0) - 0.75).abs() < 1e-12);
+    }
+
+    #[test]
+    fn normalization_and_the_crossfade_gain_multiply() {
+        let mut mixer = Mixer::new();
+        mixer.gains = [0.5, 0.5];
+        mixer.normalization = [0.5, 1.0];
+        assert!((mixer.slot_volume(0) - 0.25).abs() < 1e-12);
+        assert!((mixer.slot_volume(1) - 0.5).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_slot_never_goes_past_its_maximum() {
+        let mut mixer = Mixer::new();
+        mixer.normalization[0] = 100.0;
+        assert_eq!(mixer.slot_volume(0), 4.0);
+    }
 
     #[test]
     fn the_curve_starts_on_the_outgoing_song_and_ends_on_the_incoming_one() {

@@ -5,8 +5,8 @@
 //! - `backend_address` answers `{ url, token }` once the backend listens.
 //! - `open_external` opens an http(s) link in the default browser.
 //! - `audio_load`, `audio_play`, `audio_pause`, `audio_seek`, `audio_stop`, `audio_set_volume`,
-//!   `audio_set_gain`, `audio_crossfade` and `audio_cancel_crossfade` drive the audio engine; what it
-//!   reports arrives as `audio` events (see `audio.rs`).
+//!   `audio_set_gain`, `audio_set_normalization`, `audio_crossfade` and `audio_cancel_crossfade` drive
+//!   the audio engine; what it reports arrives as `audio` events (see `audio.rs`).
 //! - `mpris_update` pushes the player's song and state to MPRIS; requests from media keys and
 //!   `playerctl` arrive as `mpris` events (see `mpris.rs`).
 //!
@@ -113,6 +113,13 @@ fn register_audio_commands(commands: Commands, engine: Started<Arc<AudioEngine>>
             with_engine(&engine, |engine, args| {
                 let gain = args["gain"].as_f64().ok_or("audio_set_gain needs a gain")?;
                 engine.set_gain(slot_of(args)?, gain)
+            }),
+        )
+        .command(
+            "audio_set_normalization",
+            with_engine(&engine, |engine, args| {
+                let factor = args["factor"].as_f64().ok_or("audio_set_normalization needs a factor")?;
+                engine.set_normalization(slot_of(args)?, factor)
             }),
         )
         .command(
