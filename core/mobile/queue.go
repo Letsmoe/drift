@@ -32,6 +32,10 @@ func (extender engineExtender) Extend(ctx context.Context, upcoming, history []m
 	if err != nil || len(tracks) > 0 {
 		return tracks, err
 	}
+	tracks, err = extender.core.extendVibe(ctx, upcoming, history)
+	if err != nil || len(tracks) > 0 {
+		return tracks, err
+	}
 	return extender.core.engine.Extend(ctx, upcoming, history)
 }
 
