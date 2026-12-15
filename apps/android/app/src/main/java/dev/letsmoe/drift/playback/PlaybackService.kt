@@ -68,7 +68,14 @@ class PlaybackService : MediaLibraryService() {
     private fun buildLibrarySession(container: AppContainer): MediaLibrarySession {
         val tree = BrowseTree()
         val actions = AutoPlayerActions(container.core, container.libraryState, serviceScope)
-        val callback = AutoLibraryCallback(container.core, LibraryBrowser(container.core, tree), tree, actions, serviceScope)
+        val callback = AutoLibraryCallback(
+            core = container.core,
+            libraryBrowser = LibraryBrowser(container.core, tree),
+            tree = tree,
+            actions = actions,
+            scope = serviceScope,
+            awaitRestoredQueue = driver::awaitRestoredQueue,
+        )
         val session = MediaLibrarySession.Builder(this, QueuePlayer(exoPlayer, driver, crossfader, party), callback).build()
         actions.start(session)
         return session

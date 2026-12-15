@@ -10,6 +10,8 @@ import dev.letsmoe.drift.core.model.QueueEntry
 import dev.letsmoe.drift.core.model.QueueState
 import dev.letsmoe.drift.core.model.QueueStep
 import dev.letsmoe.drift.sound.TrackGains
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -47,6 +49,8 @@ class QueuePlaybackDriver(
     private var advancingFromEntryId: Long? = null
     private var loadJob: Job? = null
     private var hasInitialState = false
+    private val restoredPosition = RestoredPosition()
+    private val restoreFinished = CompletableDeferred<Unit>()
 
     /** While the jam's party speaker plays, the schedule drives the player and the queue does not. */
     private var partySuspended = false
@@ -67,6 +71,7 @@ class QueuePlaybackDriver(
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (!partySuspended && !isPlaying) {
                 reportProgress(completed = false)
+                rememberPosition()
             }
         }
 
@@ -77,14 +82,57 @@ class QueuePlaybackDriver(
 
     fun start() {
         player.addListener(playerListener)
-        scope.launch { core.queueState.collect { state -> applyState(state) } }
+        // The saved queue comes back before the first state is read, so it is shown like one that survived an Activity restart.
+        scope.launch {
+            restoreSavedQueue()
+            core.queueState.collect { state -> applyState(state) }
+        }
         // A timer that waits for the song to end needs the player to end, so it takes the prepared song away.
         scope.launch { sleepTimer.state.collect { syncPreparedEntry(core.queueState.value) } }
         scope.launch { reportWhilePlaying() }
     }
 
+    /** Returns once the queue of the last run is back (or there was none), so a resumption sees it. */
+    suspend fun awaitRestoredQueue() = restoreFinished.await()
+
+    private suspend fun restoreSavedQueue() {
+        try {
+            val restored = core.restoreQueue()
+            val entry = restored.state.currentEntry
+            if (restored.restored && entry != null) {
+                restoredPosition.remember(entry.id, restored.positionSeconds)
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            // Without a saved queue the app simply starts empty.
+        } finally {
+            restoreFinished.complete(Unit)
+        }
+    }
+
+    private fun rememberPosition() {
+        if (partySuspended) {
+            return
+        }
+        val position = positionToSave(playerEntryId, player.currentPosition)
+        if (position == null) {
+            return
+        }
+        scope.launch {
+            try {
+                core.saveQueuePosition(position.entryId, position.seconds)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                // The position is a convenience; the queue itself is saved by the core.
+            }
+        }
+    }
+
     fun release() {
         reportProgress(completed = false)
+        rememberPosition()
         player.removeListener(playerListener)
     }
 
@@ -286,6 +334,10 @@ class QueuePlaybackDriver(
     }
 
     private suspend fun lookUpResumeMs(entry: QueueEntry): Long {
+        val restoredMs = restoredPosition.take(entry.id)
+        if (restoredMs > 0) {
+            return restoredMs
+        }
         if (entry.kind != ItemKind.Episode) {
             return 0
         }
@@ -387,6 +439,7 @@ class QueuePlaybackDriver(
             delay(PROGRESS_REPORT_INTERVAL_MS)
             if (player.isPlaying && !partySuspended) {
                 reportProgress(completed = false)
+                rememberPosition()
             }
         }
     }

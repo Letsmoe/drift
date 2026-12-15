@@ -56,6 +56,14 @@ data class QueueState(
     }
 }
 
+/** Result of restoreQueue; [positionSeconds] is where the restored current entry was left. */
+@Serializable
+data class RestoredQueue(
+    val state: QueueState = QueueState.Empty,
+    val restored: Boolean = false,
+    val positionSeconds: Int = 0,
+)
+
 /** Result of queueNext / queueAdvance; [moved] is false when the queue had nowhere to go. */
 @Serializable
 data class QueueStep(
