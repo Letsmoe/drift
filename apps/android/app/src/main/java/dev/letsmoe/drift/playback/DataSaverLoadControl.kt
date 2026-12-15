@@ -23,15 +23,14 @@ fun mayBufferMore(bufferedDurationUs: Long, dataSaver: Boolean): Boolean {
  * the setting takes effect on the player that is already playing: a song that is skipped has
  * then fetched at most 15 seconds beyond where it was left. Everything else is the default's.
  */
+// A subclass, not `LoadControl by delegate`: Kotlin delegation skips the interface's Java default
+// methods, so ExoPlayer's PlayerId calls fell through to legacy overloads that throw.
 @androidx.annotation.OptIn(UnstableApi::class)
-class DataSaverLoadControl(
-    private val isDataSaver: () -> Boolean,
-    private val delegate: LoadControl = DefaultLoadControl(),
-) : LoadControl by delegate {
+class DataSaverLoadControl(private val isDataSaver: () -> Boolean) : DefaultLoadControl() {
     override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
         if (!mayBufferMore(parameters.bufferedDurationUs, isDataSaver())) {
             return false
         }
-        return delegate.shouldContinueLoading(parameters)
+        return super.shouldContinueLoading(parameters)
     }
 }
