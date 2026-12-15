@@ -26,7 +26,7 @@ func TestRerankCapsArtistsPerPage(t *testing.T) {
 		specs = append(specs, [3]string{SourceArtist + fmt.Sprint(index%3), artist, ""})
 	}
 
-	ranked := rerank(scoredItems(specs))
+	ranked := rerank(scoredItems(specs), Steering{})
 	counts := map[string]int{}
 	for _, item := range ranked[:pageSize] {
 		counts[item.Track.Artists[0].ID]++
@@ -49,7 +49,7 @@ func TestRerankCapsAlbumsPerPage(t *testing.T) {
 		}
 	}
 
-	ranked := rerank(scoredItems(specs))
+	ranked := rerank(scoredItems(specs), Steering{})
 	count := 0
 	for _, item := range ranked[:pageSize] {
 		if item.Track.Album.ID == "album:same" {
@@ -71,7 +71,7 @@ func TestRerankReservesExplorationSlots(t *testing.T) {
 		specs = append(specs, [3]string{SourceExplore, fmt.Sprintf("artist:explore%d", index), ""})
 	}
 	// Exploration items score lowest, yet must surface in slots 7, 14, 21.
-	ranked := rerank(scoredItems(specs))
+	ranked := rerank(scoredItems(specs), Steering{})
 	for _, slot := range []int{6, 13, 20} {
 		if ranked[slot].Source != SourceExplore {
 			t.Errorf("slot %d holds %q, want exploration", slot+1, ranked[slot].Source)
@@ -90,7 +90,7 @@ func TestRerankBreaksSourceRuns(t *testing.T) {
 	}
 
 	// Once radio runs out only search is left and the run rule yields.
-	ranked := rerank(scoredItems(specs))[:10]
+	ranked := rerank(scoredItems(specs), Steering{})[:10]
 	run := 1
 	for index := 1; index < len(ranked); index++ {
 		if ranked[index].Source == ranked[index-1].Source {
@@ -111,7 +111,7 @@ func TestRerankDropsWeakestConstraintsFirst(t *testing.T) {
 		specs = append(specs, [3]string{SourceRadio, fmt.Sprintf("artist:%d", index), "album:same"})
 	}
 
-	ranked := rerank(scoredItems(specs))
+	ranked := rerank(scoredItems(specs), Steering{})
 	if len(ranked) != 10 {
 		t.Fatalf("got %d items, want all 10", len(ranked))
 	}

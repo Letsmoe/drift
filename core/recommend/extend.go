@@ -22,22 +22,27 @@ func (e *Engine) Extend(ctx context.Context, upcoming, history []music.Track) ([
 	if err != nil {
 		return nil, err
 	}
+	steering, err := e.Steering(ctx)
+	if err != nil {
+		return nil, err
+	}
 	seed := Seed{VideoID: last.VideoID, Title: last.Title}
 	pool := newCandidatePool()
 	pool.add(trackCandidates(radio, SourceRadio, sourcePriors[SourceRadio], relatedReason(seed))...)
-	scored := scoreExtension(pool.list(), profile, videoIDSet(upcoming, history))
-	return tracksOf(rerank(scored), extendLimit), nil
+	pool.add(e.fetchMoodCandidates(ctx, steering)...)
+	scored := scoreExtension(pool.list(), profile, steering, videoIDSet(upcoming, history))
+	return tracksOf(rerank(scored, steering), extendLimit), nil
 }
 
-// scoreExtension scores radio candidates by taste and radio rank, skipping
-// disliked, blocked and excluded tracks.
-func scoreExtension(candidates []*candidate, profile *Profile, excluded map[string]bool) []Item {
+// scoreExtension scores radio candidates by taste, radio rank and steering,
+// skipping disliked, blocked and excluded tracks.
+func scoreExtension(candidates []*candidate, profile *Profile, steering Steering, excluded map[string]bool) []Item {
 	items := make([]Item, 0, len(candidates))
 	for _, proposed := range candidates {
 		if excluded[proposed.track.VideoID] || profile.excludes(proposed.track) {
 			continue
 		}
-		items = append(items, itemOf(proposed, baseScore(proposed, profile)))
+		items = append(items, itemOf(proposed, baseScore(proposed, profile, steering)))
 	}
 	sortByScore(items)
 	return items

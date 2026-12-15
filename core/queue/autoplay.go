@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"slices"
 
 	"github.com/letsmoe/drift/core/music"
 )
@@ -88,6 +89,21 @@ func (queue *Queue) finishExtension(generation int, tracks []music.Track, succee
 	state := queue.stateLocked()
 	queue.mutex.Unlock()
 	queue.notify(state)
+}
+
+// RefreshRecommendations drops the upcoming autoplay and magic shuffle entries,
+// forgets extensions still running, and asks for new ones, so they follow
+// whatever the Extender and Recommender do now (for example a changed steering).
+func (queue *Queue) RefreshRecommendations() State {
+	return queue.apply(func() bool {
+		queue.generation++
+		queue.magicPending = queue.magic
+		upcoming := slices.DeleteFunc(slices.Clone(queue.items[queue.index+1:]), func(queued item) bool {
+			return queued.entry.Autoplay || queued.entry.Magic
+		})
+		queue.items = append(queue.items[:queue.index+1], upcoming...)
+		return true
+	})
 }
 
 func (queue *Queue) appendAutoplayLocked(tracks []music.Track) {

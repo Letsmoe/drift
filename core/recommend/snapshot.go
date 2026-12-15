@@ -30,6 +30,7 @@ type snapshot struct {
 	ignored map[string]ignoredShows
 	// lastPlayed maps a track to its latest play within the last week.
 	lastPlayed map[string]time.Time
+	steering   Steering
 }
 
 // Dislikes are read without a time window: a disliked track never comes back.
@@ -70,7 +71,11 @@ func (e *Engine) takeSnapshot(ctx context.Context) (*snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &snapshot{now: now, profile: profile, ignored: ignored, lastPlayed: lastPlayed}, nil
+	steering, err := e.Steering(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &snapshot{now: now, profile: profile, ignored: ignored, lastPlayed: lastPlayed, steering: steering}, nil
 }
 
 // profileAt builds the taste profile as of now, returning the ignored

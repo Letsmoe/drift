@@ -168,6 +168,37 @@ const (
 	explorationEvery = 7
 )
 
+// Steering (see Steering). Every effect is zero at the neutral setting.
+const (
+	// steerNoveltyWeight is the score swing of noveltyAlignment at full
+	// novelty: +0.6 for a track of unknown artists, -0.6 for a loved artist.
+	steerNoveltyWeight = 0.6
+	// steerFamiliarSourceShift and steerExploreSourceShift scale the priors of
+	// the known-artist sources (artist, rediscover) down and of exploration up
+	// by this share per unit of novelty: at +1 artist is 0.4x and explore 1.8x.
+	steerFamiliarSourceShift = 0.6
+	steerExploreSourceShift  = 0.8
+	// steerExtraTopArtists and steerExtraExploreArtists are how many more
+	// artist pages are fetched at the end of the familiar or new side.
+	steerExtraTopArtists     = 3
+	steerExtraExploreArtists = 4
+	// explorationEveryNewest and explorationEveryFamiliar are the slot
+	// intervals of reserved exploration at full novelty and full familiarity;
+	// explorationEvery is the neutral one.
+	explorationEveryNewest   = 3
+	explorationEveryFamiliar = 14
+	// steerEnergyWeight is the score swing of energyOf at full energy steering:
+	// a track with an energetic cue gains it, one with a calm cue loses it.
+	steerEnergyWeight = 0.8
+	// moodSourceThreshold is how far the energy steering must lean before the
+	// mood searches add candidates.
+	moodSourceThreshold = 0.3
+	// moodPrior is the mood source's prior at full energy steering; it scales
+	// with how far the steering leans.
+	moodPrior          = 0.5
+	tracksPerMoodQuery = 15
+)
+
 // Output shaping.
 const (
 	// feedCacheTTL is how long a ranked feed serves later pages (offset > 0),

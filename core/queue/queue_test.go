@@ -403,3 +403,19 @@ func TestOnlyEntriesThatWereCurrentArePlayed(t *testing.T) {
 		t.Errorf("played = %v, want [c d e]", played)
 	}
 }
+
+func TestRefreshRecommendationsReplacesUpcomingAutoplayEntries(t *testing.T) {
+	extender := newFakeExtender("old1", "old2")
+	queue, changes := newAutoplayQueue(extender)
+	queue.Play(tracksNamed("a", "b"), music.ItemKindSong, 0, "search")
+	waitFor(t, extender.requests)
+	waitForChange(t, changes, hasAutoplayEntries)
+
+	extender.result = tracksNamed("new1", "new2")
+	state := queue.RefreshRecommendations()
+	assertOrder(t, state, 0, "a", "b")
+
+	waitFor(t, extender.requests)
+	state = waitForChange(t, changes, hasAutoplayEntries)
+	assertOrder(t, state, 0, "a", "b", "new1", "new2")
+}

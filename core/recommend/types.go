@@ -29,6 +29,9 @@ const (
 	SourceRediscover = "rediscover"
 	SourceSearch     = "search"
 	SourceYouTube    = "youtube"
+	// SourceMood is the songs of a calm or energetic search, only used while
+	// the energy steering leans one way.
+	SourceMood = "mood:search"
 )
 
 // Reason kinds: why an item was recommended, and what Reason.EntityID points at.
@@ -39,6 +42,7 @@ const (
 	ReasonRediscover = "rediscover" // none
 	ReasonSearch     = "search"     // the search query
 	ReasonYouTube    = "youtube"    // none
+	ReasonMood       = "mood"       // "calm" or "energetic"
 )
 
 // Reason explains one recommendation, e.g. "Because you listened to X".
