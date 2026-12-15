@@ -60,10 +60,10 @@ func (core *Core) emitQueueState(state queue.State) {
 	if session := core.currentJam(); session != nil {
 		session.QueueChanged(state)
 	}
-	if core.listener == nil {
-		return
+	if core.listener != nil {
+		core.listener.OnQueueChanged(mustEncode(state))
 	}
-	core.listener.OnQueueChanged(mustEncode(state))
+	core.saveQueueSnapshot(state)
 }
 
 // QueueState returns the current queue.State JSON.

@@ -45,6 +45,7 @@ import dev.letsmoe.drift.core.model.RecommendedItem
 import dev.letsmoe.drift.core.model.RecommendedRow
 import dev.letsmoe.drift.core.model.TrackFeedback
 import dev.letsmoe.drift.core.model.RepeatMode
+import dev.letsmoe.drift.core.model.RestoredQueue
 import dev.letsmoe.drift.core.model.ResumePosition
 import dev.letsmoe.drift.core.model.SavedItem
 import dev.letsmoe.drift.core.model.SearchResults
@@ -321,6 +322,17 @@ class DriftCore(dataDirectory: String) {
     // Queue
 
     suspend fun queueState(): QueueState = callQueue { core.queueState() }
+
+    /** Brings back the queue of the last run when the queue is still empty; the state is published like any other. */
+    suspend fun restoreQueue(): RestoredQueue =
+        call {
+            val restored = DriftJson.decodeFromString<RestoredQueue>(core.restoreQueue())
+            mutableQueueState.value = restored.state
+            restored
+        }
+
+    /** Remembers how far into the queue entry [entryId] the player is, for the next [restoreQueue]. */
+    suspend fun saveQueuePosition(entryId: Long, seconds: Int) = call { core.saveQueuePosition(entryId, seconds.toLong()) }
 
     suspend fun queuePlay(tracks: List<Track>, kind: ItemKind, startIndex: Int, playContext: String): QueueState =
         callQueue { core.queuePlay(DriftJson.encodeToString(tracks), kind.wireName, startIndex.toLong(), playContext) }

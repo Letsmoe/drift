@@ -21,6 +21,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.letsmoe.drift.core.DriftCore
 import dev.letsmoe.drift.core.model.ItemKind
+import dev.letsmoe.drift.playback.buildQueueMediaItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.guava.future
@@ -37,6 +38,7 @@ class AutoLibraryCallback(
     private val tree: BrowseTree,
     private val actions: AutoPlayerActions,
     private val scope: CoroutineScope,
+    private val awaitRestoredQueue: suspend () -> Unit,
 ) : MediaLibrarySession.Callback {
     // Cars announce how many root tabs they show; until then every folder is offered.
     private var rootChildrenLimit = Int.MAX_VALUE
@@ -78,8 +80,8 @@ class AutoLibraryCallback(
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<MediaItem>> {
         if (params != null && params.isRecent) {
-            // Media resumption from the system UI is not supported.
-            return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED))
+            // The system's resumption card asks what played last; see ResumptionBrowse.
+            return Futures.immediateFuture(LibraryResult.ofItem(ResumptionBrowse.rootNode().toMediaItem(), params))
         }
         rememberRootChildrenLimit(params)
         return Futures.immediateFuture(LibraryResult.ofItem(tree.rootNode().toMediaItem(), params))
@@ -104,6 +106,12 @@ class AutoLibraryCallback(
     }
 
     private suspend fun itemResult(mediaId: String): LibraryResult<MediaItem> {
+        if (mediaId == ResumptionBrowse.ROOT_ID) {
+            return LibraryResult.ofItem(ResumptionBrowse.rootNode().toMediaItem(), null)
+        }
+        if (ResumptionBrowse.isItemId(mediaId)) {
+            return resumptionItemResult()
+        }
         val node = attempt { libraryBrowser.item(mediaId) }
         if (node == null) {
             return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
@@ -128,6 +136,9 @@ class AutoLibraryCallback(
         pageSize: Int,
         params: LibraryParams?,
     ): LibraryResult<ImmutableList<MediaItem>> {
+        if (parentId == ResumptionBrowse.ROOT_ID) {
+            return resumptionChildrenResult(params)
+        }
         val target = BrowseIds.parse(parentId)
         if (target == null) {
             return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
@@ -137,6 +148,46 @@ class AutoLibraryCallback(
             return LibraryResult.ofError(SessionError.ERROR_IO)
         }
         return LibraryResult.ofItemList(tree.page(nodes, page, pageSize).map { node -> node.toMediaItem() }, params)
+    }
+
+    // Resumption
+
+    private suspend fun resumptionChildrenResult(params: LibraryParams?): LibraryResult<ImmutableList<MediaItem>> {
+        awaitRestoredQueue()
+        val currentTrack = core.queueState.value.currentEntry?.track
+        val items = ResumptionBrowse.children(currentTrack).map { node -> node.toMediaItem() }
+        return LibraryResult.ofItemList(items, params)
+    }
+
+    private suspend fun resumptionItemResult(): LibraryResult<MediaItem> {
+        awaitRestoredQueue()
+        val currentTrack = core.queueState.value.currentEntry?.track
+        if (currentTrack == null) {
+            return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        }
+        return LibraryResult.ofItem(ResumptionBrowse.itemNode(currentTrack).toMediaItem(), null)
+    }
+
+    /**
+     * A media button, the system's resumption card or a car asks to play on a player that holds
+     * nothing, as after the process was killed. The queue of the last run is back by now (see
+     * QueuePlaybackDriver); the item handed back stands for its current entry, and the driver then
+     * loads it from the queue when playback starts.
+     */
+    override fun onPlaybackResumption(
+        mediaSession: MediaSession,
+        controller: ControllerInfo,
+        isForPlayback: Boolean,
+    ): ListenableFuture<MediaItemsWithStartPosition> {
+        return scope.future {
+            awaitRestoredQueue()
+            val entry = core.queueState.value.currentEntry
+            if (entry == null) {
+                throw NoSuchElementException("Nothing to resume")
+            }
+            val item = buildQueueMediaItem(entry, core.streamUrl(entry.track.videoId))
+            MediaItemsWithStartPosition(listOf(item), 0, C.TIME_UNSET)
+        }
     }
 
     // Search
@@ -214,6 +265,11 @@ class AutoLibraryCallback(
     }
 
     private suspend fun startPlayback(requested: MediaItem) {
+        if (ResumptionBrowse.isItemId(requested.mediaId)) {
+            // The song the system offered to resume is the queue's own; playing continues it.
+            awaitRestoredQueue()
+            return
+        }
         if (requested.mediaId.isNotEmpty()) {
             playBrowseItem(requested.mediaId)
             return
