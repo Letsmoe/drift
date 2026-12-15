@@ -1,5 +1,7 @@
 package dev.letsmoe.drift.settings
 
+import dev.letsmoe.drift.home.decodeSeenCoachMarks
+import dev.letsmoe.drift.home.encodeSeenCoachMarks
 import dev.letsmoe.drift.playback.party.MAX_MANUAL_OFFSET_MILLIS
 import dev.letsmoe.drift.sound.EqualizerPreset
 import dev.letsmoe.drift.sound.EqualizerSettings
@@ -26,6 +28,7 @@ private const val NORMALIZE_VOLUME_KEY = "normalize_volume"
 private const val EQUALIZER_ENABLED_KEY = "equalizer_enabled"
 private const val EQUALIZER_PRESET_KEY = "equalizer_preset"
 private const val EQUALIZER_CUSTOM_GAINS_KEY = "equalizer_custom_gains"
+private const val SEEN_COACH_MARKS_KEY = "seen_coach_marks"
 
 /** [SettingsStore] that loads its values once from a [SettingsStorage] and writes every change back. */
 class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
@@ -46,6 +49,9 @@ class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
     private val normalizeVolumeState = MutableStateFlow(storage.readBoolean(NORMALIZE_VOLUME_KEY) != false)
     private val equalizerState = MutableStateFlow(loadEqualizer())
 
+    private val seenCoachMarksState = MutableStateFlow(decodeSeenCoachMarks(storage.readString(SEEN_COACH_MARKS_KEY)))
+
+    override val seenCoachMarks: StateFlow<Set<String>> = seenCoachMarksState
     override val normalizeVolume: StateFlow<Boolean> = normalizeVolumeState
     override val equalizer: StateFlow<EqualizerSettings> = equalizerState
     override val crossfadeEnabled: StateFlow<Boolean> = crossfadeEnabledState
@@ -83,6 +89,12 @@ class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
         val clamped = millis.coerceIn(-MAX_MANUAL_OFFSET_MILLIS, MAX_MANUAL_OFFSET_MILLIS)
         partyOffsetState.value = clamped
         storage.writeInt(PARTY_OFFSET_KEY, clamped)
+    }
+
+    override fun markCoachMarkSeen(id: String) {
+        val seen = seenCoachMarksState.value + id
+        seenCoachMarksState.value = seen
+        storage.writeString(SEEN_COACH_MARKS_KEY, encodeSeenCoachMarks(seen))
     }
 
     override fun setNormalizeVolume(enabled: Boolean) {

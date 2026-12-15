@@ -37,6 +37,11 @@ interface SettingsStore {
     /** The equaliser: off and flat by default. */
     val equalizer: StateFlow<EqualizerSettings>
 
+    /** The IDs of the one-time hints (coach marks) the user has been shown; each is shown once ever. */
+    val seenCoachMarks: StateFlow<Set<String>>
+
+    fun markCoachMarkSeen(id: String)
+
     fun setNormalizeVolume(enabled: Boolean)
 
     fun setEqualizer(settings: EqualizerSettings)
