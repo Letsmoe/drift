@@ -1,6 +1,7 @@
 package dev.letsmoe.drift
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -37,6 +38,21 @@ class MainActivity : ComponentActivity() {
             }
         }
         askForNotificationsOnFirstPlay(container)
+        offerJamInvite(intent, container)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        offerJamInvite(intent, (application as DriftApplication).container)
+    }
+
+    // A camera app that scanned a jam's QR code opens us with its drift-jam:// link.
+    private fun offerJamInvite(intent: Intent?, container: AppContainer) {
+        val link = intent?.data?.toString()
+        if (link != null) {
+            container.jamController.offerInvite(link)
+        }
     }
 
     // Ask for the display mode with the highest refresh rate at the current resolution (e.g. 120 Hz).

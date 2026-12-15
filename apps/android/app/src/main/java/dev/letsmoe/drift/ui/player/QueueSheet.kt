@@ -57,6 +57,7 @@ import dev.letsmoe.drift.core.model.RepeatMode
 import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.ui.LocalAppContainer
+import dev.letsmoe.drift.ui.components.AddedByAvatar
 import dev.letsmoe.drift.ui.components.Cover
 import dev.letsmoe.drift.ui.components.PlayingIndicator
 import dev.letsmoe.drift.ui.components.SteerSheet
@@ -323,6 +324,7 @@ private fun NowPlayingRow(entry: QueueEntry, player: PlayerController) {
     ) {
         Cover(entry.track.thumbnails, size = 44.dp)
         EntryText(entry, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+        AddedByAvatar(entry)
         PlayingIndicator(isPlaying = isPlaying, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp))
     }
 }
@@ -382,6 +384,7 @@ private fun UpcomingRow(
             ) {
                 Cover(entry.track.thumbnails, size = 44.dp)
                 EntryText(entry, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+                AddedByAvatar(entry)
                 if (QueueGesture.Reorder in gestures) {
                     IconButton(onClick = {}, modifier = dragHandle) {
                         Icon(DriftIcons.DragHandle.outline, contentDescription = "Reorder", tint = DriftTheme.colors.textDim)

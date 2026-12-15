@@ -11,6 +11,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,6 +47,7 @@ import dev.letsmoe.drift.ui.screens.downloads.DownloadsScreen
 import dev.letsmoe.drift.ui.screens.history.HistoryScreen
 import dev.letsmoe.drift.ui.screens.home.HomeScreen
 import dev.letsmoe.drift.ui.screens.importing.ImportScreen
+import dev.letsmoe.drift.ui.screens.jam.JamScreen
 import dev.letsmoe.drift.ui.screens.library.LibraryScreen
 import dev.letsmoe.drift.ui.screens.likedsongs.LikedSongsScreen
 import dev.letsmoe.drift.ui.screens.localplaylist.LocalPlaylistScreen
@@ -81,6 +83,7 @@ fun AppShell() {
     val selectedTab = selectedTabOf(navController)
     // Discover plays its own previews, so the queue's mini player would only get in the way there.
     val isMiniPlayerHidden = isPlayerShown || selectedTab == Tab.Discover
+    OpenJamForInvites(navController)
 
     CompositionLocalProvider(
         LocalNavController provides navController,
@@ -118,6 +121,18 @@ fun AppShell() {
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
+        }
+    }
+}
+
+// A scanned jam QR code opens the app on the Jam page, which takes the code and joins.
+@Composable
+private fun OpenJamForInvites(navController: androidx.navigation.NavController) {
+    val jamController = LocalAppContainer.current.jamController
+    val invite by jamController.pendingInvite.collectAsStateWithLifecycle()
+    LaunchedEffect(invite) {
+        if (invite != null) {
+            navController.openJam()
         }
     }
 }
@@ -162,6 +177,7 @@ private fun tabOwning(destination: androidx.navigation.NavDestination): Tab? {
             Routes.History::class,
             Routes.Recap::class,
             Routes.Settings::class,
+            Routes.Jam::class,
         ),
     )
     for ((tab, routes) in routesByTab) {
@@ -184,8 +200,12 @@ private fun AppNavHost(navController: androidx.navigation.NavHostController) {
         popExitTransition = { popExitTransitionFor(initialState.destination, targetState.destination) },
     ) {
         screen<Routes.Home> { HomeScreen() }
-        screen<Routes.Search> { entry -> SearchScreen(podcasts = entry.toRoute<Routes.Search>().podcasts) }
+        screen<Routes.Search> { entry ->
+            val route = entry.toRoute<Routes.Search>()
+            SearchScreen(podcasts = route.podcasts, addsToJam = route.jam)
+        }
         screen<Routes.Discover> { DiscoverScreen() }
+        screen<Routes.Jam> { JamScreen() }
         screen<Routes.Podcasts> { PodcastsScreen() }
         screen<Routes.Library> { LibraryScreen() }
         screen<Routes.Album> { entry -> AlbumScreen(albumId = entry.toRoute<Routes.Album>().id) }

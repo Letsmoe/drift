@@ -16,6 +16,9 @@ import dev.letsmoe.drift.discover.PreviewPlayer
 import dev.letsmoe.drift.downloads.DownloadNetworkPolicy
 import dev.letsmoe.drift.downloads.DownloadsState
 import dev.letsmoe.drift.downloads.platform.ConnectivityNetworkMonitor
+import dev.letsmoe.drift.jam.JamController
+import dev.letsmoe.drift.jam.platform.NsdJamNetwork
+import dev.letsmoe.drift.jam.platform.SharedPreferencesJamProfile
 import dev.letsmoe.drift.library.ImpressionLogger
 import dev.letsmoe.drift.library.LibraryState
 import dev.letsmoe.drift.lyrics.LyricsRepository
@@ -63,6 +66,20 @@ class AppContainer(context: Context) {
         networkMonitor = ConnectivityNetworkMonitor(context),
         scope = applicationScope,
     )
+    val jamController = JamController(
+        core = core,
+        network = NsdJamNetwork(context),
+        profile = SharedPreferencesJamProfile(context),
+        scope = applicationScope,
+    )
+
+    init {
+        jamController.reportPlaybackOf(
+            currentEntry = playerController.currentEntry,
+            isPlaying = playerController.isPlaying,
+            positionMs = playerController.positionMs,
+        )
+    }
 }
 
 class DriftApplication : Application(), SingletonImageLoader.Factory {

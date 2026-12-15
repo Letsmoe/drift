@@ -20,6 +20,7 @@ import dev.letsmoe.drift.core.model.ImportSummary
 import dev.letsmoe.drift.core.model.Impression
 import dev.letsmoe.drift.core.model.Item
 import dev.letsmoe.drift.core.model.ItemKind
+import dev.letsmoe.drift.core.model.JamState
 import dev.letsmoe.drift.core.model.LibraryPlaylist
 import dev.letsmoe.drift.core.model.Lyrics
 import dev.letsmoe.drift.core.model.PlaylistPage
@@ -47,7 +48,12 @@ import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.core.model.YouTubeAccountStatus
 import dev.letsmoe.drift.mobile.DownloadListener
 import dev.letsmoe.drift.mobile.ImportListener
+import dev.letsmoe.drift.jam.JamNetwork
+import dev.letsmoe.drift.jam.NearbyJamListener
 import dev.letsmoe.drift.mobile.Core
+import dev.letsmoe.drift.mobile.JamListener
+import dev.letsmoe.drift.mobile.JamNearbySink
+import dev.letsmoe.drift.mobile.JamPlatform
 import dev.letsmoe.drift.mobile.Listener
 import dev.letsmoe.drift.mobile.Mobile
 import kotlinx.coroutines.CoroutineDispatcher
@@ -67,6 +73,11 @@ class DriftCore(dataDirectory: String) {
 
     /** Latest queue snapshot, fed by the core's change listener and by every queue command. */
     val queueState: StateFlow<QueueState> = mutableQueueState.asStateFlow()
+
+    private val mutableJamState = MutableStateFlow(JamState.Idle)
+
+    /** Latest jam snapshot, fed by the core's jam listener once [useJamNetwork] ran. */
+    val jamState: StateFlow<JamState> = mutableJamState.asStateFlow()
 
     private val core: Core = Mobile.open(dataDirectory, Listener { stateJson -> publishQueueState(stateJson) })
 
@@ -462,6 +473,85 @@ class DriftCore(dataDirectory: String) {
     /** The smart set's videos, highest priority first. */
     suspend fun smartDownloadVideoIds(): List<String> =
         call { DriftJson.decodeFromString(core.smartDownloadVideoIDs()) }
+
+    // Jam
+
+    /** Hands the core the device's network for jams; call it before the first jam call. */
+    fun useJamNetwork(network: JamNetwork) {
+        core.setJamPlatform(jamPlatformOf(network))
+        core.setJamListener(JamListener { stateJson -> mutableJamState.value = DriftJson.decodeFromString<JamState>(stateJson) })
+    }
+
+    private fun jamPlatformOf(network: JamNetwork): JamPlatform =
+        object : JamPlatform {
+            override fun localAddress(): String = network.localAddress()
+
+            override fun advertise(instance: String, port: Long, hostName: String) {
+                network.advertise(instance, port.toInt(), hostName)
+            }
+
+            override fun stopAdvertising() = network.stopAdvertising()
+
+            override fun startBrowsing(sink: JamNearbySink) {
+                network.startBrowsing(
+                    object : NearbyJamListener {
+                        override fun found(instance: String, hostName: String, address: String) =
+                            sink.found(instance, hostName, address)
+
+                        override fun lost(instance: String) = sink.lost(instance)
+                    },
+                )
+            }
+
+            override fun stopBrowsing() = network.stopBrowsing()
+        }
+
+    /** Opens a jam of the user's own and announces it on the local network. */
+    suspend fun jamHost(name: String): JamState = call {
+        val state = DriftJson.decodeFromString<JamState>(core.jamHost(name))
+        mutableJamState.value = state
+        state
+    }
+
+    /** Joins the jam a join code, or the text of its QR code, points to. */
+    suspend fun jamJoin(code: String, name: String) {
+        call { core.jamJoin(code, name) }
+    }
+
+    /** Joins a jam from the nearby list; its host has to let the user in. */
+    suspend fun jamJoinNearby(nearbyId: String, name: String) {
+        call { core.jamJoinNearby(nearbyId, name) }
+    }
+
+    suspend fun jamLeave() {
+        call { core.jamLeave() }
+    }
+
+    suspend fun jamApprove(requestId: String) {
+        call { core.jamApprove(requestId) }
+    }
+
+    suspend fun jamDecline(requestId: String) {
+        call { core.jamDecline(requestId) }
+    }
+
+    /** Queues tracks in the jam; a guest's adds wait for a connection when there is none. */
+    suspend fun jamAdd(tracks: List<Track>) {
+        call { core.jamAdd(DriftJson.encodeToString(tracks)) }
+    }
+
+    suspend fun jamStartBrowsing() {
+        call { core.jamStartBrowsing() }
+    }
+
+    suspend fun jamStopBrowsing() {
+        call { core.jamStopBrowsing() }
+    }
+
+    /** Tells the guests what the host's player does. */
+    suspend fun jamReportPlayback(entryId: Long, paused: Boolean, positionSeconds: Double) {
+        call { core.jamReportPlayback(entryId, paused, positionSeconds) }
+    }
 
     // Artwork
 

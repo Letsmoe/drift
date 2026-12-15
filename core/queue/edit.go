@@ -19,9 +19,22 @@ func (queue *Queue) PlayNext(tracks []music.Track) State {
 // entries, which always stay at the tail. Into an empty queue they become the
 // queue and the first one is current. They are queued as songs.
 func (queue *Queue) Add(tracks []music.Track) State {
+	return queue.AddFrom(tracks, "")
+}
+
+// AddFrom is Add for tracks someone else asked for, in a jam: the entries
+// remember addedBy, the name of whoever queued them.
+func (queue *Queue) AddFrom(tracks []music.Track, addedBy string) State {
 	return queue.apply(func() bool {
 		queue.requestMixLocked()
-		return queue.insertLocked(queue.autoplayTailLocked(), tracks, false, queue.endOrderLocked())
+		position := queue.autoplayTailLocked()
+		if !queue.insertLocked(position, tracks, false, queue.endOrderLocked()) {
+			return false
+		}
+		for offset := range tracks {
+			queue.items[position+offset].entry.AddedBy = addedBy
+		}
+		return true
 	})
 }
 

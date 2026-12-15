@@ -11,6 +11,7 @@ coil = "3.6.3"
 serialization = "1.11.0"
 coroutines = "1.11.0"
 reorderable = "3.1.0"
+qrcodegen = "1.8.0"
 coreKtx = "1.19.1"
 phosphor = "1.0.0"
 profileinstaller = "1.4.1"
@@ -39,6 +40,8 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-guava = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-guava", version.ref = "coroutines" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
+# MIT-licensed QR code generator (Project Nayuki), draws the jam's join code.
+qrcodegen = { module = "io.nayuki:qrcodegen", version.ref = "qrcodegen" }
 phosphor-icons = { module = "com.adamglin:phosphor-icon", version.ref = "phosphor" }
 junit = { module = "junit:junit", version.ref = "junit" }
 

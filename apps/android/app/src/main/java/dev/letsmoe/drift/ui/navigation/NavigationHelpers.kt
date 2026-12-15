@@ -25,6 +25,15 @@ fun NavController.openSearch(podcasts: Boolean = false) {
     navigate(Routes.Search(podcasts))
 }
 
+/** Search where tapping a song adds it to the jam. */
+fun NavController.openSearchForJam() {
+    navigate(Routes.Search(jam = true))
+}
+
+fun NavController.openJam() {
+    navigate(Routes.Jam) { launchSingleTop = true }
+}
+
 fun NavController.openLikedSongs() {
     navigate(Routes.LikedSongs)
 }
