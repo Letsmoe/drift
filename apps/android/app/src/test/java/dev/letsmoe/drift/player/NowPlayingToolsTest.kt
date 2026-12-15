@@ -21,6 +21,13 @@ class NowPlayingToolsTest {
     }
 
     @Test
+    fun longPressNamesEachToolAndTheAutoplayState() {
+        assertEquals("Sleep timer", NowPlayingTool.Sleep.label)
+        assertEquals("Autoplay on", autoplayTooltip(true))
+        assertEquals("Autoplay off", autoplayTooltip(false))
+    }
+
+    @Test
     fun toolsFollowTheTrack() {
         val withArtist = Track(videoId = "v", artists = listOf(Artist(id = "UC1", name = "Band")))
         assertEquals(

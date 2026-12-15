@@ -45,18 +45,13 @@ internal fun sleepTimerText(state: SleepTimerState, secondsLeft: Long): String {
     return ""
 }
 
-/** The short label under the sleep tool on Now Playing: "Sleep" while off, else the time left in a few characters. */
-internal fun sleepToolLabel(state: SleepTimerState, secondsLeft: Long): String {
-    if (state is SleepTimerState.Countdown) {
-        return formatSleepRemaining(secondsLeft)
+/** What a long press on the sleep tool says: its name, and while a timer runs, how long it has left. */
+internal fun sleepToolTooltip(state: SleepTimerState, secondsLeft: Long): String {
+    val timerText = sleepTimerText(state, secondsLeft)
+    if (timerText.isEmpty()) {
+        return "Sleep timer"
     }
-    if (state is SleepTimerState.Fading) {
-        return "Fading"
-    }
-    if (state is SleepTimerState.EndOfSong) {
-        return "Song end"
-    }
-    return "Sleep"
+    return "Sleep timer · $timerText"
 }
 
 /** Whole seconds left on a timed timer, refreshed while it runs; 0 when there is no time to show. */

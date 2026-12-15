@@ -5,18 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -37,10 +35,13 @@ import dev.letsmoe.drift.ui.components.SettingsSwitchRow
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
 private const val DISABLED_CONTENT_ALPHA = 0.55f
+private const val CURVE_WEIGHT = 0.5f
+private val CURVE_MIN_HEIGHT = 72.dp
 
 /**
- * The equaliser: a switch, the curve of what is set, presets and one slider per band. The sliders
- * keep their place while the equaliser is off, so it can be set up first and switched on after.
+ * The equaliser on one page: a switch, the curve of what is set, a row of presets and one slider
+ * per band, sized to the height that is left. The sliders keep their place while the equaliser is
+ * off, so it can be set up first and switched on after. "Flat" in the presets is the reset.
  */
 @Composable
 fun EqualizerScreen(modifier: Modifier = Modifier) {
@@ -50,28 +51,34 @@ fun EqualizerScreen(modifier: Modifier = Modifier) {
 
     Column(modifier = modifier.fillMaxSize()) {
         DetailTopBar(title = "Equaliser", onBack = { navController.popBackStack() })
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = LocalBottomOverlayPadding.current),
-        ) {
-            SettingsSwitchRow(
-                title = "Equaliser",
-                description = "Shapes the sound of this phone, over its speaker, wired headphones and Bluetooth alike.",
-                isChecked = equalizer.isEnabled,
-                onCheckedChange = { enabled -> settings.setEqualizer(equalizer.withEnabled(enabled)) },
-            )
-            EqualizerControls(settings = settings, equalizer = equalizer)
-        }
+        SettingsSwitchRow(
+            title = "Equaliser",
+            description = "Shapes the sound of this phone, over its speaker, wired headphones and Bluetooth alike.",
+            isChecked = equalizer.isEnabled,
+            onCheckedChange = { enabled -> settings.setEqualizer(equalizer.withEnabled(enabled)) },
+        )
+        EqualizerControls(
+            settings = settings,
+            equalizer = equalizer,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
+// Everything below the switch shares the height that is left: the curve takes a little under half
+// of what the sliders get, so the page needs no scrolling on any phone.
 @Composable
-private fun EqualizerControls(settings: SettingsStore, equalizer: EqualizerSettings) {
+private fun EqualizerControls(settings: SettingsStore, equalizer: EqualizerSettings, modifier: Modifier) {
     val contentAlpha = contentAlphaFor(equalizer.isEnabled)
 
-    Column(modifier = Modifier.alpha(contentAlpha), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        CurveCard(equalizer)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .alpha(contentAlpha)
+            .padding(top = 4.dp, bottom = LocalBottomOverlayPadding.current + 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CurveCard(equalizer, modifier = Modifier.weight(CURVE_WEIGHT))
         PresetRow(
             selected = equalizer.preset,
             onSelect = { preset -> settings.setEqualizer(equalizer.withPreset(preset)) },
@@ -79,10 +86,7 @@ private fun EqualizerControls(settings: SettingsStore, equalizer: EqualizerSetti
         BandRow(
             equalizer = equalizer,
             onGainChange = { bandIndex, gain -> settings.setEqualizer(equalizer.withBandGain(bandIndex, gain)) },
-        )
-        ResetRow(
-            canReset = equalizer.shownGains != EqualizerPreset.Flat.gains,
-            onReset = { settings.setEqualizer(equalizer.withPreset(EqualizerPreset.Flat)) },
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -95,11 +99,12 @@ private fun contentAlphaFor(isEnabled: Boolean): Float {
 }
 
 @Composable
-private fun CurveCard(equalizer: EqualizerSettings) {
+private fun CurveCard(equalizer: EqualizerSettings, modifier: Modifier) {
     EqualizerCurve(
         gains = equalizer.shownGains,
         isEnabled = equalizer.isEnabled,
-        modifier = Modifier
+        modifier = modifier
+            .heightIn(min = CURVE_MIN_HEIGHT)
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(DriftTheme.colors.surfaceRaised),
@@ -123,9 +128,9 @@ private fun PresetRow(selected: EqualizerPreset, onSelect: (EqualizerPreset) -> 
 }
 
 @Composable
-private fun BandRow(equalizer: EqualizerSettings, onGainChange: (Int, Float) -> Unit) {
+private fun BandRow(equalizer: EqualizerSettings, onGainChange: (Int, Float) -> Unit, modifier: Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -136,17 +141,8 @@ private fun BandRow(equalizer: EqualizerSettings, onGainChange: (Int, Float) -> 
                 gainDecibels = equalizer.shownGains[bandIndex],
                 isEnabled = equalizer.isEnabled,
                 onGainChange = { gain -> onGainChange(bandIndex, gain) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
-        }
-    }
-}
-
-@Composable
-private fun ResetRow(canReset: Boolean, onReset: () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.Center) {
-        TextButton(onClick = onReset, enabled = canReset) {
-            Text("Reset to flat", style = MaterialTheme.typography.labelLarge)
         }
     }
 }

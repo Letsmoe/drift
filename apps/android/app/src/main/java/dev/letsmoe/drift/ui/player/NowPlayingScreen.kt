@@ -15,6 +15,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -180,7 +181,12 @@ fun NowPlayingScreen(onClose: () -> Unit, sharedCover: Modifier, modifier: Modif
                 tint = { coverColor },
                 modifier = Modifier.weight(1f),
             ) {
-                NowPlayingCover(entry = entry, sharedCover = sharedCover)
+                NowPlayingCover(
+                    entry = entry,
+                    sharedCover = sharedCover,
+                    canOpenLyrics = !showLyrics,
+                    onOpenLyrics = { showLyrics = true },
+                )
             }
             TrackInfoRow(entry = entry, onClose = onClose)
             Spacer(Modifier.height(8.dp))
@@ -284,7 +290,12 @@ private fun NowPlayingTopBar(playContext: String, onClose: () -> Unit, onMore: (
 
 @Suppress("ModifierParameter")
 @Composable
-private fun NowPlayingCover(entry: QueueEntry, sharedCover: Modifier) {
+private fun NowPlayingCover(
+    entry: QueueEntry,
+    sharedCover: Modifier,
+    canOpenLyrics: Boolean,
+    onOpenLyrics: () -> Unit,
+) {
     val player = LocalAppContainer.current.playerController
     val isPlaying by player.isPlaying.collectAsStateWithLifecycle()
     // Apple Music feel: the cover shrinks while paused.
@@ -304,7 +315,14 @@ private fun NowPlayingCover(entry: QueueEntry, sharedCover: Modifier) {
                 scaleX = coverScale
                 scaleY = coverScale
             }
-            .shadow(28.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black, spotColor = Color.Black),
+            .shadow(28.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black, spotColor = Color.Black)
+            .clickable(
+                enabled = canOpenLyrics,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClickLabel = "Show lyrics",
+                onClick = onOpenLyrics,
+            ),
     )
 }
 

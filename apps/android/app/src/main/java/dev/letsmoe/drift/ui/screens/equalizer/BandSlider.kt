@@ -11,7 +11,7 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,7 +43,7 @@ import dev.letsmoe.drift.sound.fractionForBandGain
 import dev.letsmoe.drift.sound.formatBandGain
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
-private val SLIDER_HEIGHT = 190.dp
+private val SLIDER_MIN_HEIGHT = 96.dp
 private val THUMB_RADIUS = 11.dp
 private val TRACK_WIDTH = 4.dp
 private const val SETTLE_STIFFNESS = Spring.StiffnessMediumLow
@@ -80,6 +80,7 @@ fun BandSlider(
             color = labelColor(isEnabled),
         )
         BandTrack(
+            modifier = Modifier.weight(1f),
             gainDecibels = shownGain,
             isEnabled = isEnabled,
             description = "$frequencyLabel band",
@@ -117,6 +118,7 @@ private fun labelColor(isEnabled: Boolean): Color {
 
 @Composable
 private fun BandTrack(
+    modifier: Modifier,
     gainDecibels: Float,
     isEnabled: Boolean,
     description: String,
@@ -132,9 +134,9 @@ private fun BandTrack(
     val latestOnGainChange by rememberUpdatedState(onGainChange)
 
     Canvas(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(SLIDER_HEIGHT)
+            .heightIn(min = SLIDER_MIN_HEIGHT)
             .semantics {
                 contentDescription = description
                 stateDescription = formatBandGain(currentGain)

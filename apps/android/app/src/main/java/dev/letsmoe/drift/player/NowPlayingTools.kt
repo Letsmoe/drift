@@ -2,12 +2,20 @@ package dev.letsmoe.drift.player
 
 import dev.letsmoe.drift.core.model.Track
 
-/** The labelled tool buttons of Now Playing, left to right. */
+/** The tool buttons of Now Playing between autoplay and the queue, left to right; [label] is what a long press shows. */
 enum class NowPlayingTool(val label: String) {
     Lyrics("Lyrics"),
-    Sleep("Sleep"),
+    Sleep("Sleep timer"),
     Equalizer("Equaliser"),
     RabbitHole("Rabbit hole"),
+}
+
+/** What a long press on the autoplay button says, including its current state. */
+fun autoplayTooltip(isOn: Boolean): String {
+    if (isOn) {
+        return "Autoplay on"
+    }
+    return "Autoplay off"
 }
 
 /** The artist a rabbit hole starts from: the first one that can be opened, null when none can. */
