@@ -1,5 +1,6 @@
 package dev.letsmoe.drift.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,6 +62,29 @@ fun SettingsSwitchRow(
             }
         }
         Switch(checked = isChecked, onCheckedChange = null)
+    }
+}
+
+/** A row that opens another page; [description] says what is behind it. */
+@Composable
+fun SettingsNavigationRow(
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = DriftTheme.colors.textDim,
+        )
     }
 }
 

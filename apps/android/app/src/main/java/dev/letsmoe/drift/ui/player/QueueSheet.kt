@@ -59,6 +59,8 @@ import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.components.AddedByAvatar
 import dev.letsmoe.drift.ui.components.Cover
+import dev.letsmoe.drift.ui.components.HiddenMark
+import dev.letsmoe.drift.ui.components.hiddenDim
 import dev.letsmoe.drift.ui.components.PlayingIndicator
 import dev.letsmoe.drift.ui.components.SteerSheet
 import dev.letsmoe.drift.ui.components.TrackActionSheet
@@ -371,6 +373,7 @@ private fun UpcomingRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(lerp(surface, liftedSurface, lift))
+                    .hiddenDim(entry.hidden)
                     .combinedClickable(
                         onClick = onJump,
                         onLongClick = {
@@ -384,6 +387,9 @@ private fun UpcomingRow(
             ) {
                 Cover(entry.track.thumbnails, size = 44.dp)
                 EntryText(entry, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+                if (entry.hidden) {
+                    HiddenMark()
+                }
                 AddedByAvatar(entry)
                 if (QueueGesture.Reorder in gestures) {
                     IconButton(onClick = {}, modifier = dragHandle) {

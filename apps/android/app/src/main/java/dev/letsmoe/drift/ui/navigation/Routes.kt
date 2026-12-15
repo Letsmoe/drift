@@ -69,4 +69,8 @@ object Routes {
 
     @Serializable
     data object Jam
+
+    /** The songs and artists the user hid, with the way to take them back. */
+    @Serializable
+    data object Hidden
 }

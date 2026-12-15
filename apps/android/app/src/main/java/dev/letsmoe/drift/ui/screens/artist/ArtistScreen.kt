@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.letsmoe.drift.core.model.Artist
 import dev.letsmoe.drift.core.model.ArtistPage
 import dev.letsmoe.drift.core.model.Item
 import dev.letsmoe.drift.core.model.ItemKind
@@ -111,7 +112,11 @@ private fun ArtistActions(artistId: String, page: ArtistPage, context: String) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FollowButton(item = artistItem)
-            CollectionMoreButton(title = page.name, tracks = page.topSongs)
+            CollectionMoreButton(
+                title = page.name,
+                tracks = page.topSongs,
+                artistToHide = Artist(id = artistId, name = page.name),
+            )
             Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
                 RoundPlayButton(
                     isPlaying = isPlaying,

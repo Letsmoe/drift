@@ -24,6 +24,8 @@ data class QueueEntry(
     val autoplay: Boolean = false,
     /** Name of the jam guest who queued the entry; empty for the queue's owner and outside a jam. */
     val addedBy: String = "",
+    /** The song or its artist is hidden: the queue steps over it unless the user picks it. */
+    val hidden: Boolean = false,
 )
 
 @Serializable

@@ -65,6 +65,13 @@ class GaplessPlannerTest {
     }
 
     @Test
+    fun aHiddenEntryIsNeverPreparedAsTheNextOne() {
+        val queue = state(listOf(entry(1, "A"), entry(2, "A").copy(hidden = true), entry(3, "A")), index = 0)
+        assertEquals(3L, GaplessPlanner.nextEntry(queue)?.id)
+        assertEquals(3L, GaplessPlanner.nextAlbumEntry(queue)?.id)
+    }
+
+    @Test
     fun repeatOneNeverAdvances() {
         val queue = state(listOf(entry(1, "A"), entry(2, "A")), index = 0, repeat = RepeatMode.One)
         assertNull(GaplessPlanner.nextAlbumEntry(queue))

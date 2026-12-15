@@ -14,21 +14,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.letsmoe.drift.core.model.Artist
 import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
-/** The "more" sheet of an album, playlist or artist: play next, add to queue, save to playlist. */
+/**
+ * The "more" sheet of an album, playlist or artist: play next, add to queue, save to playlist.
+ * An artist page passes [artistToHide] to get "Hide artist" (after a confirmation) or, when the
+ * artist is already hidden, "Unhide artist".
+ */
 @Composable
 fun CollectionActionSheet(
     title: String,
     tracks: List<Track>,
     onDismiss: () -> Unit,
+    artistToHide: Artist? = null,
 ) {
     val playerController = LocalAppContainer.current.playerController
     val context = LocalContext.current
     var showPlaylistPicker by remember { mutableStateOf(false) }
+    var showHideConfirmation by remember { mutableStateOf(false) }
+    val hideActions = rememberHideActions()
+    val hiddenItems by LocalAppContainer.current.hiddenState.items.collectAsStateWithLifecycle()
 
     FloatingSheet(onDismiss = onDismiss) { dismiss ->
         Text(
@@ -49,6 +59,16 @@ fun CollectionActionSheet(
             dismiss()
         })
         ActionRow(DriftIcons.AddToPlaylist, "Save to playlist", { showPlaylistPicker = true })
+        if (artistToHide != null) {
+            HideArtistRow(
+                isHidden = hiddenItems.hidesArtist(artistToHide.id),
+                onHide = { showHideConfirmation = true },
+                onUnhide = {
+                    hideActions.unhideArtist(artistToHide)
+                    dismiss()
+                },
+            )
+        }
     }
 
     if (showPlaylistPicker) {
@@ -60,16 +80,46 @@ fun CollectionActionSheet(
             },
         )
     }
+    if (showHideConfirmation && artistToHide != null) {
+        ConfirmHideArtistDialog(
+            artist = artistToHide,
+            onConfirm = {
+                hideActions.hideArtist(artistToHide)
+                showHideConfirmation = false
+                onDismiss()
+            },
+            onDismiss = { showHideConfirmation = false },
+        )
+    }
+}
+
+@Composable
+private fun HideArtistRow(isHidden: Boolean, onHide: () -> Unit, onUnhide: () -> Unit) {
+    if (isHidden) {
+        ActionRow(DriftIcons.Hidden, "Unhide artist", onUnhide, isActive = true)
+    } else {
+        ActionRow(DriftIcons.Hidden, "Hide artist", onHide)
+    }
 }
 
 /** A "more" icon button that opens a [CollectionActionSheet] for [tracks]. */
 @Composable
-fun CollectionMoreButton(title: String, tracks: List<Track>, modifier: Modifier = Modifier) {
+fun CollectionMoreButton(
+    title: String,
+    tracks: List<Track>,
+    modifier: Modifier = Modifier,
+    artistToHide: Artist? = null,
+) {
     var showSheet by remember { mutableStateOf(false) }
-    IconButton(onClick = { showSheet = true }, modifier = modifier, enabled = tracks.isNotEmpty()) {
+    IconButton(onClick = { showSheet = true }, modifier = modifier, enabled = tracks.isNotEmpty() || artistToHide != null) {
         Icon(DriftIcons.More.outline, contentDescription = "More", tint = DriftTheme.colors.textMuted)
     }
     if (showSheet) {
-        CollectionActionSheet(title = title, tracks = tracks, onDismiss = { showSheet = false })
+        CollectionActionSheet(
+            title = title,
+            tracks = tracks,
+            onDismiss = { showSheet = false },
+            artistToHide = artistToHide,
+        )
     }
 }

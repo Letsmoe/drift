@@ -44,19 +44,23 @@ object CrossfadePlanner {
      * Whether advancing the queue lands on a different entry. Repeat one replays the song, and a
      * single-entry queue on repeat all would load the same entry again, so neither crossfades.
      */
-    fun hasNextEntry(entryCount: Int, index: Int, repeat: RepeatMode): Boolean =
-        nextIndex(entryCount, index, repeat) != null
+    fun hasNextEntry(entryCount: Int, index: Int, repeat: RepeatMode, isHidden: (Int) -> Boolean = { false }): Boolean =
+        nextIndex(entryCount, index, repeat, isHidden) != null
 
-    /** The queue index advancing lands on (repeat all wraps to the first entry), or null when it stays. */
-    fun nextIndex(entryCount: Int, index: Int, repeat: RepeatMode): Int? {
+    /**
+     * The queue index advancing lands on, or null when it stays. Like the core's queue it steps
+     * over hidden entries (as told by [isHidden], by index) and, on repeat all, wraps around.
+     */
+    fun nextIndex(entryCount: Int, index: Int, repeat: RepeatMode, isHidden: (Int) -> Boolean = { false }): Int? {
         if (repeat == RepeatMode.One || entryCount < 2 || index < 0) {
             return null
         }
-        if (index < entryCount - 1) {
-            return index + 1
+        val after = (index + 1 until entryCount).firstOrNull { position -> !isHidden(position) }
+        if (after != null) {
+            return after
         }
         if (repeat == RepeatMode.All) {
-            return 0
+            return (0 until index).firstOrNull { position -> !isHidden(position) }
         }
         return null
     }
