@@ -1,1 +1,529 @@
-{"frameworkUpdates":{"entityBatchUpdate":{"mutations":[{"entityKey":"topbar","type":"ENTITY_MUTATION_TYPE_DELETE"},{"entityKey":"likes","type":"ENTITY_MUTATION_TYPE_REPLACE","payload":{"likeStatusEntity":{"likeStatus":"INDIFFERENT"}}},{"entityKey":"markers","type":"ENTITY_MUTATION_TYPE_REPLACE","payload":{"macroMarkersListEntity":{"externalVideoId":"UM6Cts99XdA","markersList":{"markerType":"MARKER_TYPE_HEATMAP","markers":[{"startMillis":"0","durationMillis":"1630","intensityScoreNormalized":0.85882406669539779},{"startMillis":"1630","durationMillis":"1630","intensityScoreNormalized":0.53285588881479706},{"startMillis":"3260","durationMillis":"1630","intensityScoreNormalized":0.564300862307926},{"startMillis":"4890","durationMillis":"1630","intensityScoreNormalized":0.58939274248490248},{"startMillis":"6520","durationMillis":"1630","intensityScoreNormalized":0.60682365856386844},{"startMillis":"8150","durationMillis":"1630","intensityScoreNormalized":0.61568751230247754},{"startMillis":"9780","durationMillis":"1630","intensityScoreNormalized":0.63341128876779829},{"startMillis":"11410","durationMillis":"1630","intensityScoreNormalized":0.63935266639669863},{"startMillis":"13040","durationMillis":"1630","intensityScoreNormalized":0.646614517169128},{"startMillis":"14670","durationMillis":"1630","intensityScoreNormalized":0.660730665274626},{"startMillis":"16300","durationMillis":"1630","intensityScoreNormalized":0.66437610071946185},{"startMillis":"17930","durationMillis":"1630","intensityScoreNormalized":0.66798361346128776},{"startMillis":"19560","durationMillis":"1630","intensityScoreNormalized":0.68319512647019121},{"startMillis":"21190","durationMillis":"1630","intensityScoreNormalized":0.69914035128794116},{"startMillis":"22820","durationMillis":"1630","intensityScoreNormalized":0.70344920279945855},{"startMillis":"24450","durationMillis":"1630","intensityScoreNormalized":0.72036018474599739},{"startMillis":"26080","durationMillis":"1630","intensityScoreNormalized":0.72432079485060563},{"startMillis":"27710","durationMillis":"1630","intensityScoreNormalized":0.72833054260393115},{"startMillis":"29340","durationMillis":"1630","intensityScoreNormalized":0.7542257366239371},{"startMillis":"30970","durationMillis":"1630","intensityScoreNormalized":0.76940210176175816},{"startMillis":"32600","durationMillis":"1630","intensityScoreNormalized":0.776407164962891},{"startMillis":"34230","durationMillis":"1630","intensityScoreNormalized":0.80985406407375971},{"startMillis":"35860","durationMillis":"1630","intensityScoreNormalized":0.81673079129824266},{"startMillis":"37490","durationMillis":"1630","intensityScoreNormalized":0.81478020007116292},{"startMillis":"39120","durationMillis":"1630","intensityScoreNormalized":0.80700246179620072},{"startMillis":"40750","durationMillis":"1630","intensityScoreNormalized":0.83571364775069523},{"startMillis":"42380","durationMillis":"1630","intensityScoreNormalized":0.83400296386735262},{"startMillis":"44010","durationMillis":"1630","intensityScoreNormalized":0.83303084774872971},{"startMillis":"45640","durationMillis":"1630","intensityScoreNormalized":0.86859344058636823},{"startMillis":"47270","durationMillis":"1630","intensityScoreNormalized":0.8660463761128594},{"startMillis":"48900","durationMillis":"1630","intensityScoreNormalized":0.88741917218092248},{"startMillis":"50530","durationMillis":"1630","intensityScoreNormalized":0.9500696742954311},{"startMillis":"52160","durationMillis":"1630","intensityScoreNormalized":0.9508653573506598},{"startMillis":"53790","durationMillis":"1630","intensityScoreNormalized":0.948101740368804},{"startMillis":"55420","durationMillis":"1630","intensityScoreNormalized":1},{"startMillis":"57050","durationMillis":"1630","intensityScoreNormalized":0.97937004956254481},{"startMillis":"58680","durationMillis":"1630","intensityScoreNormalized":0.96555208027126294},{"startMillis":"60310","durationMillis":"1630","intensityScoreNormalized":0.95695842579160029},{"startMillis":"61940","durationMillis":"1630","intensityScoreNormalized":0.92705602761420236},{"startMillis":"63570","durationMillis":"1630","intensityScoreNormalized":0.88465243351314826},{"startMillis":"65200","durationMillis":"1630","intensityScoreNormalized":0.85055888294516035},{"startMillis":"66830","durationMillis":"1630","intensityScoreNormalized":0.80839669922180413},{"startMillis":"68460","durationMillis":"1630","intensityScoreNormalized":0.75492927213557137},{"startMillis":"70090","durationMillis":"1630","intensityScoreNormalized":0.71262950299580685},{"startMillis":"71720","durationMillis":"1630","intensityScoreNormalized":0.67809174808341488},{"startMillis":"73350","durationMillis":"1630","intensityScoreNormalized":0.65968143195201623},{"startMillis":"74980","durationMillis":"1630","intensityScoreNormalized":0.65207064606469578},{"startMillis":"76610","durationMillis":"1630","intensityScoreNormalized":0.65915490759376116},{"startMillis":"78240","durationMillis":"1630","intensityScoreNormalized":0.654266463063374},{"startMillis":"79870","durationMillis":"1630","intensityScoreNormalized":0.64979539950209109},{"startMillis":"81500","durationMillis":"1630","intensityScoreNormalized":0.65491808609436342},{"startMillis":"83130","durationMillis":"1630","intensityScoreNormalized":0.64954578024660736},{"startMillis":"84760","durationMillis":"1630","intensityScoreNormalized":0.64310585781472163},{"startMillis":"86390","durationMillis":"1630","intensityScoreNormalized":0.6384205541050314},{"startMillis":"88020","durationMillis":"1630","intensityScoreNormalized":0.63027029464379392},{"startMillis":"89650","durationMillis":"1630","intensityScoreNormalized":0.62350328889844664},{"startMillis":"91280","durationMillis":"1630","intensityScoreNormalized":0.6219029045842247},{"startMillis":"92910","durationMillis":"1630","intensityScoreNormalized":0.61412701619721421},{"startMillis":"94540","durationMillis":"1630","intensityScoreNormalized":0.60745400788341308},{"startMillis":"96170","durationMillis":"1630","intensityScoreNormalized":0.605086613777214},{"startMillis":"97800","durationMillis":"1630","intensityScoreNormalized":0.608058574389631},{"startMillis":"99430","durationMillis":"1630","intensityScoreNormalized":0.60479629698679271},{"startMillis":"101060","durationMillis":"1630","intensityScoreNormalized":0.6168091224911979},{"startMillis":"102690","durationMillis":"1630","intensityScoreNormalized":0.62031708813762243},{"startMillis":"104320","durationMillis":"1630","intensityScoreNormalized":0.62233069117305728},{"startMillis":"105950","durationMillis":"1630","intensityScoreNormalized":0.639166405803561},{"startMillis":"107580","durationMillis":"1630","intensityScoreNormalized":0.64405901258183951},{"startMillis":"109210","durationMillis":"1630","intensityScoreNormalized":0.6360570910107296},{"startMillis":"110840","durationMillis":"1630","intensityScoreNormalized":0.63350378316538369},{"startMillis":"112470","durationMillis":"1630","intensityScoreNormalized":0.64829803082317994},{"startMillis":"114100","durationMillis":"1630","intensityScoreNormalized":0.64477017888127452},{"startMillis":"115730","durationMillis":"1630","intensityScoreNormalized":0.64624419272479539},{"startMillis":"117360","durationMillis":"1630","intensityScoreNormalized":0.67522661850020915},{"startMillis":"118990","durationMillis":"1630","intensityScoreNormalized":0.69173918082914865},{"startMillis":"120620","durationMillis":"1630","intensityScoreNormalized":0.69486653202950921},{"startMillis":"122250","durationMillis":"1630","intensityScoreNormalized":0.74170592620276676},{"startMillis":"123880","durationMillis":"1630","intensityScoreNormalized":0.75218253538127489},{"startMillis":"125510","durationMillis":"1630","intensityScoreNormalized":0.77763572179881946},{"startMillis":"127140","durationMillis":"1630","intensityScoreNormalized":0.84420093367313465},{"startMillis":"128770","durationMillis":"1630","intensityScoreNormalized":0.84711335101710594},{"startMillis":"130400","durationMillis":"1630","intensityScoreNormalized":0.82564933234942417},{"startMillis":"132030","durationMillis":"1630","intensityScoreNormalized":0.82698668572051259},{"startMillis":"133660","durationMillis":"1630","intensityScoreNormalized":0.78614613132065525},{"startMillis":"135290","durationMillis":"1630","intensityScoreNormalized":0.73370215474370526},{"startMillis":"136920","durationMillis":"1630","intensityScoreNormalized":0.6825772638943205},{"startMillis":"138550","durationMillis":"1630","intensityScoreNormalized":0.60767460702165443},{"startMillis":"140180","durationMillis":"1630","intensityScoreNormalized":0.52886452432299158},{"startMillis":"141810","durationMillis":"1630","intensityScoreNormalized":0.44949230692300335},{"startMillis":"143440","durationMillis":"1630","intensityScoreNormalized":0.35629801579284032},{"startMillis":"145070","durationMillis":"1630","intensityScoreNormalized":0.27545461719025721},{"startMillis":"146700","durationMillis":"1630","intensityScoreNormalized":0.21706510073651555},{"startMillis":"148330","durationMillis":"1630","intensityScoreNormalized":0.1723035353960162},{"startMillis":"149960","durationMillis":"1630","intensityScoreNormalized":0.13667596524407394},{"startMillis":"151590","durationMillis":"1630","intensityScoreNormalized":0.10702538306410238},{"startMillis":"153220","durationMillis":"1630","intensityScoreNormalized":0.085142769438348},{"startMillis":"154850","durationMillis":"1630","intensityScoreNormalized":0.065137560847583972},{"startMillis":"156480","durationMillis":"1630","intensityScoreNormalized":0.046229162385187719},{"startMillis":"158110","durationMillis":"1630","intensityScoreNormalized":0.027112767146221215},{"startMillis":"159740","durationMillis":"1630","intensityScoreNormalized":0.0093073065660327619},{"startMillis":"161370","durationMillis":"1630","intensityScoreNormalized":0}],"markersMetadata":{"heatmapMetadata":{"maxHeightDp":40,"minHeightDp":4}}}}}}]}}}
+{
+	"frameworkUpdates": {
+		"entityBatchUpdate": {
+			"mutations": [
+				{ "entityKey": "topbar", "type": "ENTITY_MUTATION_TYPE_DELETE" },
+				{
+					"entityKey": "likes",
+					"type": "ENTITY_MUTATION_TYPE_REPLACE",
+					"payload": { "likeStatusEntity": { "likeStatus": "INDIFFERENT" } }
+				},
+				{
+					"entityKey": "markers",
+					"type": "ENTITY_MUTATION_TYPE_REPLACE",
+					"payload": {
+						"macroMarkersListEntity": {
+							"externalVideoId": "UM6Cts99XdA",
+							"markersList": {
+								"markerType": "MARKER_TYPE_HEATMAP",
+								"markers": [
+									{
+										"startMillis": "0",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.85882406669539779
+									},
+									{
+										"startMillis": "1630",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.53285588881479706
+									},
+									{
+										"startMillis": "3260",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.564300862307926
+									},
+									{
+										"startMillis": "4890",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.58939274248490248
+									},
+									{
+										"startMillis": "6520",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.60682365856386844
+									},
+									{
+										"startMillis": "8150",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.61568751230247754
+									},
+									{
+										"startMillis": "9780",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.63341128876779829
+									},
+									{
+										"startMillis": "11410",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.63935266639669863
+									},
+									{
+										"startMillis": "13040",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.646614517169128
+									},
+									{
+										"startMillis": "14670",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.660730665274626
+									},
+									{
+										"startMillis": "16300",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.66437610071946185
+									},
+									{
+										"startMillis": "17930",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.66798361346128776
+									},
+									{
+										"startMillis": "19560",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.68319512647019121
+									},
+									{
+										"startMillis": "21190",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.69914035128794116
+									},
+									{
+										"startMillis": "22820",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.70344920279945855
+									},
+									{
+										"startMillis": "24450",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.72036018474599739
+									},
+									{
+										"startMillis": "26080",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.72432079485060563
+									},
+									{
+										"startMillis": "27710",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.72833054260393115
+									},
+									{
+										"startMillis": "29340",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.7542257366239371
+									},
+									{
+										"startMillis": "30970",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.76940210176175816
+									},
+									{
+										"startMillis": "32600",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.776407164962891
+									},
+									{
+										"startMillis": "34230",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.80985406407375971
+									},
+									{
+										"startMillis": "35860",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.81673079129824266
+									},
+									{
+										"startMillis": "37490",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.81478020007116292
+									},
+									{
+										"startMillis": "39120",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.80700246179620072
+									},
+									{
+										"startMillis": "40750",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.83571364775069523
+									},
+									{
+										"startMillis": "42380",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.83400296386735262
+									},
+									{
+										"startMillis": "44010",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.83303084774872971
+									},
+									{
+										"startMillis": "45640",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.86859344058636823
+									},
+									{
+										"startMillis": "47270",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.8660463761128594
+									},
+									{
+										"startMillis": "48900",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.88741917218092248
+									},
+									{
+										"startMillis": "50530",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.9500696742954311
+									},
+									{
+										"startMillis": "52160",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.9508653573506598
+									},
+									{
+										"startMillis": "53790",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.948101740368804
+									},
+									{
+										"startMillis": "55420",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 1
+									},
+									{
+										"startMillis": "57050",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.97937004956254481
+									},
+									{
+										"startMillis": "58680",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.96555208027126294
+									},
+									{
+										"startMillis": "60310",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.95695842579160029
+									},
+									{
+										"startMillis": "61940",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.92705602761420236
+									},
+									{
+										"startMillis": "63570",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.88465243351314826
+									},
+									{
+										"startMillis": "65200",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.85055888294516035
+									},
+									{
+										"startMillis": "66830",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.80839669922180413
+									},
+									{
+										"startMillis": "68460",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.75492927213557137
+									},
+									{
+										"startMillis": "70090",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.71262950299580685
+									},
+									{
+										"startMillis": "71720",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.67809174808341488
+									},
+									{
+										"startMillis": "73350",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.65968143195201623
+									},
+									{
+										"startMillis": "74980",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.65207064606469578
+									},
+									{
+										"startMillis": "76610",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.65915490759376116
+									},
+									{
+										"startMillis": "78240",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.654266463063374
+									},
+									{
+										"startMillis": "79870",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.64979539950209109
+									},
+									{
+										"startMillis": "81500",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.65491808609436342
+									},
+									{
+										"startMillis": "83130",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.64954578024660736
+									},
+									{
+										"startMillis": "84760",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.64310585781472163
+									},
+									{
+										"startMillis": "86390",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.6384205541050314
+									},
+									{
+										"startMillis": "88020",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.63027029464379392
+									},
+									{
+										"startMillis": "89650",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.62350328889844664
+									},
+									{
+										"startMillis": "91280",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.6219029045842247
+									},
+									{
+										"startMillis": "92910",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.61412701619721421
+									},
+									{
+										"startMillis": "94540",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.60745400788341308
+									},
+									{
+										"startMillis": "96170",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.605086613777214
+									},
+									{
+										"startMillis": "97800",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.608058574389631
+									},
+									{
+										"startMillis": "99430",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.60479629698679271
+									},
+									{
+										"startMillis": "101060",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.6168091224911979
+									},
+									{
+										"startMillis": "102690",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.62031708813762243
+									},
+									{
+										"startMillis": "104320",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.62233069117305728
+									},
+									{
+										"startMillis": "105950",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.639166405803561
+									},
+									{
+										"startMillis": "107580",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.64405901258183951
+									},
+									{
+										"startMillis": "109210",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.6360570910107296
+									},
+									{
+										"startMillis": "110840",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.63350378316538369
+									},
+									{
+										"startMillis": "112470",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.64829803082317994
+									},
+									{
+										"startMillis": "114100",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.64477017888127452
+									},
+									{
+										"startMillis": "115730",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.64624419272479539
+									},
+									{
+										"startMillis": "117360",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.67522661850020915
+									},
+									{
+										"startMillis": "118990",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.69173918082914865
+									},
+									{
+										"startMillis": "120620",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.69486653202950921
+									},
+									{
+										"startMillis": "122250",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.74170592620276676
+									},
+									{
+										"startMillis": "123880",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.75218253538127489
+									},
+									{
+										"startMillis": "125510",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.77763572179881946
+									},
+									{
+										"startMillis": "127140",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.84420093367313465
+									},
+									{
+										"startMillis": "128770",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.84711335101710594
+									},
+									{
+										"startMillis": "130400",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.82564933234942417
+									},
+									{
+										"startMillis": "132030",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.82698668572051259
+									},
+									{
+										"startMillis": "133660",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.78614613132065525
+									},
+									{
+										"startMillis": "135290",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.73370215474370526
+									},
+									{
+										"startMillis": "136920",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.6825772638943205
+									},
+									{
+										"startMillis": "138550",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.60767460702165443
+									},
+									{
+										"startMillis": "140180",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.52886452432299158
+									},
+									{
+										"startMillis": "141810",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.44949230692300335
+									},
+									{
+										"startMillis": "143440",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.35629801579284032
+									},
+									{
+										"startMillis": "145070",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.27545461719025721
+									},
+									{
+										"startMillis": "146700",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.21706510073651555
+									},
+									{
+										"startMillis": "148330",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.1723035353960162
+									},
+									{
+										"startMillis": "149960",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.13667596524407394
+									},
+									{
+										"startMillis": "151590",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.10702538306410238
+									},
+									{
+										"startMillis": "153220",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.085142769438348
+									},
+									{
+										"startMillis": "154850",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.065137560847583972
+									},
+									{
+										"startMillis": "156480",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.046229162385187719
+									},
+									{
+										"startMillis": "158110",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.027112767146221215
+									},
+									{
+										"startMillis": "159740",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0.0093073065660327619
+									},
+									{
+										"startMillis": "161370",
+										"durationMillis": "1630",
+										"intensityScoreNormalized": 0
+									}
+								],
+								"markersMetadata": { "heatmapMetadata": { "maxHeightDp": 40, "minHeightDp": 4 } }
+							}
+						}
+					}
+				}
+			]
+		}
+	}
+}

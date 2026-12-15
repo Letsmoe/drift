@@ -16,6 +16,9 @@ val LocalNavController = compositionLocalOf<NavController> { error("NavControlle
 /** The app-wide snackbar, shown above the player and tab bar; outlives sheets and dialogs. */
 val LocalSnackbarHostState = staticCompositionLocalOf<SnackbarHostState> { error("SnackbarHostState not provided") }
 
+/** Opens the Now Playing screen over the app, e.g. after a song was started from a page. */
+val LocalOpenNowPlaying = staticCompositionLocalOf<() -> Unit> { {} }
+
 /**
  * Height of the floating mini player + tab bar stack (including the system navigation bar).
  * Scrolling screens add it as bottom content padding so content can scroll under the bars.

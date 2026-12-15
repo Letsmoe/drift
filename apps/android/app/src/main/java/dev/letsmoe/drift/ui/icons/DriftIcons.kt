@@ -18,6 +18,8 @@ import com.adamglin.phosphoricons.fill.Check as FillCheck
 import com.adamglin.phosphoricons.fill.Microphone as FillMicrophone
 import com.adamglin.phosphoricons.regular.Microphone as RegularMicrophone
 import com.adamglin.phosphoricons.regular.Check as RegularCheck
+import com.adamglin.phosphoricons.fill.Compass as FillCompass
+import com.adamglin.phosphoricons.regular.Compass as RegularCompass
 import com.adamglin.phosphoricons.fill.Clock as FillClock
 import com.adamglin.phosphoricons.regular.Clock as RegularClock
 import com.adamglin.phosphoricons.fill.Disc as FillDisc
@@ -103,6 +105,7 @@ object DriftIcons {
     val Home = DriftIcon(PhosphorIcons.Regular.RegularHouse, PhosphorIcons.Fill.FillHouse)
     val Search = DriftIcon(PhosphorIcons.Regular.RegularMagnifyingglass, PhosphorIcons.Fill.FillMagnifyingglass)
     val Library = DriftIcon(PhosphorIcons.Regular.RegularBooks, PhosphorIcons.Fill.FillBooks)
+    val Discover = DriftIcon(PhosphorIcons.Regular.RegularCompass, PhosphorIcons.Fill.FillCompass)
     val Podcast = DriftIcon(PhosphorIcons.Regular.RegularMicrophone, PhosphorIcons.Fill.FillMicrophone)
     val Play = DriftIcon(PhosphorIcons.Regular.RegularPlay, PhosphorIcons.Fill.FillPlay)
     val Pause = DriftIcon(PhosphorIcons.Regular.RegularPause, PhosphorIcons.Fill.FillPause)

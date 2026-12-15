@@ -12,6 +12,9 @@ object Routes {
     data class Search(val podcasts: Boolean = false)
 
     @Serializable
+    data object Discover
+
+    @Serializable
     data object Podcasts
 
     @Serializable

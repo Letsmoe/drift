@@ -242,6 +242,41 @@ class PlayerController(
         controller.play()
     }
 
+    /** Pauses what is playing for something else that needs the speakers; true when something was playing. */
+    fun pauseIfPlaying(): Boolean {
+        val controller = mediaController
+        if (controller == null || !mutableIsPlaying.value) {
+            return false
+        }
+        controller.pause()
+        return true
+    }
+
+    /** Continues the paused song of the queue without asking for the notification permission again. */
+    fun resumePaused() {
+        val controller = mediaController
+        if (controller == null || currentTrack.value == null) {
+            return
+        }
+        controller.play()
+    }
+
+    /**
+     * Plays [track] right away and keeps the rest of the queue: it goes in behind the current song
+     * and the queue moves on to it. An empty queue just starts with it.
+     */
+    fun playNow(track: Track, context: String) {
+        mutablePlayRequests.tryEmit(Unit)
+        if (queue.value.entries.isEmpty()) {
+            runQueueCommand { core.queuePlay(listOf(track), ItemKind.Song, 0, context) }
+            return
+        }
+        runQueueCommand {
+            core.queuePlayNext(listOf(track))
+            core.queueNext()
+        }
+    }
+
     fun next() {
         mediaController?.seekToNext()
     }
