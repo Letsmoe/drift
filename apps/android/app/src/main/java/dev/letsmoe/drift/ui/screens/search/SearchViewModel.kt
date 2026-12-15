@@ -8,6 +8,7 @@ import dev.letsmoe.drift.core.model.LyricMatch
 import dev.letsmoe.drift.core.model.Shelf
 import dev.letsmoe.drift.ui.describeError
 import dev.letsmoe.drift.ui.screens.home.isPodcastShelf
+import dev.letsmoe.drift.vibe.offersVibeMix
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -81,9 +82,15 @@ class SearchViewModel(
     private val mutableLyricsState = MutableStateFlow<LyricSearchState>(LyricSearchState.Idle)
     val lyricsState: StateFlow<LyricSearchState> = mutableLyricsState.asStateFlow()
 
+    private val mutableVibePhrase = MutableStateFlow<String?>(null)
+
+    /** The typed or submitted text when it reads like a mood to make a mix of; null otherwise. */
+    val vibePhrase: StateFlow<String?> = mutableVibePhrase.asStateFlow()
+
     private var suggestionJob: Job? = null
     private var searchJob: Job? = null
     private var lyricsJob: Job? = null
+    private var vibeJob: Job? = null
 
     init {
         loadRecentQueries()
@@ -100,6 +107,7 @@ class SearchViewModel(
             delay(SUGGESTION_DEBOUNCE_MS)
             loadSuggestions(text.trim())
         }
+        readVibe(text.trim())
     }
 
     /** Puts a suggestion into the field without searching, so it can be extended. */
@@ -121,6 +129,7 @@ class SearchViewModel(
         mutableState.value = SearchState.Loading
         searchJob?.cancel()
         searchJob = viewModelScope.launch { runSearch(trimmed) }
+        readVibe(trimmed)
     }
 
     /** Searches [text] as a line of lyrics; the normal results stay one chip away. */
@@ -149,7 +158,39 @@ class SearchViewModel(
         mutableState.value = SearchState.Idle
         mutableFilterTitle.value = ""
         forgetLyricsSearch()
+        forgetVibe()
         loadRecentQueries()
+    }
+
+    private fun forgetVibe() {
+        vibeJob?.cancel()
+        mutableVibePhrase.value = null
+    }
+
+    /**
+     * Asks the core, which needs no network for it, whether [text] holds a word of its vocabulary,
+     * and offers a mix when it does. A text typed past that point drops the offer at once.
+     */
+    private fun readVibe(text: String) {
+        vibeJob?.cancel()
+        if (podcasts) {
+            return
+        }
+        if (mutableVibePhrase.value != text) {
+            mutableVibePhrase.value = null
+        }
+        vibeJob = viewModelScope.launch {
+            try {
+                val vibe = core.vibeInterpret(text)
+                if (offersVibeMix(text, vibe.known.size)) {
+                    mutableVibePhrase.value = text
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                mutableVibePhrase.value = null
+            }
+        }
     }
 
     fun selectFilter(title: String) {

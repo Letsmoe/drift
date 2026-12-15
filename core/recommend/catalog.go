@@ -49,6 +49,37 @@ func (catalog *cachedCatalog) searchSongs(ctx context.Context, query string) ([]
 	})
 }
 
+// errNoPlaylists is returned when the catalog cannot search or read playlists.
+var errNoPlaylists = errors.New("recommend: the catalog has no playlists")
+
+// search returns the unfiltered search results, cached for a day.
+func (catalog *cachedCatalog) search(ctx context.Context, query string) (music.SearchResults, error) {
+	playlists, supported := catalog.source.(PlaylistCatalog)
+	if !supported {
+		return music.SearchResults{}, errNoPlaylists
+	}
+	return cached(ctx, catalog, "recommend:search-all:"+query, searchCacheTTL, func(fetchCtx context.Context) (music.SearchResults, error) {
+		return playlists.Search(fetchCtx, query)
+	})
+}
+
+// playlist returns the first page of a playlist, cached for a day.
+func (catalog *cachedCatalog) playlist(ctx context.Context, browseID string) (music.PlaylistPage, error) {
+	playlists, supported := catalog.source.(PlaylistCatalog)
+	if !supported {
+		return music.PlaylistPage{}, errNoPlaylists
+	}
+	return cached(ctx, catalog, "recommend:playlist:"+browseID, albumCacheTTL, func(fetchCtx context.Context) (music.PlaylistPage, error) {
+		return playlists.Playlist(fetchCtx, browseID)
+	})
+}
+
+// supportsPlaylists reports whether playlists can be searched and read.
+func (catalog *cachedCatalog) supportsPlaylists() bool {
+	_, supported := catalog.source.(PlaylistCatalog)
+	return supported
+}
+
 // home returns the first page of YouTube's home feed, cached for an hour.
 func (catalog *cachedCatalog) home(ctx context.Context) (music.HomePage, error) {
 	return cached(ctx, catalog, "recommend:home", homeCacheTTL, catalog.source.Home)

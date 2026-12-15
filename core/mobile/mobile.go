@@ -71,6 +71,7 @@ type Core struct {
 	queue    *queue.Queue
 	hole     holeSession
 	era      eraSession
+	vibe     vibeSession
 	// downloads stays nil when the library could not be opened.
 	downloads *download.Manager
 	// releases stays nil when the library could not be opened.

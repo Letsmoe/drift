@@ -22,6 +22,16 @@ type Catalog interface {
 	Album(ctx context.Context, browseID string) (music.AlbumPage, error)
 }
 
+// PlaylistCatalog is what a vibe mix reads besides the Catalog to mine
+// playlists whose titles fit the phrase. The innertube client satisfies it; a
+// catalog without it simply skips the playlists.
+type PlaylistCatalog interface {
+	// Search is the unfiltered search, whose shelves include playlists.
+	Search(ctx context.Context, query string) (music.SearchResults, error)
+	// Playlist is the first page of a playlist.
+	Playlist(ctx context.Context, browseID string) (music.PlaylistPage, error)
+}
+
 // Candidate source names. Every recommended item carries the one it was
 // served from, and impressions echo it back.
 const (
@@ -42,6 +52,12 @@ const (
 	SourceEraRelated = "era:related"
 	SourceEraRadio   = "era:radio"
 	SourceEraSearch  = "era:search"
+	// Sources of a vibe mix: song searches, mined playlists, the user's own
+	// songs that fit and the radio of the song that just played.
+	SourceVibeSearch   = "vibe:search"
+	SourceVibePlaylist = "vibe:playlist"
+	SourceVibeLibrary  = "vibe:library"
+	SourceVibeRadio    = "vibe:radio"
 )
 
 // Reason kinds: why an item was recommended, and what Reason.EntityID points at.
@@ -56,6 +72,7 @@ const (
 	ReasonDaypart    = "daypart"    // "morning", "day", "evening" or "night"
 	ReasonDeepCuts   = "deepcuts"   // artist browse ID
 	ReasonEra        = "era"        // the seed's ID
+	ReasonVibe       = "vibe"       // the phrase
 )
 
 // Reason explains one recommendation, e.g. "Because you listened to X".

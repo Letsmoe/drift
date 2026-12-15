@@ -36,6 +36,7 @@ import dev.letsmoe.drift.ui.components.ErrorState
 import dev.letsmoe.drift.ui.components.LoadingState
 import dev.letsmoe.drift.ui.components.SearchPill
 import dev.letsmoe.drift.ui.icons.DriftIcons
+import dev.letsmoe.drift.ui.navigation.openVibe
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
 /** With [addsToJam], tapping a song adds it to the jam instead of playing it. */
@@ -117,8 +118,13 @@ private fun SearchBody(viewModel: SearchViewModel, query: String, submittedQuery
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val recentQueries by viewModel.recentQueries.collectAsStateWithLifecycle()
     val filterTitle by viewModel.filterTitle.collectAsStateWithLifecycle()
+    val vibePhrase by viewModel.vibePhrase.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
+    val navController = LocalNavController.current
     val isEditing = query.isNotBlank() && query.trim() != submittedQuery
+    // A jam search picks songs to add, so it has no mixes to offer.
+    val addsToJam = LocalSearchAddsToJam.current
+    val offeredPhrase = vibePhrase.takeUnless { addsToJam }
 
     val submit: (String) -> Unit = { text ->
         focusManager.clearFocus()
@@ -126,7 +132,11 @@ private fun SearchBody(viewModel: SearchViewModel, query: String, submittedQuery
     }
 
     if (query.isNotBlank() && !isEditing) {
-        ResultsBody(state = state, viewModel = viewModel, query = submittedQuery, filterTitle = filterTitle)
+        var vibe: VibeResultsContent? = null
+        if (offeredPhrase != null) {
+            vibe = VibeResultsContent(phrase = offeredPhrase, onOpen = { navController.openVibe(offeredPhrase) })
+        }
+        ResultsBody(state = state, viewModel = viewModel, query = submittedQuery, filterTitle = filterTitle, vibe = vibe)
         return
     }
     LazyColumn(
@@ -134,6 +144,18 @@ private fun SearchBody(viewModel: SearchViewModel, query: String, submittedQuery
         contentPadding = PaddingValues(top = 8.dp, bottom = LocalBottomOverlayPadding.current),
     ) {
         if (isEditing) {
+            if (offeredPhrase != null) {
+                item(key = "vibe-suggestion") {
+                    VibeSearchRow(
+                        phrase = offeredPhrase,
+                        onClick = {
+                            focusManager.clearFocus()
+                            navController.openVibe(offeredPhrase)
+                        },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
             if (!viewModel.podcasts && looksLikeLyricLine(query)) {
                 item(key = "lyric-suggestion") {
                     LyricSearchRow(
@@ -149,6 +171,9 @@ private fun SearchBody(viewModel: SearchViewModel, query: String, submittedQuery
             suggestionRows(suggestions, onSearch = submit, onFillIntoField = viewModel::fillIntoField)
             return@LazyColumn
         }
+        if (!viewModel.podcasts && !addsToJam) {
+            vibeExamples(onPick = navController::openVibe)
+        }
         recentSearches(
             recentQueries,
             emptyHint = emptySearchHint(viewModel.podcasts),
@@ -159,11 +184,17 @@ private fun SearchBody(viewModel: SearchViewModel, query: String, submittedQuery
 }
 
 @Composable
-private fun ResultsBody(state: SearchState, viewModel: SearchViewModel, query: String, filterTitle: String) {
+private fun ResultsBody(
+    state: SearchState,
+    viewModel: SearchViewModel,
+    query: String,
+    filterTitle: String,
+    vibe: VibeResultsContent?,
+) {
     // One list serves the shelves and the Lyrics filter, so the chips stay put when switching.
     val lyricsOpen = filterTitle == LYRICS_FILTER && !viewModel.podcasts
     if (lyricsOpen || state is SearchState.Done) {
-        ResultsList(shelves = shelvesOf(state), viewModel = viewModel, query = query, filterTitle = filterTitle)
+        ResultsList(shelves = shelvesOf(state), viewModel = viewModel, query = query, filterTitle = filterTitle, vibe = vibe)
         return
     }
     when (state) {
@@ -181,7 +212,13 @@ private fun shelvesOf(state: SearchState): List<Shelf> {
 }
 
 @Composable
-private fun ResultsList(shelves: List<Shelf>, viewModel: SearchViewModel, query: String, filterTitle: String) {
+private fun ResultsList(
+    shelves: List<Shelf>,
+    viewModel: SearchViewModel,
+    query: String,
+    filterTitle: String,
+    vibe: VibeResultsContent?,
+) {
     val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
     val lyricsOpen = filterTitle == LYRICS_FILTER && !viewModel.podcasts
     if (shelves.isEmpty() && !lyricsOpen) {
@@ -196,7 +233,7 @@ private fun ResultsList(shelves: List<Shelf>, viewModel: SearchViewModel, query:
             onSearchLyrics = { viewModel.selectFilter(LYRICS_FILTER) },
         )
     }
-    val content = SearchResultsContent(shelves, query, filterTitle, viewModel::selectFilter, lyrics)
+    val content = SearchResultsContent(shelves, query, filterTitle, viewModel::selectFilter, lyrics, vibe)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 4.dp, bottom = LocalBottomOverlayPadding.current),

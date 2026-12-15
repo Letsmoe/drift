@@ -43,20 +43,25 @@ type fakeCatalog struct {
 	artists  map[string]music.ArtistPage
 	albums   map[string]music.AlbumPage
 	searches map[string][]music.Track
-	home     music.HomePage
-	failing  map[string]bool
-	calls    map[string]int
+	// results and playlists answer the playlist searches of a vibe mix.
+	results   map[string]music.SearchResults
+	playlists map[string]music.PlaylistPage
+	home      music.HomePage
+	failing   map[string]bool
+	calls     map[string]int
 }
 
 // newFakeCatalog returns an empty catalog.
 func newFakeCatalog() *fakeCatalog {
 	return &fakeCatalog{
-		radios:   map[string][]music.Track{},
-		artists:  map[string]music.ArtistPage{},
-		albums:   map[string]music.AlbumPage{},
-		searches: map[string][]music.Track{},
-		failing:  map[string]bool{},
-		calls:    map[string]int{},
+		radios:    map[string][]music.Track{},
+		artists:   map[string]music.ArtistPage{},
+		albums:    map[string]music.AlbumPage{},
+		searches:  map[string][]music.Track{},
+		results:   map[string]music.SearchResults{},
+		playlists: map[string]music.PlaylistPage{},
+		failing:   map[string]bool{},
+		calls:     map[string]int{},
 	}
 }
 
@@ -96,6 +101,16 @@ func (catalog *fakeCatalog) Album(_ context.Context, browseID string) (music.Alb
 // SearchSongs implements Catalog.
 func (catalog *fakeCatalog) SearchSongs(_ context.Context, query string) ([]music.Track, error) {
 	return catalog.searches[query], catalog.record("search")
+}
+
+// Search implements PlaylistCatalog.
+func (catalog *fakeCatalog) Search(_ context.Context, query string) (music.SearchResults, error) {
+	return catalog.results[query], catalog.record("search-all")
+}
+
+// Playlist implements PlaylistCatalog.
+func (catalog *fakeCatalog) Playlist(_ context.Context, browseID string) (music.PlaylistPage, error) {
+	return catalog.playlists[browseID], catalog.record("playlist")
 }
 
 // Home implements Catalog.

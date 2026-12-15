@@ -28,6 +28,7 @@ import dev.letsmoe.drift.ui.components.SectionHeader
 import dev.letsmoe.drift.ui.components.TrackRow
 import dev.letsmoe.drift.ui.components.rememberItemOpener
 import dev.letsmoe.drift.ui.theme.DriftTheme
+import dev.letsmoe.drift.vibe.isClearSearchMatch
 
 private const val SHELF_PREVIEW_COUNT = 4
 
@@ -39,6 +40,14 @@ data class SearchResultsContent(
     val onSelectFilter: (String) -> Unit,
     /** The Lyrics chip, its results and the "Search lyrics" hint; music search only. */
     val lyrics: LyricsResultsContent? = null,
+    /** The "Make a mix" hint, when the query reads like a mood and is not plainly a name. */
+    val vibe: VibeResultsContent? = null,
+)
+
+/** What the "Make a mix: <phrase>" hint needs: the [phrase] and what opens its mix. */
+data class VibeResultsContent(
+    val phrase: String,
+    val onOpen: () -> Unit,
 )
 
 /** What the Lyrics filter needs: its [state], a retry and the hint's action. */
@@ -66,6 +75,12 @@ fun LazyListScope.searchResults(content: SearchResultsContent) {
     if (lyrics != null && looksLikeLyricLine(content.query, shelves.artistNames())) {
         item(key = "lyric-hint") {
             LyricSearchRow(query = content.query, onClick = lyrics.onSearchLyrics, modifier = Modifier.animateItem())
+        }
+    }
+    val vibe = content.vibe
+    if (vibe != null && !isClearSearchMatch(content.query, shelves)) {
+        item(key = "vibe-hint") {
+            VibeSearchRow(phrase = vibe.phrase, onClick = vibe.onOpen, modifier = Modifier.animateItem())
         }
     }
     val filtered = shelves.firstOrNull { shelf -> shelf.title == content.filterTitle }

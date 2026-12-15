@@ -323,6 +323,49 @@ const (
 	eraPriorSearch     = 0.4
 )
 
+// Vibe mix (a free-text phrase turned into a mix, see VibeMix).
+const (
+	// vibeStartLimit and vibeExtendLimit are how many songs a new vibe mix and
+	// each autoplay extension return.
+	vibeStartLimit  = 40
+	vibeExtendLimit = 15
+	// vibeMaxPhraseLength cuts longer phrases; vibeMaxQueries bounds the song
+	// searches and vibeQueriesPerEntry how many of an entry's searches are used.
+	vibeMaxPhraseLength = 80
+	vibeMaxQueries      = 5
+	vibeQueriesPerEntry = 2
+	// vibePlaylistSearches is how many searches look for playlists, and
+	// vibeMinedPlaylists how many matching playlists are read for songs.
+	vibePlaylistSearches = 2
+	vibeMinedPlaylists   = 3
+	// vibeTracksPerSearch and vibeTracksPerPlaylist cap what one search or
+	// playlist contributes.
+	vibeTracksPerSearch   = 20
+	vibeTracksPerPlaylist = 25
+	// vibeLookupAlbums bounds the album pages read to learn the year of the
+	// results when the phrase names a decade.
+	vibeLookupAlbums = 12
+	// vibeLibraryScan is how many of the user's liked or played songs are
+	// checked against the vibe, and vibeLibraryLimit how many may fit.
+	vibeLibraryScan  = 300
+	vibeLibraryLimit = 15
+	// vibeEnergyThreshold is how far the phrase's energy must lean before a
+	// song's own energy cue words make it fit the vibe.
+	vibeEnergyThreshold = 0.3
+	// Source priors, before the rank decay and the taste score are added.
+	vibePriorSearch   = 0.7
+	vibePriorPlaylist = 0.6
+	vibePriorLibrary  = 0.55
+	vibePriorRadio    = 0.5
+	// Score bonuses: a title, album or artist name with a cue word of the
+	// vibe, an artist the user loves (affinity of at least
+	// vibeLovedArtistAffinity) and a known album year in the named decade.
+	vibeCueBonus            = 0.35
+	vibeLovedArtistBonus    = 0.3
+	vibeLovedArtistAffinity = 0.4
+	vibeDecadeBonus         = 0.4
+)
+
 // Output shaping.
 const (
 	// feedCacheTTL is how long a ranked feed serves later pages (offset > 0),
