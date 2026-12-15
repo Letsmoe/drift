@@ -1,5 +1,6 @@
 package dev.letsmoe.drift.playback
 
+import androidx.media3.exoplayer.analytics.PlayerId
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +16,17 @@ class DataSaverLoadControlTest {
     @Test
     fun dataSaverKeepsLoadingBelowTheLimit() {
         assertTrue(mayBufferMore(bufferedDurationUs = 14 * seconds, dataSaver = true))
+    }
+
+    // ExoPlayer calls the PlayerId overloads; a load control that leaves them to the legacy ones throws at player creation.
+    @Test
+    fun answersThePlayerIdCallsExoPlayerMakes() {
+        val loadControl = DataSaverLoadControl(isDataSaver = { true })
+        loadControl.getBackBufferDurationUs(PlayerId.UNSET)
+        loadControl.retainBackBufferFromKeyframe(PlayerId.UNSET)
+        loadControl.onPrepared(PlayerId.UNSET)
+        loadControl.onStopped(PlayerId.UNSET)
+        loadControl.onReleased(PlayerId.UNSET)
     }
 
     @Test
