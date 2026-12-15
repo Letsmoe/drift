@@ -67,12 +67,10 @@ class LocalPlaylistViewModel(
         return RemovedEntry(entry, position)
     }
 
-    /** Adds the track back (the core appends it) and moves it to its old position. */
+    /** Puts the track back at its old position. */
     fun undoRemoval(removed: RemovedEntry) {
         runCommand(refreshOnSuccess = true) {
-            libraryState.addToPlaylist(playlistId, listOf(removed.entry.track))
-            val appendedEntry = core.libraryPlaylist(playlistId).entries.last()
-            core.movePlaylistEntry(playlistId, appendedEntry.id, removed.position)
+            libraryState.insertIntoPlaylist(playlistId, listOf(removed.entry.track), removed.position)
         }
     }
 

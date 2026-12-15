@@ -227,6 +227,33 @@ func (library *Library) AddToPlaylist(ctx context.Context, id string, tracks []m
 	return library.notifyChange(ctx, err, Change{Kind: ChangePlaylist, ID: id})
 }
 
+// InsertIntoPlaylist puts tracks into a playlist at index (clamped to the
+// playlist), in one step, so undoing a removal puts a song back where it was.
+func (library *Library) InsertIntoPlaylist(ctx context.Context, id string, tracks []music.Track, index int) error {
+	err := library.inTransaction(ctx, func(tx *sql.Tx) error {
+		err := library.touchPlaylist(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		before, err := entryOrder(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		err = library.appendEntries(ctx, tx, id, tracks)
+		if err != nil {
+			return err
+		}
+		after, err := entryOrder(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		target := max(0, min(index, len(before)))
+		arranged := slices.Insert(slices.Clone(before), target, after[len(before):]...)
+		return writePositions(ctx, tx, arranged)
+	})
+	return library.notifyChange(ctx, err, Change{Kind: ChangePlaylist, ID: id})
+}
+
 func (library *Library) appendEntries(ctx context.Context, tx *sql.Tx, id string, tracks []music.Track) error {
 	var nextPosition int
 	err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(position) + 1, 0) FROM playlist_entry WHERE playlist_id = ?`, id).Scan(&nextPosition)

@@ -268,8 +268,8 @@ private suspend fun removeWithUndo(
     playlist: PlaylistSummary,
     tracks: List<Track>,
 ) {
-    library.removeTracks(playlist.id, tracks)
-    snackbars.showWithUndo("Removed from ${playlist.name}") { library.addMissingTracks(playlist.id, tracks) }
+    val removed = library.removeTracks(playlist.id, tracks)
+    snackbars.showWithUndo("Removed from ${playlist.name}") { library.restoreTracks(playlist.id, removed) }
 }
 
 private suspend fun createAndAdd(library: LibraryState, snackbars: SnackbarHostState, name: String, tracks: List<Track>) {

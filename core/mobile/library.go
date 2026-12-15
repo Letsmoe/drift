@@ -119,6 +119,20 @@ func (core *Core) AddToPlaylist(id string, tracksJSON string) error {
 	return lib.AddToPlaylist(core.ctx, id, tracks)
 }
 
+// InsertIntoPlaylist puts tracks (music.Track JSON array) into a playlist at index.
+func (core *Core) InsertIntoPlaylist(id string, tracksJSON string, index int) error {
+	lib, err := core.requireLibrary()
+	if err != nil {
+		return err
+	}
+	var tracks []music.Track
+	err = decode(tracksJSON, &tracks)
+	if err != nil {
+		return err
+	}
+	return lib.InsertIntoPlaylist(core.ctx, id, tracks, index)
+}
+
 // RemoveFromPlaylist removes one entry from a playlist.
 func (core *Core) RemoveFromPlaylist(id string, entryID int64) error {
 	lib, err := core.requireLibrary()
