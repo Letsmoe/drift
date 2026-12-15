@@ -1,10 +1,14 @@
-// Package importer brings a Spotify library into the local one: it matches
-// Spotify tracks, albums, artists and podcasts to YouTube Music through the
-// catalog, remembers the matches in the library, and writes likes, playlists
-// and saved items. Package spotify supplies the source data.
+// Package importer brings a library from another service into the local one:
+// it matches Spotify, Apple Music, Deezer and Last.fm tracks, albums, artists
+// and podcasts to YouTube Music through the catalog, remembers the matches in
+// the library, and writes likes, playlists, saved items and listening history.
+// Packages spotify and exports supply the source data.
 package importer
 
-import "github.com/letsmoe/drift/core/spotify"
+import (
+	"github.com/letsmoe/drift/core/exports"
+	"github.com/letsmoe/drift/core/spotify"
+)
 
 // Source kinds.
 const (
@@ -15,15 +19,28 @@ const (
 	// SourceYouTubeAccount is the signed-in YouTube Music account; its items
 	// already are YouTube Music items, so nothing is matched.
 	SourceYouTubeAccount = "youtube-account"
+	// SourceAppleMusic is Apple's privacy export: a zip, a folder or one of its files.
+	SourceAppleMusic = "applemusic"
+	// SourceDeezer is Deezer's personal data spreadsheet (.xlsx), or a folder or zip holding it.
+	SourceDeezer = "deezer"
+	// SourceDeezerURL is the link of a public Deezer playlist or album.
+	SourceDeezerURL = "deezer-url"
+	// SourceLastFM is a Last.fm scrobble export (CSV): only listening history.
+	SourceLastFM = "lastfm"
 )
 
-// matchSource is the import_match/import_playlist source name of Spotify data.
-const matchSource = "spotify"
+// matchSource is the import_match source name of Spotify items, which are
+// matched by their Spotify URI. Items of the other services have no URI and
+// are matched by their text, so they share textMatchSource.
+const (
+	matchSource     = "spotify"
+	textMatchSource = "text"
+)
 
-// Source says where the Spotify data comes from.
+// Source says where the library data comes from.
 type Source struct {
 	Kind string `json:"kind"`
-	// Location is a file or folder path for SourceExport, a link for SourceURL.
+	// Location is a file or folder path, or a link for SourceURL and SourceDeezerURL.
 	Location string `json:"location"`
 }
 
@@ -41,6 +58,10 @@ type Summary struct {
 	Albums    int               `json:"albums"`
 	Artists   int               `json:"artists"`
 	Shows     int               `json:"shows"`
+	// Plays counts the listens of the history the source holds, PlayTracks
+	// the different songs among them.
+	Plays      int `json:"plays"`
+	PlayTracks int `json:"playTracks"`
 	// TrackLimit is set when the source shows at most that many tracks per
 	// playlist (public links), so a playlist may be longer on Spotify.
 	TrackLimit int `json:"trackLimit"`
@@ -54,6 +75,12 @@ type Options struct {
 	Albums    bool     `json:"albums"`
 	Artists   bool     `json:"artists"`
 	Shows     bool     `json:"shows"`
+	// Plays imports the listening history as plays with their own times.
+	Plays bool `json:"plays"`
+	// PlayTrackLimit keeps the history of the songs listened to most and
+	// leaves the rest out, so a huge history needs not be matched whole; 0
+	// means all songs.
+	PlayTrackLimit int `json:"playTrackLimit"`
 	// RetryUnmatched searches again for items an earlier import did not find.
 	RetryUnmatched bool `json:"retryUnmatched"`
 }
@@ -103,16 +130,22 @@ type UnmatchedItem struct {
 
 // Result is what an import did.
 type Result struct {
-	Liked     CategoryCount    `json:"liked"`
-	Albums    CategoryCount    `json:"albums"`
-	Artists   CategoryCount    `json:"artists"`
-	Shows     CategoryCount    `json:"shows"`
+	Liked   CategoryCount `json:"liked"`
+	Albums  CategoryCount `json:"albums"`
+	Artists CategoryCount `json:"artists"`
+	Shows   CategoryCount `json:"shows"`
+	// Plays counts the songs of the imported history; PlayCount is how many
+	// listens of matched songs the history held. A listen the library
+	// already had is not added twice.
+	Plays     CategoryCount    `json:"plays"`
+	PlayCount int              `json:"playCount"`
 	Playlists []PlaylistResult `json:"playlists"`
 	Unmatched []UnmatchedItem  `json:"unmatched"`
 }
 
 // selection is the part of a source library an import acts on.
 type selection struct {
+	plays     []exports.Play
 	liked     []spotify.Track
 	playlists []spotify.Playlist
 	albums    []spotify.Album

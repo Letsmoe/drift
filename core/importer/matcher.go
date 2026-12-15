@@ -59,6 +59,8 @@ func (outcome resolved) matched() bool {
 
 // matcher resolves lookups through stored matches first, then the catalog.
 type matcher struct {
+	// source is the import_match source the matches are kept under.
+	source         string
 	library        *library.Library
 	logger         *slog.Logger
 	delay          time.Duration
@@ -75,8 +77,9 @@ type matcher struct {
 	abortReason error
 }
 
-func (importer *Importer) newMatcher(total int, retryUnmatched bool, report func(Progress)) *matcher {
+func (importer *Importer) newMatcher(source string, total int, retryUnmatched bool, report func(Progress)) *matcher {
 	return &matcher{
+		source:         source,
 		library:        importer.library,
 		logger:         importer.logger,
 		delay:          importer.requestDelay,
@@ -147,7 +150,7 @@ func (runner *matcher) handle(ctx context.Context, abort context.CancelFunc, pen
 // resolveOne answers from the stored match when there is one; searched says
 // whether the catalog was called.
 func (runner *matcher) resolveOne(ctx context.Context, pending lookup) (outcome resolved, searched bool, err error) {
-	stored, exists, err := runner.library.ImportMatch(ctx, matchSource, pending.uri)
+	stored, exists, err := runner.library.ImportMatch(ctx, runner.source, pending.uri)
 	if err != nil {
 		return resolved{}, false, fmt.Errorf("importer: %w", err)
 	}
@@ -194,7 +197,7 @@ func (runner *matcher) store(ctx context.Context, pending lookup, result found) 
 		payload = mustMarshal(result.item)
 	}
 	return runner.library.StoreImportMatch(ctx, library.ImportMatch{
-		Source: matchSource, SourceURI: pending.uri, Kind: pending.kind,
+		Source: runner.source, SourceURI: pending.uri, Kind: pending.kind,
 		TargetID: result.targetID, Score: result.score, Payload: payload,
 	})
 }

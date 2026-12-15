@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/letsmoe/drift/core/exports"
 	"github.com/letsmoe/drift/core/library"
 	"github.com/letsmoe/drift/core/music"
 	"github.com/letsmoe/drift/core/spotify"
@@ -26,6 +27,7 @@ type Importer struct {
 	catalog      Catalog
 	logger       *slog.Logger
 	fetcher      *spotify.Fetcher
+	deezer       *exports.DeezerFetcher
 	requestDelay time.Duration
 	// account supplies the signed-in YouTube Music reader for SourceYouTubeAccount.
 	account AccountProvider
@@ -46,6 +48,13 @@ func WithFetcher(fetcher *spotify.Fetcher) Option {
 	}
 }
 
+// WithDeezerFetcher replaces the Deezer link fetcher, for tests.
+func WithDeezerFetcher(fetcher *exports.DeezerFetcher) Option {
+	return func(importer *Importer) {
+		importer.deezer = fetcher
+	}
+}
+
 // WithRequestDelay sets the pause after each catalog search of a worker.
 func WithRequestDelay(delay time.Duration) Option {
 	return func(importer *Importer) {
@@ -60,6 +69,7 @@ func New(lib *library.Library, catalog Catalog, logger *slog.Logger, options ...
 		catalog:      catalog,
 		logger:       logger,
 		fetcher:      spotify.NewFetcher(),
+		deezer:       exports.NewDeezerFetcher(),
 		requestDelay: defaultRequestDelay,
 	}
 	for _, option := range options {
@@ -78,31 +88,23 @@ func (importer *Importer) Preview(ctx context.Context, source Source) (Summary, 
 	if err != nil {
 		return Summary{}, err
 	}
+	library := content.Library
 	summary := Summary{
-		Liked:     len(content.LikedTracks),
-		Playlists: make([]PlaylistSummary, 0, len(content.Playlists)),
-		Albums:    len(content.Albums),
-		Artists:   len(content.Artists),
-		Shows:     len(content.Shows),
+		Liked:      len(library.LikedTracks),
+		Playlists:  make([]PlaylistSummary, 0, len(library.Playlists)),
+		Albums:     len(library.Albums),
+		Artists:    len(library.Artists),
+		Shows:      len(library.Shows),
+		Plays:      len(content.Plays),
+		PlayTracks: countPlayTracks(content.Plays),
 	}
-	for _, playlist := range content.Playlists {
+	for _, playlist := range library.Playlists {
 		summary.Playlists = append(summary.Playlists, PlaylistSummary{Key: playlist.Key, Name: playlist.Name, TrackCount: len(playlist.Tracks)})
 	}
 	if source.Kind == SourceURL {
 		summary.TrackLimit = spotify.PublicTrackLimit
 	}
 	return summary, nil
-}
-
-func (importer *Importer) load(ctx context.Context, source Source) (spotify.Library, error) {
-	switch source.Kind {
-	case SourceExport:
-		return spotify.ParseExport(source.Location)
-	case SourceURL:
-		return importer.fetcher.Fetch(ctx, source.Location)
-	default:
-		return spotify.Library{}, fmt.Errorf("%w: %q", ErrUnknownSource, source.Kind)
-	}
 }
 
 // Run imports the selected parts of a source. Matches are looked up in the
@@ -151,17 +153,21 @@ func (importer *Importer) run(ctx context.Context, source Source, options Option
 	if source.Kind == SourceYouTubeAccount {
 		return importer.runAccount(ctx, options, onProgress)
 	}
+	profile, err := profileFor(source.Kind)
+	if err != nil {
+		return Result{}, err
+	}
 	content, err := importer.load(ctx, source)
 	if err != nil {
 		return Result{}, err
 	}
 	chosen := choose(content, options)
-	outcomes, err := importer.matchAll(ctx, chosen, options, onProgress)
+	outcomes, err := importer.matchAll(ctx, profile, chosen, options, onProgress)
 	if err != nil {
 		return Result{}, err
 	}
 	onProgress(Progress{Phase: PhaseSaving, Done: 0, Total: 1})
-	result, err := importer.apply(ctx, chosen, outcomes)
+	result, err := importer.apply(ctx, profile, chosen, outcomes)
 	if err != nil {
 		return Result{}, err
 	}
@@ -170,32 +176,36 @@ func (importer *Importer) run(ctx context.Context, source Source, options Option
 }
 
 // choose narrows a source library to what the options select.
-func choose(content spotify.Library, options Options) selection {
+func choose(content exports.Collection, options Options) selection {
+	library := content.Library
 	chosen := selection{}
 	if options.Liked {
-		chosen.liked = content.LikedTracks
+		chosen.liked = library.LikedTracks
 	}
-	for _, playlist := range content.Playlists {
+	for _, playlist := range library.Playlists {
 		if slices.Contains(options.Playlists, playlist.Key) {
 			chosen.playlists = append(chosen.playlists, playlist)
 		}
 	}
 	if options.Albums {
-		chosen.albums = content.Albums
+		chosen.albums = library.Albums
 	}
 	if options.Artists {
-		chosen.artists = content.Artists
+		chosen.artists = library.Artists
 	}
 	if options.Shows {
-		chosen.shows = content.Shows
+		chosen.shows = library.Shows
+	}
+	if options.Plays {
+		chosen.plays = mostPlayed(content.Plays, options.PlayTrackLimit)
 	}
 	return chosen
 }
 
 // matchAll resolves every distinct item of the selection.
-func (importer *Importer) matchAll(ctx context.Context, chosen selection, options Options, onProgress func(Progress)) (map[string]resolved, error) {
+func (importer *Importer) matchAll(ctx context.Context, profile sourceProfile, chosen selection, options Options, onProgress func(Progress)) (map[string]resolved, error) {
 	lookups := importer.lookupsFor(chosen)
-	runner := importer.newMatcher(len(lookups), options.RetryUnmatched, onProgress)
+	runner := importer.newMatcher(profile.matchSource, len(lookups), options.RetryUnmatched, onProgress)
 	return runner.resolve(ctx, lookups)
 }
 
@@ -229,23 +239,30 @@ func allTracks(chosen selection) []spotify.Track {
 	for _, playlist := range chosen.playlists {
 		tracks = append(tracks, playlist.Tracks...)
 	}
+	for _, play := range chosen.plays {
+		tracks = append(tracks, play.Track)
+	}
 	return tracks
 }
 
 // apply writes the matches into the library and counts the outcome.
-func (importer *Importer) apply(ctx context.Context, chosen selection, outcomes map[string]resolved) (Result, error) {
+func (importer *Importer) apply(ctx context.Context, profile sourceProfile, chosen selection, outcomes map[string]resolved) (Result, error) {
 	result := Result{Playlists: []PlaylistResult{}, Unmatched: []UnmatchedItem{}}
 	err := importer.applyLiked(ctx, chosen.liked, outcomes, &result)
 	if err != nil {
 		return Result{}, err
 	}
 	for _, playlist := range chosen.playlists {
-		err = importer.applyPlaylist(ctx, playlist, outcomes, &result)
+		err = importer.applyPlaylist(ctx, profile, playlist, outcomes, &result)
 		if err != nil {
 			return Result{}, err
 		}
 	}
 	err = importer.applySaved(ctx, chosen, outcomes, &result)
+	if err != nil {
+		return Result{}, err
+	}
+	err = importer.applyPlays(ctx, profile, chosen.plays, outcomes, &result)
 	if err != nil {
 		return Result{}, err
 	}
@@ -290,7 +307,7 @@ func (importer *Importer) likeAll(ctx context.Context, tracks []music.Track) err
 	return nil
 }
 
-func (importer *Importer) applyPlaylist(ctx context.Context, playlist spotify.Playlist, outcomes map[string]resolved, result *Result) error {
+func (importer *Importer) applyPlaylist(ctx context.Context, profile sourceProfile, playlist spotify.Playlist, outcomes map[string]resolved, result *Result) error {
 	summary := PlaylistResult{Key: playlist.Key, Name: playlist.Name}
 	tracks := []music.Track{}
 	for _, track := range playlist.Tracks {
@@ -304,7 +321,7 @@ func (importer *Importer) applyPlaylist(ctx context.Context, playlist spotify.Pl
 		tracks = append(tracks, *outcome.track)
 	}
 	playlistID, err := importer.library.ImportPlaylist(ctx, library.ImportedPlaylist{
-		Source: matchSource, SourceKey: playlist.Key, Name: playlist.Name, Description: playlist.Description, Tracks: tracks,
+		Source: profile.playlistSource, SourceKey: playlist.Key, Name: playlist.Name, Description: playlist.Description, Tracks: tracks,
 	})
 	if err != nil {
 		return fmt.Errorf("importer: %w", err)
