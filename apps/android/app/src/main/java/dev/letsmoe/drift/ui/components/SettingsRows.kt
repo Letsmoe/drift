@@ -64,7 +64,10 @@ fun SettingsSwitchRow(
     }
 }
 
-/** A whole-number setting picked on a slider; [valueLabel] shows the current value, e.g. "6 s". */
+/**
+ * A whole-number setting picked on a slider; [valueLabel] shows the current value, e.g. "6 s".
+ * [onValueChangeFinished] runs when the thumb is let go, for settings that are costly to apply while dragging.
+ */
 @Composable
 fun SettingsSliderRow(
     title: String,
@@ -73,6 +76,7 @@ fun SettingsSliderRow(
     valueLabel: String,
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onValueChangeFinished: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -88,6 +92,7 @@ fun SettingsSliderRow(
         Slider(
             value = value.toFloat(),
             onValueChange = { newValue -> onValueChange(newValue.toInt()) },
+            onValueChangeFinished = onValueChangeFinished,
             valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
             steps = valueRange.last - valueRange.first - 1,
         )

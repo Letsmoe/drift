@@ -9,6 +9,7 @@ import dev.letsmoe.drift.core.model.DownloadStatus
 import dev.letsmoe.drift.core.model.DownloadSummary
 import dev.letsmoe.drift.core.model.DownloadUpdate
 import dev.letsmoe.drift.core.model.ItemKind
+import dev.letsmoe.drift.core.model.SmartDownloadStatus
 import dev.letsmoe.drift.core.model.StorageUsage
 import dev.letsmoe.drift.core.model.Track
 import kotlinx.coroutines.CancellationException
@@ -59,6 +60,16 @@ class DownloadsState(
     private val mutableUsage = MutableStateFlow(StorageUsage())
     val usage: StateFlow<StorageUsage> = mutableUsage.asStateFlow()
 
+    private val mutableSmartStatus = MutableStateFlow(SmartDownloadStatus())
+
+    /** Whether smart downloads are on, their limit and the space the finished downloads take. */
+    val smartStatus: StateFlow<SmartDownloadStatus> = mutableSmartStatus.asStateFlow()
+
+    private val mutableSmartVideoIds = MutableStateFlow<Set<String>>(emptySet())
+
+    /** The videos the smart downloads keep; the Downloads page marks them. */
+    val smartVideoIds: StateFlow<Set<String>> = mutableSmartVideoIds.asStateFlow()
+
     private val mutableErrorMessage = MutableStateFlow("")
 
     /** The last background failure; cleared by the next successful refresh. */
@@ -77,6 +88,7 @@ class DownloadsState(
         initialLoad = scope.launch {
             refreshCollections()
             refreshSummary()
+            refreshSmart()
         }
     }
 
@@ -137,6 +149,32 @@ class DownloadsState(
     suspend fun deleteAll() {
         core.deleteAllDownloads()
         refreshCollections()
+    }
+
+    /** Turns smart downloads on or off; the core fills or empties the set right away. */
+    suspend fun setSmartDownloads(enabled: Boolean) {
+        core.setSmartDownloads(enabled)
+        refreshCollections()
+        refreshSmart()
+    }
+
+    /** Sets the storage limit in megabytes; the core fits the smart set to it. */
+    suspend fun setSmartDownloadLimit(megabytes: Int) {
+        core.setSmartDownloadLimit(megabytes)
+        refreshCollections()
+        refreshSmart()
+    }
+
+    /** Reads the smart status again; a settings screen calls this when it opens. */
+    suspend fun refreshSmart() {
+        try {
+            mutableSmartStatus.value = core.smartDownloadStatus()
+            mutableSmartVideoIds.value = core.smartDownloadVideoIds().toSet()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            reportError(error)
+        }
     }
 
     suspend fun pause() {
@@ -245,6 +283,7 @@ class DownloadsState(
 
     private suspend fun refreshLists() {
         refreshCollections()
+        refreshSmart()
         if (listWatchers.get() <= 0) {
             return
         }

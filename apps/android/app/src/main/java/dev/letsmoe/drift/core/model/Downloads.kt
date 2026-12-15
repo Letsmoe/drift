@@ -40,10 +40,36 @@ enum class CollectionKind(val wireName: String) {
 
     @SerialName("likes")
     Likes("likes"),
+
+    /** The most played songs and new likes the core keeps offline within the storage limit. */
+    @SerialName("smart")
+    Smart("smart"),
 }
 
 /** The id of the single [CollectionKind.Likes] collection. */
 const val LIKED_COLLECTION_ID = "liked"
+
+/** The id of the single [CollectionKind.Smart] collection. */
+const val SMART_COLLECTION_ID = "smart"
+
+/** Smart downloads at a glance: whether they are on, their limit and what the finished files take. */
+@Serializable
+data class SmartDownloadStatus(
+    val enabled: Boolean = false,
+    val limitBytes: Long = 0,
+    val usedBytes: Long = 0,
+    val trackCount: Int = 0,
+    val doneCount: Int = 0,
+) {
+    /** How much of the limit is taken, from 0 to 1; 0 without a limit. */
+    val usedFraction: Float
+        get() {
+            if (limitBytes <= 0) {
+                return 0f
+            }
+            return (usedBytes.toFloat() / limitBytes.toFloat()).coerceIn(0f, 1f)
+        }
+}
 
 @Serializable
 data class DownloadStatus(

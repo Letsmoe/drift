@@ -75,10 +75,10 @@ func (manager *Manager) RefreshKept(ctx context.Context) {
 		return
 	}
 	for _, collection := range collections {
-		if !collection.Keep {
+		ref := CollectionRef{Kind: collection.Kind, ID: collection.ID}
+		if !collection.Keep || !manager.mayRefreshOnItsOwn(ref) {
 			continue
 		}
-		ref := CollectionRef{Kind: collection.Kind, ID: collection.ID}
 		err = manager.RefreshCollection(ctx, ref)
 		if err != nil {
 			manager.logger.Warn("download: refresh collection", "kind", ref.Kind, "id", ref.ID, "error", err)
@@ -109,6 +109,9 @@ func (manager *Manager) syncCollection(ctx context.Context, ref CollectionRef, k
 	keepValue := existing.Keep
 	if keep != nil {
 		keepValue = *keep
+	}
+	if ref.Kind == CollectionSmart {
+		keepValue = true
 	}
 	return manager.applyCollection(ctx, ref, current, keepValue)
 }
@@ -178,8 +181,12 @@ func replaceMembership(ctx context.Context, db executor, ref CollectionRef, trac
 	return nil
 }
 
-// RemoveCollection forgets a collection and deletes the downloads nothing else needs.
+// RemoveCollection forgets a collection and deletes the downloads nothing else
+// needs. Removing the smart collection turns smart downloads off.
 func (manager *Manager) RemoveCollection(ctx context.Context, ref CollectionRef) error {
+	if ref.Kind == CollectionSmart {
+		return manager.SetSmartEnabled(ctx, false)
+	}
 	manager.syncMutex.Lock()
 	defer manager.syncMutex.Unlock()
 	return manager.removeCollection(ctx, ref)
@@ -285,24 +292,30 @@ func (manager *Manager) Collections(ctx context.Context) ([]Collection, error) {
 
 // handleLibraryChange keeps kept local collections in sync with edits to likes and playlists.
 func (manager *Manager) handleLibraryChange(change library.Change) {
-	ref := CollectionRef{Kind: CollectionLikes, ID: LikedID}
+	var refs []CollectionRef
 	switch change.Kind {
 	case library.ChangeLikes:
+		refs = []CollectionRef{
+			{Kind: CollectionLikes, ID: LikedID},
+			{Kind: CollectionSmart, ID: SmartID},
+		}
 	case library.ChangePlaylist:
-		ref = CollectionRef{Kind: CollectionLocalPlaylist, ID: change.ID}
+		refs = []CollectionRef{{Kind: CollectionLocalPlaylist, ID: change.ID}}
 	default:
 		return
 	}
 	manager.group.Add(1)
 	go func() {
 		defer manager.group.Done()
-		manager.refreshIfKept(ref)
+		for _, ref := range refs {
+			manager.refreshIfKept(ref)
+		}
 	}()
 }
 
 func (manager *Manager) refreshIfKept(ref CollectionRef) {
 	collection, found, err := manager.Collection(manager.ctx, ref)
-	if err != nil || !found || !collection.Keep {
+	if err != nil || !found || !collection.Keep || !manager.mayRefreshOnItsOwn(ref) {
 		return
 	}
 	err = manager.RefreshCollection(manager.ctx, ref)

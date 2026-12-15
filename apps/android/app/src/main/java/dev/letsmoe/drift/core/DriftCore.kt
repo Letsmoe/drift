@@ -38,6 +38,7 @@ import dev.letsmoe.drift.core.model.RepeatMode
 import dev.letsmoe.drift.core.model.ResumePosition
 import dev.letsmoe.drift.core.model.SavedItem
 import dev.letsmoe.drift.core.model.SearchResults
+import dev.letsmoe.drift.core.model.SmartDownloadStatus
 import dev.letsmoe.drift.core.model.StorageUsage
 import dev.letsmoe.drift.core.model.Steering
 import dev.letsmoe.drift.core.model.Track
@@ -422,6 +423,23 @@ class DriftCore(dataDirectory: String) {
     suspend fun downloadSummary(): DownloadSummary = call { DriftJson.decodeFromString(core.downloadSummary()) }
 
     suspend fun storageUsage(): StorageUsage = call { DriftJson.decodeFromString(core.storageUsage()) }
+
+    /** On, the most played songs and newest likes are downloaded within the limit; off, their files go. */
+    suspend fun setSmartDownloads(enabled: Boolean) {
+        call { core.setSmartDownloads(enabled) }
+    }
+
+    /** At least 100 MB; the smart set is fitted to it right away when smart downloads are on. */
+    suspend fun setSmartDownloadLimit(megabytes: Int) {
+        call { core.setSmartDownloadLimit(megabytes.toLong()) }
+    }
+
+    suspend fun smartDownloadStatus(): SmartDownloadStatus =
+        call { DriftJson.decodeFromString(core.smartDownloadStatus()) }
+
+    /** The smart set's videos, highest priority first. */
+    suspend fun smartDownloadVideoIds(): List<String> =
+        call { DriftJson.decodeFromString(core.smartDownloadVideoIDs()) }
 
     // Artwork
 

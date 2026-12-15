@@ -101,6 +101,11 @@ func WithHTTPClient(client *http.Client) Option {
 	return func(manager *Manager) { manager.httpClient = client }
 }
 
+// WithClock replaces the wall clock, for tests.
+func WithClock(now func() time.Time) Option {
+	return func(manager *Manager) { manager.now = now }
+}
+
 // WithConcurrency sets how many tracks download at once (default 2).
 func WithConcurrency(concurrency int) Option {
 	return func(manager *Manager) { manager.concurrency = concurrency }
@@ -226,6 +231,7 @@ func (manager *Manager) SetAllowDownloads(allowed bool) {
 	manager.mutex.Unlock()
 	if allowed {
 		manager.wakeUp()
+		manager.refreshSmartAfterPolicyChange()
 	} else {
 		manager.interruptActive(errPaused)
 	}
