@@ -99,6 +99,7 @@ internal fun JamTrackResultRow(track: Track, kind: ItemKind, modifier: Modifier 
         onClick = add,
         modifier = modifier,
         trailing = { JamAddButton(isAdded = isAdded, onClick = add) },
+        swipeToSave = false,
         detail = detail,
     )
 }
