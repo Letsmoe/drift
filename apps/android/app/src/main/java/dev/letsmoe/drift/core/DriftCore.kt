@@ -19,6 +19,7 @@ import dev.letsmoe.drift.core.model.Impression
 import dev.letsmoe.drift.core.model.Item
 import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.LibraryPlaylist
+import dev.letsmoe.drift.core.model.Lyrics
 import dev.letsmoe.drift.core.model.PlaylistPage
 import dev.letsmoe.drift.core.model.PlaylistSummary
 import dev.letsmoe.drift.core.model.PlaylistTracks
@@ -113,6 +114,13 @@ class DriftCore(dataDirectory: String) {
     suspend fun artist(browseId: String): ArtistPage = call { DriftJson.decodeFromString(core.artist(browseId)) }
 
     suspend fun radio(videoId: String): List<Track> = call { DriftJson.decodeFromString(core.radio(videoId)) }
+
+    /**
+     * Lyrics for [track], or null when no source has any. [allowLrclib] lets the core ask lrclib.net
+     * when YouTube has no synced lyrics; that sends the track's metadata to a third party.
+     */
+    suspend fun trackLyrics(track: Track, allowLrclib: Boolean): Lyrics? =
+        call { DriftJson.decodeFromString<Lyrics?>(core.trackLyrics(DriftJson.encodeToString(track), allowLrclib)) }
 
     suspend fun podcast(browseId: String): PodcastPage = call { DriftJson.decodeFromString(core.podcast(browseId)) }
 
