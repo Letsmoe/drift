@@ -347,15 +347,15 @@ private fun NowPlayingRow(entry: QueueEntry, player: PlayerController) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+            .background(DriftTheme.colors.accent.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Cover(entry.track.thumbnails, size = 44.dp)
-        EntryText(entry, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+        EntryText(entry, DriftTheme.colors.accent, Modifier.weight(1f))
         AddedByAvatar(entry)
-        PlayingIndicator(isPlaying = isPlaying, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp))
+        PlayingIndicator(isPlaying = isPlaying, color = DriftTheme.colors.accent, modifier = Modifier.padding(end = 8.dp))
     }
 }
 
@@ -466,7 +466,7 @@ private fun HostQueueFooter(onAddSongs: () -> Unit) {
 
 @Composable
 private fun QueueFooter(queue: QueueState, player: PlayerController, onSteer: () -> Unit) {
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = DriftTheme.colors.accent
     val idle = MaterialTheme.colorScheme.onSurface
     Row(
         modifier = Modifier

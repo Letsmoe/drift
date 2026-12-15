@@ -72,7 +72,7 @@ private val AmberColor = Color(0xFFFBBF24)
 @Composable
 private fun segmentColor(kind: StorageSegmentKind): Color {
     return when (kind) {
-        StorageSegmentKind.Smart -> MaterialTheme.colorScheme.primary
+        StorageSegmentKind.Smart -> DriftTheme.colors.accent
         StorageSegmentKind.Collections -> CollectionsColor
         StorageSegmentKind.Songs -> SongsColor
     }
@@ -87,7 +87,7 @@ fun StorageHeaderCard(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(24.dp)
-    val tint = MaterialTheme.colorScheme.primary.copy(alpha = CARD_TINT_ALPHA)
+    val tint = DriftTheme.colors.accent.copy(alpha = CARD_TINT_ALPHA)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -262,7 +262,7 @@ fun DownloadsStatusPill(kind: DownloadsPillKind, label: String, onClick: (() -> 
 @Composable
 private fun pillContentColor(kind: DownloadsPillKind): Color {
     return when (kind) {
-        DownloadsPillKind.Downloading -> MaterialTheme.colorScheme.primary
+        DownloadsPillKind.Downloading -> DriftTheme.colors.accent
         DownloadsPillKind.Paused -> AmberColor
         DownloadsPillKind.WaitingForWifi -> AmberColor
         DownloadsPillKind.Failed -> MaterialTheme.colorScheme.error

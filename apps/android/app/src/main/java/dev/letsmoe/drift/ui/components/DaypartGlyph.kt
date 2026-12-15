@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.letsmoe.drift.core.model.Daypart
+import dev.letsmoe.drift.ui.theme.DriftTheme
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -52,7 +53,7 @@ fun DaypartGlyph(
     daypart: Daypart,
     modifier: Modifier = Modifier,
     size: Dp = GlyphSize,
-    color: Color = MaterialTheme.colorScheme.primary,
+    color: Color = DriftTheme.colors.accent,
 ) {
     val transition = rememberInfiniteTransition(label = "daypartGlyph")
     val turn by transition.animateFloat(

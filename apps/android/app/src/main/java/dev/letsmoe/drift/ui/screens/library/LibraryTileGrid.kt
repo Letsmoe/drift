@@ -157,7 +157,7 @@ private fun tileIcon(kind: LibraryTileKind, isLive: Boolean): ImageVector {
 private fun tileTint(kind: LibraryTileKind): Color {
     return when (kind) {
         LibraryTileKind.LikedSongs -> Color(0xFF8B7CFF)
-        LibraryTileKind.Downloads -> Color(0xFF4ADE80)
+        LibraryTileKind.Downloads -> Color(0xFF93A4C9)
         LibraryTileKind.History -> Color(0xFFFBBF24)
         LibraryTileKind.Recap -> Color(0xFFF472B6)
         LibraryTileKind.Jam -> Color(0xFF38BDF8)

@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.letsmoe.drift.ui.theme.DriftTheme
+import dev.letsmoe.drift.ui.theme.driftSliderColors
+import dev.letsmoe.drift.ui.theme.driftSwitchColors
 
 /** A titled group of settings rows. */
 @Composable
@@ -61,7 +63,7 @@ fun SettingsSwitchRow(
                 )
             }
         }
-        Switch(checked = isChecked, onCheckedChange = null)
+        Switch(checked = isChecked, onCheckedChange = null, colors = driftSwitchColors())
     }
 }
 
@@ -119,6 +121,7 @@ fun SettingsSliderRow(
             onValueChangeFinished = onValueChangeFinished,
             valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
             steps = valueRange.last - valueRange.first - 1,
+            colors = driftSliderColors(),
         )
     }
 }

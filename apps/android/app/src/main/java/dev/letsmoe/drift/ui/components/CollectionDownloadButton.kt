@@ -88,7 +88,7 @@ private fun CollectionDownloadIcon(collection: DownloadCollection?, title: Strin
         Icon(
             DriftIcons.Download.filled,
             contentDescription = "Remove downloads of $title",
-            tint = MaterialTheme.colorScheme.primary,
+            tint = DriftTheme.colors.accent,
         )
         return
     }

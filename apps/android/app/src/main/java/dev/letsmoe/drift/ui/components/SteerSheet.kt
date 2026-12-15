@@ -42,6 +42,7 @@ import dev.letsmoe.drift.recommendations.SteeringAxis
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.theme.DriftTheme
+import dev.letsmoe.drift.ui.theme.driftSliderColors
 
 private val SizeSpring = spring<IntSize>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
 private val FloatSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
@@ -56,7 +57,7 @@ fun SteerAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val steering by LocalAppContainer.current.steeringState.steering.collectAsStateWithLifecycle()
     val isLeaning = !steering.isNeutral
     val tint by animateColorAsState(
-        targetValue = if (isLeaning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        targetValue = if (isLeaning) DriftTheme.colors.accent else MaterialTheme.colorScheme.onSurface,
         label = "steerActionTint",
     )
     val interactionSource = remember { MutableInteractionSource() }
@@ -161,6 +162,7 @@ private fun SteerSlider(
             onValueChangeFinished = onValueChangeFinished,
             valueRange = -1f..1f,
             steps = STEERING_SLIDER_STEPS,
+            colors = driftSliderColors(),
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             EndLabel(axis.negativeEndLabel)
@@ -179,7 +181,7 @@ private fun PreviewLabel(text: String) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = DriftTheme.colors.accent,
         )
     }
 }

@@ -40,6 +40,7 @@ import dev.letsmoe.drift.ui.components.SettingsSwitchRow
 import dev.letsmoe.drift.ui.share.LocalOpenShareCard
 import dev.letsmoe.drift.ui.share.ShareCardRequest
 import dev.letsmoe.drift.ui.theme.DriftTheme
+import dev.letsmoe.drift.ui.theme.driftSwitchColors
 
 private const val STATE_FADE_MS = 300
 private const val OFFER_SWITCH_SCALE = 0.8f
@@ -136,7 +137,7 @@ private fun LrclibOffer(onAllow: () -> Unit) {
                 color = DriftTheme.colors.textDim,
             )
         }
-        Switch(checked = false, onCheckedChange = null, modifier = Modifier.scale(OFFER_SWITCH_SCALE))
+        Switch(checked = false, onCheckedChange = null, colors = driftSwitchColors(), modifier = Modifier.scale(OFFER_SWITCH_SCALE))
     }
 }
 

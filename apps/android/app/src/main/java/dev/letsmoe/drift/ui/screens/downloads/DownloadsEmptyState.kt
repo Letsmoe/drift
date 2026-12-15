@@ -92,7 +92,7 @@ private fun FloatingDownloadIcon() {
         animationSpec = infiniteRepeatable(tween(FLOAT_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "emptyFloatOffset",
     )
-    val primary = MaterialTheme.colorScheme.primary
+    val primary = DriftTheme.colors.accent
     Box(
         modifier = Modifier
             .size(96.dp)
@@ -123,7 +123,7 @@ private fun HintCard(icon: ImageVector, title: String, body: String) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = DriftTheme.colors.accent,
             modifier = Modifier.size(22.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.letsmoe.drift.ui.theme.DriftTheme
 
 private val GlyphSize = 20.dp
 private const val SPIN_MILLIS = 9_000
@@ -34,7 +35,7 @@ private const val GROOVE_SWEEP_DEGREES = 70f
 fun DeepCutGlyph(
     modifier: Modifier = Modifier,
     size: Dp = GlyphSize,
-    color: Color = MaterialTheme.colorScheme.primary,
+    color: Color = DriftTheme.colors.accent,
 ) {
     val transition = rememberInfiniteTransition(label = "deepCutGlyph")
     val turn by transition.animateFloat(

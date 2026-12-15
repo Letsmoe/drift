@@ -18,6 +18,8 @@ import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
 import dev.letsmoe.drift.ui.theme.Canvas
+import dev.letsmoe.drift.ui.theme.SoftAccent
+import dev.letsmoe.drift.ui.theme.softAccentOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -47,7 +49,35 @@ fun rememberCoverColor(coverUrl: String?): State<Color> {
     return animateColorAsState(extractedColor, animationSpec = tween(600), label = "coverColor")
 }
 
-private suspend fun extractCoverColor(context: android.content.Context, coverUrl: String): Color? {
+/**
+ * A soft, light version of the cover's color for playback state across the app (the playing title,
+ * indicators, progress), eased when the cover changes. Without a cover it is the calm fallback.
+ */
+@Composable
+fun rememberCoverAccent(coverUrl: String?): State<Color> {
+    val context = LocalContext.current
+    var extractedAccent by remember { mutableStateOf(SoftAccent) }
+    LaunchedEffect(coverUrl) {
+        if (coverUrl == null) {
+            extractedAccent = SoftAccent
+            return@LaunchedEffect
+        }
+        val accent = extractCoverColor(context, coverUrl, ::toAccentColor)
+        if (accent != null) {
+            extractedAccent = accent
+        }
+    }
+    return animateColorAsState(extractedAccent, animationSpec = tween(700), label = "coverAccent")
+}
+
+private suspend fun extractCoverColor(context: android.content.Context, coverUrl: String): Color? =
+    extractCoverColor(context, coverUrl, ::toGradientColor)
+
+private suspend fun extractCoverColor(
+    context: android.content.Context,
+    coverUrl: String,
+    convert: (Palette.Swatch) -> Color,
+): Color? {
     val request = ImageRequest.Builder(context)
         .data(coverUrl)
         .allowHardware(false)
@@ -63,9 +93,11 @@ private suspend fun extractCoverColor(context: android.content.Context, coverUrl
         if (swatch == null) {
             return@withContext null
         }
-        toGradientColor(swatch)
+        convert(swatch)
     }
 }
+
+private fun toAccentColor(swatch: Palette.Swatch): Color = softAccentOf(swatch.hsl[0], swatch.hsl[1])
 
 internal fun pickSwatch(palette: Palette): Palette.Swatch? =
     palette.vibrantSwatch

@@ -51,7 +51,7 @@ import dev.letsmoe.drift.ui.navigation.EmphasizedEasing
 import dev.letsmoe.drift.ui.player.rememberCoverColor
 import dev.letsmoe.drift.ui.screens.common.LoadState
 import dev.letsmoe.drift.ui.screens.common.LoadStateContent
-import dev.letsmoe.drift.ui.theme.Accent
+import dev.letsmoe.drift.ui.theme.SoftAccent
 import dev.letsmoe.drift.ui.theme.Canvas
 
 private const val PERIOD_SLIDE_MS = 420
@@ -129,7 +129,7 @@ private fun tintBackdrop(tint: Color, height: Float): Brush =
 /** A lighter, livelier version of the dark cover tint for bars, indicators and highlights. */
 private fun recapAccent(tint: Color, hasCover: Boolean): Color {
     if (!hasCover) {
-        return Accent
+        return SoftAccent
     }
     return lerp(tint, Color.White, ACCENT_WHITE_MIX)
 }

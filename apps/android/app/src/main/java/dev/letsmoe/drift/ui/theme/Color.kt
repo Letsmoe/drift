@@ -12,6 +12,11 @@ val BorderStrong = Color(0xFF3F3F46)
 val TextPrimary = Color(0xFFFAFAFA)
 val TextMuted = Color(0xFFA1A1AA)
 val TextDim = Color(0xFF8E8E98)
-val Accent = Color(0xFF4ADE80)
-val OnAccent = Color(0xFF052E16)
+
+// Primary buttons and selected states are near-white with dark text, like Apple Music and YouTube Music.
+val Ink = Color(0xFFF4F4F6)
+val OnInk = Color(0xFF141416)
+
+// Calm blue-grey used for playback state while no cover colour is known.
+val SoftAccent = Color(0xFFB9BFD0)
 val Danger = Color(0xFFF87171)

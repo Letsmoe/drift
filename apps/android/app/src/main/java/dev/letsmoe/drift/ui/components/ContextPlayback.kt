@@ -38,7 +38,7 @@ fun rememberIsContextCurrent(context: String): Boolean {
     return playContext == context && currentTrack != null
 }
 
-/** A round green play / pause button; the only filled accent control besides Play pills. */
+/** A round near-white play / pause button; the only filled accent control besides Play pills. */
 @Composable
 fun RoundPlayButton(
     isPlaying: Boolean,

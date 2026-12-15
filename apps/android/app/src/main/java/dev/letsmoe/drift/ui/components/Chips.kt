@@ -23,7 +23,7 @@ import dev.letsmoe.drift.ui.theme.DriftTheme
 private const val CHIP_PRESSED_SCALE = 0.94f
 private const val CHIP_COLOR_MS = 200
 
-/** A filter pill: raised when idle, inverted (light on dark) when selected. Green is kept for playback state. */
+/** A filter pill: raised when idle, inverted (light on dark) when selected. The cover accent is kept for playback state. */
 @Composable
 fun DriftChip(
     label: String,

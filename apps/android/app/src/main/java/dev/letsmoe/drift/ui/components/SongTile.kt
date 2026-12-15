@@ -36,7 +36,7 @@ private val TileHeight = 64.dp
 private val TileHeightWithReason = 72.dp
 
 /**
- * A compact song row (cover, title, artist) for quick-pick grids; the playing track is green.
+ * A compact song row (cover, title, artist) for quick-pick grids; the playing track takes the cover accent.
  * [reason] adds a line saying why a recommended song is here; [onLongClick] opens its menu.
  */
 @Composable
@@ -53,7 +53,7 @@ fun SongTile(
     val isCurrent = currentTrack?.videoId == track.videoId
     var titleColor = MaterialTheme.colorScheme.onSurface
     if (isCurrent) {
-        titleColor = MaterialTheme.colorScheme.primary
+        titleColor = DriftTheme.colors.accent
     }
     var tileHeight = TileHeight
     if (reason.isNotEmpty()) {
@@ -96,7 +96,7 @@ fun SongTile(
             }
         }
         if (isCurrent) {
-            PlayingIndicator(isPlaying = isPlaying, color = MaterialTheme.colorScheme.primary)
+            PlayingIndicator(isPlaying = isPlaying, color = DriftTheme.colors.accent)
         }
     }
 }

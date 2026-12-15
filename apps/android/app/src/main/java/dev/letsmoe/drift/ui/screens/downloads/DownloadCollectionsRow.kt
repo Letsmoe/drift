@@ -150,7 +150,7 @@ private fun KindTile(kind: CollectionKind) {
 
 @Composable
 private fun tileColors(kind: CollectionKind): List<Color> {
-    val primary = MaterialTheme.colorScheme.primary
+    val primary = DriftTheme.colors.accent
     val surface = DriftTheme.colors.surfaceRaised
     return when (kind) {
         CollectionKind.Likes -> LikesGradient
@@ -189,7 +189,7 @@ private fun ProgressChip(collection: DownloadCollection, modifier: Modifier = Mo
             Icon(
                 imageVector = DriftIcons.Check.outline,
                 contentDescription = "Downloaded",
-                tint = MaterialTheme.colorScheme.primary,
+                tint = DriftTheme.colors.accent,
                 modifier = Modifier.size(16.dp),
             )
             return@Box

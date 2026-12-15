@@ -48,7 +48,7 @@ fun EpisodeRow(episode: Episode, onPlay: () -> Unit, modifier: Modifier = Modifi
     val isCurrent = currentTrack?.videoId == track.videoId
     var titleColor = MaterialTheme.colorScheme.onSurface
     if (isCurrent) {
-        titleColor = MaterialTheme.colorScheme.primary
+        titleColor = DriftTheme.colors.accent
     }
 
     Column(
