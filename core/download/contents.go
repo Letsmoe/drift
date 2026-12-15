@@ -33,6 +33,8 @@ func (manager *Manager) collectionContents(ctx context.Context, ref CollectionRe
 		return manager.albumContents(ctx, ref.ID)
 	case CollectionPlaylist:
 		return manager.playlistContents(ctx, ref.ID)
+	case CollectionSmart:
+		return manager.smartContents(ctx)
 	default:
 		return contents{}, fmt.Errorf("%w: %q", errUnknownCollection, ref.Kind)
 	}

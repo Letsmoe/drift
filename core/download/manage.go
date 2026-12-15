@@ -44,6 +44,10 @@ func (manager *Manager) Delete(ctx context.Context, videoID string) error {
 func (manager *Manager) DeleteAll(ctx context.Context) error {
 	manager.syncMutex.Lock()
 	defer manager.syncMutex.Unlock()
+	err := manager.disableSmart(ctx)
+	if err != nil {
+		return err
+	}
 	rows, err := manager.db.QueryContext(ctx, `SELECT video_id FROM download`)
 	if err != nil {
 		return fmt.Errorf("download: list downloads: %w", err)

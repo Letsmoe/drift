@@ -32,10 +32,16 @@ const (
 	CollectionLocalPlaylist CollectionKind = "local"
 	// CollectionLikes is the liked songs; its ID is LikedID.
 	CollectionLikes CollectionKind = "likes"
+	// CollectionSmart is the computed set of the most played songs and new likes
+	// that fit the storage limit; its ID is SmartID.
+	CollectionSmart CollectionKind = "smart"
 )
 
 // LikedID is the ID of the single CollectionLikes collection.
 const LikedID = "liked"
+
+// SmartID is the ID of the single CollectionSmart collection.
+const SmartID = "smart"
 
 // CollectionRef names a collection.
 type CollectionRef struct {
@@ -96,6 +102,17 @@ type Summary struct {
 type Update struct {
 	Status  Status  `json:"status"`
 	Summary Summary `json:"summary"`
+}
+
+// SmartStatus is the smart downloads at a glance.
+type SmartStatus struct {
+	Enabled bool `json:"enabled"`
+	// LimitBytes is the storage limit the set is fitted to.
+	LimitBytes int64 `json:"limitBytes"`
+	// UsedBytes is what the finished downloads of the set take on disk.
+	UsedBytes  int64 `json:"usedBytes"`
+	TrackCount int   `json:"trackCount"`
+	DoneCount  int   `json:"doneCount"`
 }
 
 // Usage is the storage taken by finished downloads.
