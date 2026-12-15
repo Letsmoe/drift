@@ -70,6 +70,8 @@ export namespace importer {
 		albums: boolean;
 		artists: boolean;
 		shows: boolean;
+		plays: boolean;
+		playTrackLimit: number;
 		retryUnmatched: boolean;
 	}
 
@@ -85,6 +87,8 @@ export namespace importer {
 		albums: number;
 		artists: number;
 		shows: number;
+		plays: number;
+		playTracks: number;
 		trackLimit: number;
 	}
 }

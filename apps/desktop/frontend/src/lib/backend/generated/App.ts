@@ -179,6 +179,10 @@ export function PodcastShowsContinuation(continuation: string): Promise<music.Ho
 	return call('PodcastShowsContinuation', [continuation]);
 }
 
+export function PreviewImport(sourceKind: string, pathOrURL: string): Promise<importer.Summary> {
+	return call('PreviewImport', [sourceKind, pathOrURL]);
+}
+
 export function QueueAdd(tracks: music.Track[]): Promise<queue.State> {
 	return call('QueueAdd', [tracks]);
 }

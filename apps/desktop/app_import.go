@@ -35,6 +35,13 @@ func (app *App) SpotifyPreviewURL(link string) (importer.Summary, error) {
 	return app.previewSpotify(importer.Source{Kind: importer.SourceURL, Location: link})
 }
 
+// PreviewImport counts what a source holds, for any source kind: "export" and
+// "url" (Spotify), "applemusic", "deezer", "deezer-url" and "lastfm". Start it
+// with SpotifyImport and the same kind.
+func (app *App) PreviewImport(sourceKind, pathOrURL string) (importer.Summary, error) {
+	return app.previewSpotify(importer.Source{Kind: sourceKind, Location: pathOrURL})
+}
+
 func (app *App) previewSpotify(source importer.Source) (importer.Summary, error) {
 	runner, err := app.requireImporter()
 	if err != nil {
