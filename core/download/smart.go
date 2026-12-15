@@ -186,7 +186,18 @@ func (manager *Manager) smartPriorityTracks(ctx context.Context) ([]music.Track,
 	if err != nil {
 		return nil, err
 	}
-	return downloadableTracks(append(liked, played...)), nil
+	return downloadableTracks(withoutHidden(manager.library, append(liked, played...))), nil
+}
+
+// withoutHidden drops songs the user hid, themselves or through an artist.
+func withoutHidden(lib *library.Library, tracks []music.Track) []music.Track {
+	kept := make([]music.Track, 0, len(tracks))
+	for _, track := range tracks {
+		if !lib.IsHidden(track) {
+			kept = append(kept, track)
+		}
+	}
+	return kept
 }
 
 func (manager *Manager) withoutDisliked(ctx context.Context, tracks []music.Track) ([]music.Track, error) {

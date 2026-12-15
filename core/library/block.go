@@ -36,6 +36,7 @@ func (library *Library) BlockRecommendation(ctx context.Context, kind BlockKind,
 		VALUES (?, ?, ?, ?)
 		ON CONFLICT (kind, id) DO UPDATE SET name = excluded.name`,
 		string(kind), id, name, library.timestamp())
+	library.forgetHiddenSet()
 	if err != nil {
 		return fmt.Errorf("library: block %s %s: %w", kind, id, err)
 	}
@@ -46,6 +47,7 @@ func (library *Library) BlockRecommendation(ctx context.Context, kind BlockKind,
 // UnblockRecommendation lifts a block; lifting one that does not exist is not an error.
 func (library *Library) UnblockRecommendation(ctx context.Context, kind BlockKind, id string) error {
 	_, err := library.db.ExecContext(ctx, `DELETE FROM recommendation_block WHERE kind = ? AND id = ?`, string(kind), id)
+	library.forgetHiddenSet()
 	if err != nil {
 		return fmt.Errorf("library: unblock %s %s: %w", kind, id, err)
 	}

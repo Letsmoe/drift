@@ -277,6 +277,7 @@ func (library *Library) RestoreBlock(ctx context.Context, block RecommendationBl
 		VALUES (?, ?, ?, ?)
 		ON CONFLICT (kind, id) DO UPDATE SET name = excluded.name, created_at = excluded.created_at`,
 		string(block.Kind), block.ID, block.Name, FormatTime(block.CreatedAt))
+	library.forgetHiddenSet()
 	if err != nil {
 		return fmt.Errorf("library: restore block %s %s: %w", block.Kind, block.ID, err)
 	}

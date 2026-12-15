@@ -106,6 +106,20 @@ func (queue *Queue) RefreshRecommendations() State {
 	})
 }
 
+// ApplyHidden is called after songs or artists were hidden or unhidden. It
+// removes the upcoming autoplay and magic entries that are hidden now (the
+// user never asked for those), keeps everything the user queued, and sends the
+// new State so clients see which entries are hidden.
+func (queue *Queue) ApplyHidden() State {
+	return queue.apply(func() bool {
+		upcoming := slices.DeleteFunc(slices.Clone(queue.items[queue.index+1:]), func(queued item) bool {
+			return (queued.entry.Autoplay || queued.entry.Magic) && queue.hiddenLocked(queued.entry)
+		})
+		queue.items = append(queue.items[:queue.index+1], upcoming...)
+		return true
+	})
+}
+
 func (queue *Queue) appendAutoplayLocked(tracks []music.Track) {
 	known := queue.knownVideoIDsLocked()
 	for _, track := range tracks {

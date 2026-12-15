@@ -90,7 +90,10 @@ func (core *Core) Artist(browseID string) (string, error) {
 // Radio returns YouTube Music's radio for a track as a music.Track JSON array.
 func (core *Core) Radio(videoID string) (string, error) {
 	tracks, err := core.innertube.Radio(core.ctx, videoID)
-	return encodeResult(tracks, err)
+	if err != nil {
+		return "", err
+	}
+	return encodeResult(core.withoutHidden(tracks, videoID), nil)
 }
 
 // Lyrics returns YouTube's music.Lyrics JSON for videoID, or "null" when the

@@ -128,6 +128,23 @@ func TestSmartSetHoldsRecentLikesThenMostPlayedWithoutDislikedOnes(t *testing.T)
 	}
 }
 
+func TestSmartSetDropsSongsWhenTheyAreHidden(t *testing.T) {
+	fixture := newFixture(t)
+	manager := fixture.startManager()
+	like(t, fixture, fixture.track("keep"))
+	like(t, fixture, fixture.track("hide"))
+	enableSmart(t, manager)
+	waitForSmartIDs(t, manager, "hide", "keep")
+
+	err := fixture.library.BlockRecommendation(t.Context(), library.BlockTrack, "hide", "hide")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	waitForSmartIDs(t, manager, "keep")
+	waitFor(t, "the hidden track to be deleted", func() bool { return stateOf(t, manager, "hide") == "" })
+}
+
 func TestSmartSetFollowsNewLikesAndLeavesWhenTheyAreRemoved(t *testing.T) {
 	fixture := newFixture(t)
 	manager := fixture.startManager()

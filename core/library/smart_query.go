@@ -15,9 +15,13 @@ const (
 	hoursPerDay = 24
 	// countedPlay is a play that got somewhere: it finished or ran for 30 seconds, so a skip does not count.
 	countedPlay = `(p.completed = 1 OR p.progress_seconds >= 30)`
-	// smartUniverse is every song the user has a relationship with: liked, in a playlist or played, and not disliked.
+	// smartUniverse is every song the user has a relationship with: liked, in a playlist or played, and neither
+	// disliked nor hidden (the song itself or any of its artists).
 	smartUniverse = `t.kind = 'song'
 		AND NOT EXISTS (SELECT 1 FROM track_rating d WHERE d.video_id = t.video_id AND d.rating = -1)
+		AND NOT EXISTS (SELECT 1 FROM recommendation_block b WHERE b.kind = 'track' AND b.id = t.video_id)
+		AND NOT EXISTS (SELECT 1 FROM recommendation_block b, json_each(t.artists) a
+			WHERE b.kind = 'artist' AND b.id = json_extract(a.value, '$.id'))
 		AND (EXISTS (SELECT 1 FROM track_rating l WHERE l.video_id = t.video_id AND l.rating = 1)
 			OR EXISTS (SELECT 1 FROM playlist_entry e WHERE e.video_id = t.video_id)
 			OR EXISTS (SELECT 1 FROM play p WHERE p.video_id = t.video_id))`

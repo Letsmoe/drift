@@ -39,6 +39,9 @@ type Library struct {
 
 	listenerMutex   sync.RWMutex
 	changeListeners []func(Change)
+
+	hiddenMutex sync.Mutex
+	hidden      *HiddenSet
 }
 
 // Option configures Open.
