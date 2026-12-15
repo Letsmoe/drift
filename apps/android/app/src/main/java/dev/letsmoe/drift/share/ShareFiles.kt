@@ -1,6 +1,8 @@
 package dev.letsmoe.drift.share
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -66,9 +68,21 @@ class ShareFiles(private val context: Context) {
         val chooser = Intent.createChooser(send, null)
         // The chooser needs the grant too, so the image preview in it can be read.
         chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        if (context !is android.app.Activity) {
+        if (!isActivityContext(context)) {
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(chooser)
     }
+}
+
+// Only an activity can start another one into its own task; any other context needs a new task.
+private fun isActivityContext(context: Context): Boolean {
+    var current = context
+    while (current is ContextWrapper) {
+        if (current is Activity) {
+            return true
+        }
+        current = current.baseContext
+    }
+    return false
 }
