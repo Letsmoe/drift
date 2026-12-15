@@ -189,9 +189,11 @@ fun NowPlayingScreen(onClose: () -> Unit, sharedCover: Modifier, modifier: Modif
             TransportControls()
             Spacer(Modifier.height(12.dp))
             NowPlayingBottomRow(
+                track = entry.track,
                 isLyricsOpen = showLyrics,
                 onToggleLyrics = { showLyrics = !showLyrics },
                 onOpenQueue = { showQueue = true },
+                onClosePlayer = onClose,
             )
             Spacer(Modifier.height(8.dp))
         }
