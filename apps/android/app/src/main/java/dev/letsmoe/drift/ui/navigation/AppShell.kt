@@ -56,6 +56,7 @@ import dev.letsmoe.drift.ui.screens.releases.NewReleasesScreen
 import dev.letsmoe.drift.ui.screens.podcast.PodcastScreen
 import dev.letsmoe.drift.ui.screens.podcasts.PodcastsScreen
 import dev.letsmoe.drift.ui.screens.hole.RabbitHoleScreen
+import dev.letsmoe.drift.ui.screens.equalizer.EqualizerScreen
 import dev.letsmoe.drift.ui.screens.hidden.HiddenScreen
 import dev.letsmoe.drift.ui.screens.recap.RecapScreen
 import dev.letsmoe.drift.ui.screens.search.SearchScreen
@@ -199,6 +200,7 @@ private fun tabOwning(destination: androidx.navigation.NavDestination): Tab? {
             Routes.Recap::class,
             Routes.Settings::class,
             Routes.Hidden::class,
+            Routes.Equalizer::class,
             Routes.Jam::class,
         ),
     )
@@ -242,6 +244,7 @@ private fun AppNavHost(navController: androidx.navigation.NavHostController) {
         screen<Routes.Recap> { RecapScreen() }
         screen<Routes.Settings> { SettingsScreen() }
         screen<Routes.Hidden> { HiddenScreen() }
+        screen<Routes.Equalizer> { EqualizerScreen() }
         screen<Routes.NewReleases> { NewReleasesScreen() }
         screen<Routes.LocalPlaylist> { entry ->
             LocalPlaylistScreen(playlistId = entry.toRoute<Routes.LocalPlaylist>().id)

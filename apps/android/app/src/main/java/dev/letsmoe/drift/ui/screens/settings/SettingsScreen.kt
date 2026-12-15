@@ -21,6 +21,7 @@ import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.components.DetailTopBar
 import dev.letsmoe.drift.ui.components.SettingsNavigationRow
 import dev.letsmoe.drift.ui.components.SettingsSection
+import dev.letsmoe.drift.ui.navigation.openEqualizer
 import dev.letsmoe.drift.ui.navigation.openHidden
 import dev.letsmoe.drift.ui.components.SettingsSliderRow
 import dev.letsmoe.drift.ui.components.SettingsSwitchRow
@@ -38,7 +39,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = LocalBottomOverlayPadding.current),
         ) {
-            PlaybackSection(settings)
+            PlaybackSection(settings, onOpenEqualizer = navController::openEqualizer)
             LyricsSection(settings)
             DownloadsSection(settings)
             SmartDownloadsSection()
@@ -101,11 +102,24 @@ private fun LyricsSection(settings: SettingsStore) {
 }
 
 @Composable
-private fun PlaybackSection(settings: SettingsStore) {
+private fun PlaybackSection(settings: SettingsStore, onOpenEqualizer: () -> Unit) {
     val crossfadeEnabled by settings.crossfadeEnabled.collectAsStateWithLifecycle()
     val crossfadeSeconds by settings.crossfadeSeconds.collectAsStateWithLifecycle()
+    val normalizeVolume by settings.normalizeVolume.collectAsStateWithLifecycle()
+    val equalizer by settings.equalizer.collectAsStateWithLifecycle()
 
     SettingsSection(title = "Playback") {
+        SettingsSwitchRow(
+            title = "Even out volume",
+            description = "Quiet and loud songs play at about the same level. Songs YouTube has no loudness for are left as they are.",
+            isChecked = normalizeVolume,
+            onCheckedChange = settings::setNormalizeVolume,
+        )
+        SettingsNavigationRow(
+            title = "Equaliser",
+            description = equalizer.describe(),
+            onClick = onOpenEqualizer,
+        )
         SettingsSwitchRow(
             title = "Smooth transitions",
             description = "The next song fades in while the current one fades out.",
