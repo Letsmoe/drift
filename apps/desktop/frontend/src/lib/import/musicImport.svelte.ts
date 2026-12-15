@@ -296,6 +296,8 @@ export class MusicImportFlow {
 			albums: this.includeAlbums,
 			artists: this.includeArtists,
 			shows: this.includeShows,
+			plays: false,
+			playTrackLimit: 0,
 			retryUnmatched: false
 		};
 	}
