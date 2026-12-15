@@ -90,6 +90,10 @@ fun NavController.openHidden() {
     navigate(Routes.Hidden)
 }
 
+fun NavController.openEqualizer() {
+    navigate(Routes.Equalizer)
+}
+
 /**
  * Opens the page behind a shelf item. Songs and episodes have no page: they are handed to
  * [onPlay] instead (typically `playerController.playTracks(...)`).

@@ -58,6 +58,8 @@ declare module '@neoworks/svelte-gpui' {
 		audio_set_volume: { args: { volume: number }; result: null };
 		/** What a slot's volume is multiplied with; the crossfade moves it on its own. */
 		audio_set_gain: { args: { slot: number; gain: number }; result: null };
+		/** Loudness normalisation of the song a slot plays, as a factor (1 leaves it as it is). */
+		audio_set_normalization: { args: { slot: number; factor: number }; result: null };
 		/** Fades slot 0 in and slot 1 out over `seconds`, then stops slot 1. */
 		audio_crossfade: { args: { seconds: number }; result: null };
 		audio_cancel_crossfade: { args: undefined; result: null };

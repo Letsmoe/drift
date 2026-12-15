@@ -77,4 +77,8 @@ object Routes {
     /** The songs and artists the user hid, with the way to take them back. */
     @Serializable
     data object Hidden
+
+    /** The equaliser: presets, five band sliders and the curve they make. */
+    @Serializable
+    data object Equalizer
 }

@@ -1,4 +1,4 @@
-import { StreamURL } from '#lib/backend/generated/App.ts';
+import { StreamURL, TrackGain } from '#lib/backend/generated/App.ts';
 import type { music } from '#lib/backend/generated/models.ts';
 
 // Components import from here, never from the generated bindings directly.
@@ -26,6 +26,11 @@ export type ItemKind = 'song' | 'album' | 'playlist' | 'artist' | 'podcast' | 'e
 /** URL of the core's local stream proxy for an <audio> element. */
 export function streamUrl(videoId: string): Promise<string> {
 	return StreamURL(videoId);
+}
+
+/** Decibels that bring a track to the common loudness (at most +6); 0 when its loudness is unknown. */
+export function trackGain(videoId: string): Promise<number> {
+	return TrackGain(videoId);
 }
 
 /** Builds a library item for a page the user can save, such as an album or an artist. */

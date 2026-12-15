@@ -1,6 +1,8 @@
 package dev.letsmoe.drift.settings
 
 import dev.letsmoe.drift.playback.party.MAX_MANUAL_OFFSET_MILLIS
+import dev.letsmoe.drift.sound.EqualizerPreset
+import dev.letsmoe.drift.sound.EqualizerSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -10,6 +12,8 @@ interface SettingsStorage {
     fun readInt(key: String): Int?
     fun writeBoolean(key: String, value: Boolean)
     fun writeInt(key: String, value: Int)
+    fun readString(key: String): String?
+    fun writeString(key: String, value: String)
 }
 
 private const val CROSSFADE_ENABLED_KEY = "crossfade_enabled"
@@ -18,6 +22,10 @@ private const val DOWNLOAD_ONLY_ON_WIFI_KEY = "download_only_on_wifi"
 private const val ALLOW_LRCLIB_LYRICS_KEY = "allow_lrclib_lyrics"
 private const val NEW_RELEASE_NOTIFICATIONS_KEY = "new_release_notifications"
 private const val PARTY_OFFSET_KEY = "party_offset_millis"
+private const val NORMALIZE_VOLUME_KEY = "normalize_volume"
+private const val EQUALIZER_ENABLED_KEY = "equalizer_enabled"
+private const val EQUALIZER_PRESET_KEY = "equalizer_preset"
+private const val EQUALIZER_CUSTOM_GAINS_KEY = "equalizer_custom_gains"
 
 /** [SettingsStore] that loads its values once from a [SettingsStorage] and writes every change back. */
 class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
@@ -34,6 +42,12 @@ class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
     private val partyOffsetState = MutableStateFlow(loadPartyOffset())
 
     override val partyOffsetMillis: StateFlow<Int> = partyOffsetState
+
+    private val normalizeVolumeState = MutableStateFlow(storage.readBoolean(NORMALIZE_VOLUME_KEY) != false)
+    private val equalizerState = MutableStateFlow(loadEqualizer())
+
+    override val normalizeVolume: StateFlow<Boolean> = normalizeVolumeState
+    override val equalizer: StateFlow<EqualizerSettings> = equalizerState
     override val crossfadeEnabled: StateFlow<Boolean> = crossfadeEnabledState
     override val crossfadeSeconds: StateFlow<Int> = crossfadeSecondsState
     override val downloadOnlyOnWifi: StateFlow<Boolean> = downloadOnlyOnWifiState
@@ -69,6 +83,26 @@ class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
         val clamped = millis.coerceIn(-MAX_MANUAL_OFFSET_MILLIS, MAX_MANUAL_OFFSET_MILLIS)
         partyOffsetState.value = clamped
         storage.writeInt(PARTY_OFFSET_KEY, clamped)
+    }
+
+    override fun setNormalizeVolume(enabled: Boolean) {
+        normalizeVolumeState.value = enabled
+        storage.writeBoolean(NORMALIZE_VOLUME_KEY, enabled)
+    }
+
+    override fun setEqualizer(settings: EqualizerSettings) {
+        equalizerState.value = settings
+        storage.writeBoolean(EQUALIZER_ENABLED_KEY, settings.isEnabled)
+        storage.writeString(EQUALIZER_PRESET_KEY, settings.preset.id)
+        storage.writeString(EQUALIZER_CUSTOM_GAINS_KEY, EqualizerSettings.encodeGains(settings.customGains))
+    }
+
+    private fun loadEqualizer(): EqualizerSettings {
+        return EqualizerSettings(
+            isEnabled = storage.readBoolean(EQUALIZER_ENABLED_KEY) == true,
+            preset = EqualizerPreset.fromId(storage.readString(EQUALIZER_PRESET_KEY)),
+            customGains = EqualizerSettings.decodeGains(storage.readString(EQUALIZER_CUSTOM_GAINS_KEY)),
+        )
     }
 
     private fun loadPartyOffset(): Int {

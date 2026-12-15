@@ -36,6 +36,8 @@ import dev.letsmoe.drift.releases.platform.NewReleasesSchedule
 import dev.letsmoe.drift.settings.SettingsStore
 import dev.letsmoe.drift.settings.SharedPreferencesStorage
 import dev.letsmoe.drift.settings.StoredSettings
+import dev.letsmoe.drift.sound.SharedEqualizer
+import dev.letsmoe.drift.sound.TrackGains
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -67,6 +69,8 @@ class AppContainer(context: Context) {
         onLibraryChanged = { libraryState.refreshAfterImport() },
     )
     val settings: SettingsStore = StoredSettings(SharedPreferencesStorage(context))
+    val trackGains = TrackGains(core)
+    val sharedEqualizer = SharedEqualizer()
     val downloadsState = DownloadsState(core, applicationScope)
     val downloadNetworkPolicy = DownloadNetworkPolicy(
         core = core,

@@ -9,6 +9,7 @@ import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.QueueEntry
 import dev.letsmoe.drift.core.model.QueueState
 import dev.letsmoe.drift.core.model.QueueStep
+import dev.letsmoe.drift.sound.TrackGains
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -31,6 +32,7 @@ class QueuePlaybackDriver(
     private val events: PlaybackEvents,
     private val scope: CoroutineScope,
     private val sleepTimer: SleepTimer,
+    private val gains: TrackGains,
 ) {
     private val reporter = PlayReporter(core, scope)
     private var loadedEntryId: Long? = null
@@ -197,6 +199,8 @@ class QueuePlaybackDriver(
         loadJob?.cancel()
         loadJob = scope.launch {
             val resumeMs = lookUpResumeMs(entry)
+            // The loudness gain is known before the song is set, so it never starts at the wrong level.
+            gains.get(entry.track.videoId)
             player.setMediaItem(buildMediaItem(entry), resumeMs)
             player.prepare()
             player.play()
@@ -227,6 +231,8 @@ class QueuePlaybackDriver(
         }
         preparedEntryId = null
         if (wanted != null) {
+            val wantedVideoId = wanted.track.videoId
+            scope.launch { gains.get(wantedVideoId) }
             player.addMediaItem(buildMediaItem(wanted))
             preparedEntryId = wanted.id
         }

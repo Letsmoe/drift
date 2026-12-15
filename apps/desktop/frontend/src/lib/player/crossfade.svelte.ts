@@ -5,6 +5,7 @@ import {
 	outgoingSlot,
 	seekAudio,
 	setAudioGain,
+	setAudioNormalization,
 	startAudioCrossfade,
 	stopAudio
 } from '#lib/player/audioEngine.ts';
@@ -145,6 +146,8 @@ export class Crossfade {
 			return false;
 		}
 		setAudioGain(outgoingSlot, 0);
+		// The ending song keeps the level it had; the main slot takes the next song's own.
+		setAudioNormalization(outgoingSlot, player.normalizationFactor);
 		const started = this.#nextOutgoingPosition();
 		loadAudio(outgoingSlot, url, player.currentTime, true);
 		this.#outgoingPlaying = true;

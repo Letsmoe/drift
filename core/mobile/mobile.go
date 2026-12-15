@@ -139,6 +139,7 @@ func (core *Core) openLibrary(dataDir string) {
 		return
 	}
 	core.library = lib
+	core.resolver.UseLoudnessMemory(lib)
 	core.engine = recommend.New(lib, core.innertube, recommend.WithLogger(core.logger))
 	core.previews = preview.NewLocator(lib, core.innertube, core.logger)
 	core.account = account.New(lib)
@@ -200,6 +201,14 @@ func (core *Core) stopStreamServer() {
 // StreamURL returns the URL a player streams videoID from.
 func (core *Core) StreamURL(videoID string) string {
 	return core.streamBaseURL + stream.Path(videoID)
+}
+
+// TrackGain is the gain in decibels that brings videoID to the common target
+// loudness (-14 LUFS, at most +6 dB), or 0 when YouTube gave no measurement.
+// It resolves the stream when the loudness is not remembered, which the player
+// needs next anyway, so call it just before loading the track.
+func (core *Core) TrackGain(videoID string) float64 {
+	return core.resolver.NormalizationGain(core.ctx, videoID)
 }
 
 // requireLibrary returns the open library, or an error when Open could not open it.

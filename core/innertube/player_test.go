@@ -42,6 +42,43 @@ func TestPlayer(t *testing.T) {
 	}
 }
 
+func TestPlayerLoudness(t *testing.T) {
+	server := newFakeServer(t)
+	server.respondWithFixture(t, "player", "testdata/player_visionos.json")
+
+	player, err := server.client().Player(t.Context(), VisionOS, "UM6Cts99XdA")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !player.Loudness.Known || player.Loudness.LUFS != -15.16 {
+		t.Errorf("Loudness = %+v, want -15.16 LUFS", player.Loudness)
+	}
+}
+
+func TestParseLoudnessFallbacks(t *testing.T) {
+	relative := -2.0
+	target := -14.0
+	perceptual := -9.5
+
+	var onlyRelative playerResponse
+	onlyRelative.PlayerConfig.AudioConfig.LoudnessDb = &relative
+	onlyRelative.PlayerConfig.AudioConfig.LoudnessTargetLkfs = &target
+	if got := parseLoudness(onlyRelative); !got.Known || got.LUFS != -16 {
+		t.Errorf("relative loudness = %+v, want -16 LUFS", got)
+	}
+
+	var onlyPerceptual playerResponse
+	onlyPerceptual.PlayerConfig.AudioConfig.PerceptualLoudnessDb = &perceptual
+	if got := parseLoudness(onlyPerceptual); !got.Known || got.LUFS != -9.5 {
+		t.Errorf("perceptual loudness = %+v, want -9.5 LUFS", got)
+	}
+
+	if got := parseLoudness(playerResponse{}); got.Known {
+		t.Errorf("empty response loudness = %+v, want unknown", got)
+	}
+}
+
 func TestPlayerPlayabilityError(t *testing.T) {
 	server := newFakeServer(t)
 	server.responses["player"] = []byte(`{"playabilityStatus":{"status":"LOGIN_REQUIRED","reason":"Sign in to confirm you're not a bot"}}`)

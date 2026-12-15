@@ -14,6 +14,7 @@ import dev.letsmoe.drift.core.model.QueueEntry
 import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.playback.buildQueueMediaItem
 import dev.letsmoe.drift.playback.entryIdOf
+import dev.letsmoe.drift.sound.TrackGains
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -29,6 +30,7 @@ class PartyPlayerPort(
     private val player: ExoPlayer,
     private val core: DriftCore,
     private val entryOf: (Long) -> QueueEntry?,
+    private val gains: TrackGains,
     private val scope: CoroutineScope,
 ) : Player.Listener {
     private val scheduler = PreciseScheduler()
@@ -136,8 +138,10 @@ class PartyPlayerPort(
         }
     }
 
-    // The stream URL may point at the host, and finding out takes a request, so this suspends.
+    // The stream URL may point at the host, and finding out takes a request, so this suspends. The
+    // song's loudness gain is looked up first so the player has it the moment the song is set.
     private suspend fun itemFor(load: PartyLoad): MediaItem {
+        gains.get(load.videoId)
         val url = core.jamPartyStreamUrl(load.videoId)
         var entry = entryOf(load.entryId)
         if (entry == null) {

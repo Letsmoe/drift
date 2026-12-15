@@ -1,5 +1,7 @@
 package dev.letsmoe.drift.settings
 
+import dev.letsmoe.drift.sound.EqualizerPreset
+import dev.letsmoe.drift.sound.EqualizerSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,9 +19,40 @@ private class MapStorage : SettingsStorage {
     override fun writeInt(key: String, value: Int) {
         values[key] = value
     }
+
+    override fun readString(key: String): String? = values[key] as String?
+
+    override fun writeString(key: String, value: String) {
+        values[key] = value
+    }
 }
 
 class StoredSettingsTest {
+    @Test
+    fun volumeIsEvenedOutUntilTheUserTurnsItOff() {
+        val storage = MapStorage()
+        val settings = StoredSettings(storage)
+        assertTrue(settings.normalizeVolume.value)
+
+        settings.setNormalizeVolume(false)
+
+        assertFalse(StoredSettings(storage).normalizeVolume.value)
+    }
+
+    @Test
+    fun theEqualiserStartsOffAndFlatAndSurvivesARestart() {
+        val storage = MapStorage()
+        val settings = StoredSettings(storage)
+        assertFalse(settings.equalizer.value.isEnabled)
+        assertEquals(EqualizerPreset.Flat, settings.equalizer.value.preset)
+
+        val chosen = EqualizerSettings(isEnabled = true, preset = EqualizerPreset.Vocal)
+            .withBandGain(1, 2.5f)
+        settings.setEqualizer(chosen)
+
+        assertEquals(chosen, StoredSettings(storage).equalizer.value)
+    }
+
     @Test
     fun startsWithDefaults() {
         val settings = StoredSettings(MapStorage())

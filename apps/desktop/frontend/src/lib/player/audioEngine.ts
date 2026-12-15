@@ -48,6 +48,10 @@ export function setAudioGain(slot: number, gain: number): void {
 	send('audio_set_gain', { slot, gain });
 }
 
+export function setAudioNormalization(slot: number, factor: number): void {
+	send('audio_set_normalization', { slot, factor });
+}
+
 export function startAudioCrossfade(seconds: number): void {
 	send('audio_crossfade', { seconds });
 }

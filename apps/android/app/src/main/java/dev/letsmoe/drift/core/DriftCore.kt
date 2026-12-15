@@ -143,6 +143,13 @@ class DriftCore(dataDirectory: String) {
     /** Synchronous: only builds a loopback URL string. */
     fun streamUrl(videoId: String): String = core.streamURL(videoId)
 
+    /**
+     * Decibels that bring [videoId] to the common loudness (at most +6, 0 when YouTube has no
+     * measurement). Resolves the stream when the loudness is not remembered, which the player needs
+     * next anyway.
+     */
+    suspend fun trackGain(videoId: String): Double = call { core.trackGain(videoId) }
+
     // Catalog
 
     suspend fun home(): HomePage = call { DriftJson.decodeFromString(core.home()) }

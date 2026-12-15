@@ -17,6 +17,12 @@
 				checked={playbackSettings.crossfade}
 				onchange={(enabled) => playbackSettings.setCrossfade(enabled)}
 			/>
+			<Checkbox
+				label="Even out volume"
+				supportingText="Quiet and loud songs play at about the same level. Songs YouTube has no loudness for are left as they are."
+				checked={playbackSettings.normalization}
+				onchange={(enabled) => playbackSettings.setNormalization(enabled)}
+			/>
 			{#if playbackSettings.crossfade}
 				<View style={{ direction: 'row', align: 'center', gap: 16, paddingLeft: 32 }}>
 					<Label size="small" tone="dim" style={{ shrink: 0 }}>Crossfade</Label>

@@ -34,5 +34,13 @@
 				"signatureCipher": "s=ciphered&sp=sig&url=https%3A%2F%2Frr1---sn-test.googlevideo.com%2Fvideoplayback"
 			}
 		]
+	},
+	"playerConfig": {
+		"audioConfig": {
+			"perceptualLoudnessDb": -15.16,
+			"enablePerFormatLoudness": true,
+			"trackAbsoluteLoudnessLkfs": -15.16,
+			"loudnessTargetLkfs": -14
+		}
 	}
 }

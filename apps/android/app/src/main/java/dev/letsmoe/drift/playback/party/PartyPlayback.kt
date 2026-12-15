@@ -9,6 +9,7 @@ import dev.letsmoe.drift.core.model.QueueEntry
 import dev.letsmoe.drift.jam.isPlayingParty
 import dev.letsmoe.drift.playback.QueuePlaybackDriver
 import dev.letsmoe.drift.settings.SettingsStore
+import dev.letsmoe.drift.sound.TrackGains
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -37,9 +38,10 @@ class PartyPlayback(
     private val driver: QueuePlaybackDriver,
     private val settings: SettingsStore,
     private val output: OutputProbe,
+    gains: TrackGains,
     private val scope: CoroutineScope,
 ) {
-    private val port = PartyPlayerPort(player, core, ::findEntry, scope)
+    private val port = PartyPlayerPort(player, core, ::findEntry, gains, scope)
     private val ticks = TickPlayer(core, ::extraDelayNow, scope)
     private val hostPlans = HostPlans(core, player, scope)
 
