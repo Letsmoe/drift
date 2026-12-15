@@ -35,6 +35,8 @@ func (manager *Manager) collectionContents(ctx context.Context, ref CollectionRe
 		return manager.playlistContents(ctx, ref.ID)
 	case CollectionSmart:
 		return manager.smartContents(ctx)
+	case CollectionSmartPlaylist:
+		return manager.smartPlaylistContents(ctx, ref.ID)
 	default:
 		return contents{}, fmt.Errorf("%w: %q", errUnknownCollection, ref.Kind)
 	}
@@ -55,6 +57,14 @@ func (manager *Manager) localPlaylistContents(ctx context.Context, id string) (c
 		tracks = append(tracks, entry.Track)
 	}
 	return contents{title: playlist.Name, tracks: tracks}, nil
+}
+
+func (manager *Manager) smartPlaylistContents(ctx context.Context, id string) (contents, error) {
+	page, err := manager.library.SmartPlaylistPage(ctx, id)
+	if err != nil {
+		return contents{}, err
+	}
+	return contents{title: page.Name, tracks: page.Tracks}, nil
 }
 
 func (manager *Manager) albumContents(ctx context.Context, id string) (contents, error) {

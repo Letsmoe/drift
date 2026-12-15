@@ -54,6 +54,7 @@ import dev.letsmoe.drift.ui.navigation.openLikedSongs
 import dev.letsmoe.drift.ui.navigation.openLocalPlaylist
 import dev.letsmoe.drift.ui.navigation.openPlaylist
 import dev.letsmoe.drift.ui.navigation.openSettings
+import dev.letsmoe.drift.ui.navigation.openSmartPlaylist
 import dev.letsmoe.drift.ui.screens.settings.usageText
 import dev.letsmoe.drift.ui.showToastOnFailure
 import dev.letsmoe.drift.ui.theme.DriftTheme
@@ -322,6 +323,7 @@ private fun openCollection(navController: NavController, collection: DownloadCol
         CollectionKind.LocalPlaylist -> navController.openLocalPlaylist(collection.id)
         CollectionKind.Likes -> navController.openLikedSongs()
         CollectionKind.Smart -> navController.openSettings()
+        CollectionKind.SmartPlaylist -> navController.openSmartPlaylist(collection.id)
     }
 }
 

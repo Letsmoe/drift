@@ -182,7 +182,7 @@ private fun PlaylistPickerRow(
 
 /** Rows rise and fade in one after another the first time the list shows. */
 @Composable
-private fun rememberAppearProgress(index: Int): Animatable<Float, *> {
+internal fun rememberAppearProgress(index: Int): Animatable<Float, *> {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(index.coerceAtMost(MAX_STAGGERED_ROWS) * ROW_STAGGER_MS)

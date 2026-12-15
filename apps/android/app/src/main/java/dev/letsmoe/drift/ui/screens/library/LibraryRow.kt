@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import dev.letsmoe.drift.core.model.Thumbnail
 import dev.letsmoe.drift.ui.components.Cover
 import dev.letsmoe.drift.ui.components.PlayingIndicator
+import dev.letsmoe.drift.ui.components.SmartCover
 import dev.letsmoe.drift.ui.components.rememberIsContextCurrent
 import dev.letsmoe.drift.ui.components.rememberIsContextPlaying
 import dev.letsmoe.drift.ui.icons.DriftIcons
@@ -46,6 +47,7 @@ fun LibraryRow(
     thumbnails: List<Thumbnail> = emptyList(),
     isCircle: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    isSmart: Boolean = false,
     cover: (@Composable () -> Unit)? = null,
 ) {
     val isCurrent = rememberIsContextCurrent(playContext)
@@ -64,6 +66,8 @@ fun LibraryRow(
     ) {
         if (cover != null) {
             cover()
+        } else if (isSmart) {
+            SmartCover(thumbnails = thumbnails, size = LibraryCoverSize)
         } else {
             Cover(thumbnails = thumbnails, size = LibraryCoverSize, circle = isCircle)
         }

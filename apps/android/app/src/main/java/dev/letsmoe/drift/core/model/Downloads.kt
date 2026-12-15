@@ -44,6 +44,10 @@ enum class CollectionKind(val wireName: String) {
     /** The most played songs and new likes the core keeps offline within the storage limit. */
     @SerialName("smart")
     Smart("smart"),
+
+    /** A smart playlist of the library; always kept, as its songs change with its rules. */
+    @SerialName("smartplaylist")
+    SmartPlaylist("smartplaylist"),
 }
 
 /** The id of the single [CollectionKind.Likes] collection. */

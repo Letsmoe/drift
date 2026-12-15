@@ -43,6 +43,11 @@ import dev.letsmoe.drift.core.model.ResumePosition
 import dev.letsmoe.drift.core.model.SavedItem
 import dev.letsmoe.drift.core.model.SearchResults
 import dev.letsmoe.drift.core.model.SmartDownloadStatus
+import dev.letsmoe.drift.core.model.SmartPlaylist
+import dev.letsmoe.drift.core.model.SmartPlaylistPage
+import dev.letsmoe.drift.core.model.SmartPlaylistSummary
+import dev.letsmoe.drift.core.model.SmartPreset
+import dev.letsmoe.drift.core.model.SmartRules
 import dev.letsmoe.drift.core.model.StorageUsage
 import dev.letsmoe.drift.core.model.Steering
 import dev.letsmoe.drift.core.model.Track
@@ -180,6 +185,33 @@ class DriftCore(dataDirectory: String) {
     suspend fun deletePlaylist(id: String) {
         call { core.deletePlaylist(id) }
     }
+
+    suspend fun smartPlaylists(): List<SmartPlaylistSummary> =
+        call { DriftJson.decodeFromString(core.smartPlaylists()) }
+
+    suspend fun smartPlaylist(id: String): SmartPlaylistPage =
+        call { DriftJson.decodeFromString(core.smartPlaylist(id)) }
+
+    suspend fun createSmartPlaylist(name: String, rules: SmartRules): SmartPlaylist =
+        call { DriftJson.decodeFromString(core.createSmartPlaylist(name, DriftJson.encodeToString(rules))) }
+
+    suspend fun updateSmartPlaylist(id: String, name: String, rules: SmartRules) {
+        call { core.updateSmartPlaylist(id, name, DriftJson.encodeToString(rules)) }
+    }
+
+    suspend fun deleteSmartPlaylist(id: String) {
+        call { core.deleteSmartPlaylist(id) }
+    }
+
+    /** How many songs [rules] select, at most their limit. */
+    suspend fun countSmartRules(rules: SmartRules): Int =
+        call { core.countSmartRules(DriftJson.encodeToString(rules)).toInt() }
+
+    suspend fun smartPlaylistPresets(): List<SmartPreset> =
+        call { DriftJson.decodeFromString(core.smartPlaylistPresets()) }
+
+    suspend fun addSmartPlaylistPreset(presetId: String): SmartPlaylist =
+        call { DriftJson.decodeFromString(core.addSmartPlaylistPreset(presetId)) }
 
     suspend fun addToPlaylist(id: String, tracks: List<Track>) {
         call { core.addToPlaylist(id, DriftJson.encodeToString(tracks)) }

@@ -11,6 +11,8 @@ const (
 	ChangeLikes ChangeKind = "likes"
 	// ChangePlaylist is any change to a local playlist; Change.ID is its ID.
 	ChangePlaylist ChangeKind = "playlist"
+	// ChangeSmartPlaylist is a smart playlist created, edited or deleted; Change.ID is its ID.
+	ChangeSmartPlaylist ChangeKind = "smartPlaylist"
 	// ChangeSaved is any change to the saved albums, artists, podcasts and playlists.
 	ChangeSaved ChangeKind = "saved"
 	// ChangeBlocks is any change to the recommendation blocks.

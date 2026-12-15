@@ -269,7 +269,7 @@ private fun PlaylistHeader(playlist: LibraryPlaylist, entries: List<PlaylistEntr
     }
 }
 
-private fun playlistSummary(tracks: List<Track>): String {
+internal fun playlistSummary(tracks: List<Track>): String {
     if (tracks.isEmpty()) {
         return formatSongCount(0)
     }

@@ -4,7 +4,9 @@ import dev.letsmoe.drift.core.model.Item
 import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.PlaylistSummary
 import dev.letsmoe.drift.core.model.SavedItem
+import dev.letsmoe.drift.core.model.SmartPlaylistSummary
 import dev.letsmoe.drift.core.model.Thumbnail
+import dev.letsmoe.drift.ui.formatSongCount
 
 /** The kinds the library chips filter by. */
 enum class LibraryFilter(val label: String) {
@@ -33,6 +35,23 @@ sealed interface LibraryEntry {
 
     /** Sort key for "Recents": the core's ISO timestamps order lexicographically. */
     val recencyTimestamp: String
+
+    /** True for a playlist defined by rules; it shows a sparkle on its cover. */
+    val isSmart: Boolean
+        get() = false
+
+    data class SmartPlaylist(val summary: SmartPlaylistSummary) : LibraryEntry {
+        override val key = "smart:${summary.id}"
+        override val title = summary.name
+        override val subtitle = "Smart playlist • ${formatSongCount(summary.trackCount)}"
+        override val thumbnails = summary.thumbnails
+        override val isCircle = false
+        override val playContext = "smartplaylist:${summary.id}"
+        override val filter = LibraryFilter.Playlists
+        override val recencyTimestamp = summary.updatedAt
+        override val isSmart: Boolean
+            get() = true
+    }
 
     data class LocalPlaylist(val summary: PlaylistSummary) : LibraryEntry {
         override val key = "library:${summary.id}"
