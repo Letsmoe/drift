@@ -7,8 +7,11 @@ import (
 )
 
 // encode marshals value for the Kotlin side, which decodes lists as non-null:
-// nil slices anywhere inside value become [] instead of null.
+// nil slices anywhere inside value become [] instead of null. A nil value is "null".
 func encode(value any) (string, error) {
+	if value == nil {
+		return "null", nil
+	}
 	pointer := reflect.New(reflect.TypeOf(value))
 	pointer.Elem().Set(reflect.ValueOf(value))
 	fillNilSlices(pointer.Elem())

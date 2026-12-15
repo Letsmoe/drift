@@ -84,6 +84,14 @@ func TestEmptyListsEncodeAsArrays(t *testing.T) {
 	}
 }
 
+// Lyrics answers "null" for a track without lyrics through encodeResult(nil, nil).
+func TestNilEncodesAsNull(t *testing.T) {
+	encoded, err := encodeResult(nil, nil)
+	if err != nil || encoded != "null" {
+		t.Fatalf("encodeResult(nil) = %q, %v", encoded, err)
+	}
+}
+
 func TestNestedNilSlicesEncodeAsArrays(t *testing.T) {
 	encoded := mustEncode(queue.State{})
 	if encoded != `{"entries":[],"index":0,"shuffle":false,"magicShuffle":false,"repeat":"","autoplay":false,"context":""}` {

@@ -29,7 +29,7 @@ import dev.letsmoe.drift.ui.theme.DriftTheme
 
 private const val SONGS_PER_COLUMN = 4
 private const val TILE_PRESSED_SCALE = 0.98f
-private const val REASON_ALPHA = 0.85f
+private const val REASON_ALPHA = 0.75f
 private val NextColumnPeek = 40.dp
 
 private val TileHeight = 64.dp
@@ -89,7 +89,7 @@ fun SongTile(
                 Text(
                     text = reason,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = REASON_ALPHA),
+                    color = DriftTheme.colors.textDim.copy(alpha = REASON_ALPHA),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
