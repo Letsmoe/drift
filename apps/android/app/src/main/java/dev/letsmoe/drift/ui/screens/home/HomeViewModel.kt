@@ -5,11 +5,15 @@ import androidx.lifecycle.viewModelScope
 import dev.letsmoe.drift.core.DriftCore
 import dev.letsmoe.drift.core.model.Item
 import dev.letsmoe.drift.core.model.ItemKind
+import dev.letsmoe.drift.core.model.RecapPeriod
 import dev.letsmoe.drift.core.model.RecommendedItem
 import dev.letsmoe.drift.core.model.RecommendedRow
 import dev.letsmoe.drift.core.model.Shelf
 import dev.letsmoe.drift.core.model.Track
+import dev.letsmoe.drift.home.ListeningSummary
+import dev.letsmoe.drift.home.listeningSummaryOf
 import dev.letsmoe.drift.library.ImpressionLogger
+import java.time.ZoneId
 import dev.letsmoe.drift.recommendations.SteeringState
 import dev.letsmoe.drift.ui.describeError
 import dev.letsmoe.drift.ui.screens.common.ContinuationPage
@@ -27,6 +31,7 @@ private const val RECOMMENDATION_ROW_LIMIT = 6
 private const val ITEMS_PER_RECOMMENDATION_ROW = 12
 private const val FEED_SIZE = 20
 private const val RECENT_TRACK_LIMIT = 6
+private const val TOP_ARTIST_LIMIT = 3
 const val HOME_SURFACE = "home"
 
 /**
@@ -53,6 +58,11 @@ class HomeViewModel(
 
     private val mutableRecentTracks = MutableStateFlow<List<Track>>(emptyList())
     val recentTracks: StateFlow<List<Track>> = mutableRecentTracks.asStateFlow()
+
+    private val mutableListening = MutableStateFlow(ListeningSummary.Empty)
+
+    /** What the "Start something" cards are built from; empty until the recaps are read, and for a new user. */
+    val listening: StateFlow<ListeningSummary> = mutableListening.asStateFlow()
 
     /** Home shelves; later pages are fetched as the user scrolls. */
     val shelfPager = ContinuationPager<Shelf>(viewModelScope) { token -> fetchMoreShelves(token) }
@@ -127,7 +137,21 @@ class HomeViewModel(
             viewModelScope.launch { loadRows() },
             viewModelScope.launch { loadShelves() },
             viewModelScope.launch { loadRecentTracks() },
+            viewModelScope.launch { loadListening() },
         )
+
+    // The cards are a bonus: without a recap Home simply shows fewer of them.
+    private suspend fun loadListening() {
+        val timeZoneId = ZoneId.systemDefault().id
+        val result = attempt {
+            val yearRecap = core.recap(RecapPeriod.Year, timeZoneId, TOP_ARTIST_LIMIT)
+            val weekRecap = core.recap(RecapPeriod.Week, timeZoneId, TOP_ARTIST_LIMIT)
+            listeningSummaryOf(yearRecap, weekRecap)
+        }
+        if (result is LoadState.Content) {
+            mutableListening.value = result.data
+        }
+    }
 
     private suspend fun loadFeed(refresh: Boolean) {
         mutableFeed.value = attempt { core.recommendedFeed(FEED_SIZE, 0, refresh) }

@@ -93,45 +93,51 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     var showSteer by remember { mutableStateOf(false) }
     val navController = LocalNavController.current
+    val launchpad = rememberLaunchpad(viewModel, listState)
     listState.OnNearEnd(isEnabled = hasMoreShelves, onNearEnd = viewModel.shelfPager::loadMore)
     val shownVideoIds = remember(recentTracks, feed) { shownVideoIdsOf(recentTracks, feed) }
     val homeShelves = remember(shelves, shownVideoIds) { shelves.forHome(shownVideoIds) }
 
-    Column(modifier = modifier.fillMaxSize().statusBarsPadding()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            SteerAction(onClick = { showSteer = true })
-            SearchAction(onClick = { navController.openSearch() })
-        }
-        DriftPullToRefresh(isRefreshing = isRefreshing, onRefresh = viewModel::refresh) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 4.dp, bottom = LocalBottomOverlayPadding.current),
-                verticalArrangement = Arrangement.spacedBy(28.dp),
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.End,
             ) {
-                if (recentTracks.size >= RECENT_COLUMNS) {
-                    item(key = "recent") { Box(modifier = Modifier.animateItem()) { RecentGrid(recentTracks) } }
-                }
-                if (newReleasesPlacement == HomeRowPlacement.Top) {
-                    newReleasesItem(newReleasesRow)
-                }
-                recommendationSections(viewModel, feed, rows)
-                if (newReleasesPlacement == HomeRowPlacement.Lower) {
-                    newReleasesItem(newReleasesRow)
-                }
-                shelfSections(viewModel, shelvesState, homeShelves)
-                if (isLoadingMoreShelves) {
-                    item { LoadingMoreFooter() }
+                SteerAction(onClick = { showSteer = true })
+                SearchAction(onClick = { navController.openSearch() })
+            }
+            DriftPullToRefresh(isRefreshing = isRefreshing, onRefresh = viewModel::refresh) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 4.dp, bottom = LocalBottomOverlayPadding.current),
+                    verticalArrangement = Arrangement.spacedBy(28.dp),
+                ) {
+                    if (recentTracks.size >= RECENT_COLUMNS) {
+                        item(key = "recent") { Box(modifier = Modifier.animateItem()) { RecentGrid(recentTracks) } }
+                    }
+                    launchpadItems(launchpad)
+                    if (newReleasesPlacement == HomeRowPlacement.Top) {
+                        newReleasesItem(newReleasesRow)
+                    }
+                    recommendationSections(viewModel, feed, rows)
+                    if (newReleasesPlacement == HomeRowPlacement.Lower) {
+                        newReleasesItem(newReleasesRow)
+                    }
+                    shelfSections(viewModel, shelvesState, homeShelves)
+                    if (isLoadingMoreShelves) {
+                        item { LoadingMoreFooter() }
+                    }
                 }
             }
         }
+        HomeCoachMarks(launchpad)
     }
     if (showSteer) {
         SteerSheet(onDismiss = { showSteer = false })
     }
+    MoodPromptHost(launchpad)
 }
 
 private fun LazyListScope.newReleasesItem(releases: List<NewRelease>) {
