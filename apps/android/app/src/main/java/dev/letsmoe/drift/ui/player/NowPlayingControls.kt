@@ -161,7 +161,7 @@ private fun PlayPauseCircle(isPlaying: Boolean, isBuffering: Boolean, onClick: (
     }
 }
 
-/** Autoplay toggle on the left, lyrics in the middle, queue button on the right. */
+/** Autoplay toggle on the left, lyrics and sleep timer in the middle, queue button on the right. */
 @Composable
 internal fun NowPlayingBottomRow(isLyricsOpen: Boolean, onToggleLyrics: () -> Unit, onOpenQueue: () -> Unit) {
     val player = LocalAppContainer.current.playerController
@@ -180,6 +180,7 @@ internal fun NowPlayingBottomRow(isLyricsOpen: Boolean, onToggleLyrics: () -> Un
         IconButton(onClick = onToggleLyrics) {
             Icon(DriftIcons.Lyrics.select(isLyricsOpen), contentDescription = "Lyrics", tint = lyricsTint)
         }
+        SleepTimerButton()
         IconButton(onClick = onOpenQueue) {
             Icon(DriftIcons.Queue.outline, contentDescription = "Queue")
         }

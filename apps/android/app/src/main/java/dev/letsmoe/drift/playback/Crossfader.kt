@@ -36,6 +36,10 @@ class Crossfader(
     private val scope: CoroutineScope,
     /** Completes the ending play and advances the queue; returns the new entry id, or null when it did not move. */
     private val advanceQueue: suspend () -> Long?,
+    /** Scales every volume the crossfader sets, so a sleep timer fade and a crossfade can overlap. */
+    private val outputGain: () -> Float = { 1f },
+    /** False while something (the sleep timer's end of song) needs the ending song to play out. */
+    private val isCrossfadeAllowed: () -> Boolean = { true },
 ) {
     private var watchJob: Job? = null
     private var fadeJob: Job? = null
@@ -76,12 +80,20 @@ class Crossfader(
         fadeJob?.cancel()
         fadeJob = null
         incomingEntryId = null
-        mainPlayer.volume = 1f
+        mainPlayer.volume = outputGain()
         releaseOutgoingPlayer()
     }
 
-    private fun startWhenDue() {
+    /** Puts the output gain on the main player's volume; during a crossfade the ramp does it itself. */
+    fun applyOutputGain() {
         if (fadeJob != null) {
+            return
+        }
+        mainPlayer.volume = outputGain()
+    }
+
+    private fun startWhenDue() {
+        if (fadeJob != null || !isCrossfadeAllowed()) {
             return
         }
         val entryId = core.queueState.value.currentEntry?.id
@@ -195,8 +207,9 @@ class Crossfader(
                 return
             }
             val progress = CrossfadePlanner.progress(SystemClock.elapsedRealtime() - startedAt, fadeMs)
-            mainPlayer.volume = CrossfadePlanner.incomingVolume(progress)
-            outgoing.volume = CrossfadePlanner.outgoingVolume(progress)
+            val gain = outputGain()
+            mainPlayer.volume = CrossfadePlanner.incomingVolume(progress) * gain
+            outgoing.volume = CrossfadePlanner.outgoingVolume(progress) * gain
             if (progress >= 1f) {
                 return
             }

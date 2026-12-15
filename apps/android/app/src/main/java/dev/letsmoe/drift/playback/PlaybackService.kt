@@ -18,13 +18,15 @@ class PlaybackService : MediaSessionService() {
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var driver: QueuePlaybackDriver
     private lateinit var crossfader: Crossfader
+    private lateinit var sleepTimerRunner: SleepTimerRunner
     private var mediaSession: MediaSession? = null
 
     override fun onCreate() {
         super.onCreate()
         val container = (application as DriftApplication).container
         exoPlayer = buildExoPlayer()
-        driver = QueuePlaybackDriver(exoPlayer, container.core, container.playbackEvents, serviceScope)
+        val sleepTimer = container.sleepTimer
+        driver = QueuePlaybackDriver(exoPlayer, container.core, container.playbackEvents, serviceScope, sleepTimer)
         crossfader = Crossfader(
             mainPlayer = exoPlayer,
             createOutgoingPlayer = ::buildOutgoingPlayer,
@@ -32,9 +34,13 @@ class PlaybackService : MediaSessionService() {
             core = container.core,
             scope = serviceScope,
             advanceQueue = { driver.advanceForCrossfade() },
+            outputGain = sleepTimer::volumeFactor,
+            isCrossfadeAllowed = { !sleepTimer.isWaitingForSongEnd() },
         )
+        sleepTimerRunner = SleepTimerRunner(sleepTimer, exoPlayer, container.core, crossfader, serviceScope)
         driver.start()
         crossfader.start()
+        sleepTimerRunner.start()
         mediaSession = MediaSession.Builder(this, QueuePlayer(exoPlayer, driver, crossfader)).build()
     }
 
@@ -70,6 +76,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        // Nothing runs the timer once the service is gone.
+        (application as DriftApplication).container.sleepTimer.cancel()
         crossfader.release()
         driver.release()
         mediaSession?.release()

@@ -33,6 +33,7 @@ class QueuePlaybackDriver(
     private val core: DriftCore,
     private val events: PlaybackEvents,
     private val scope: CoroutineScope,
+    private val sleepTimer: SleepTimer,
 ) {
     private val reporter = PlayReporter(core, scope)
     private var loadedEntryId: Long? = null
@@ -197,6 +198,10 @@ class QueuePlaybackDriver(
 
     private suspend fun trackEnded() {
         reportProgress(completed = true)
+        if (sleepTimer.consumeSongEnd()) {
+            stopAtEnd()
+            return
+        }
         val endedEntryId = core.queueState.value.currentEntry?.id
         try {
             val step = core.queueAdvance()
