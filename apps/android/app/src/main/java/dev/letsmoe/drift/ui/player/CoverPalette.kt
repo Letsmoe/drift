@@ -67,7 +67,7 @@ private suspend fun extractCoverColor(context: android.content.Context, coverUrl
     }
 }
 
-private fun pickSwatch(palette: Palette): Palette.Swatch? =
+internal fun pickSwatch(palette: Palette): Palette.Swatch? =
     palette.vibrantSwatch
         ?: palette.lightVibrantSwatch
         ?: palette.mutedSwatch
