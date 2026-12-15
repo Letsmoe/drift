@@ -34,6 +34,8 @@ type Engine struct {
 
 	mutex sync.Mutex
 	cache *rankedFeed
+	// discover is the memoized discovery queue, see Discover.
+	discover *discoverQueue
 }
 
 // Option configures New.
@@ -141,10 +143,13 @@ func (e *Engine) ApplyExclusions(ctx context.Context) error {
 	}
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
+	kept := func(item Item) bool { return !profile.excludes(item.Track) }
+	if e.discover != nil {
+		e.discover = &discoverQueue{builtAt: e.discover.builtAt, ranked: filterItems(e.discover.ranked, kept)}
+	}
 	if e.cache == nil {
 		return nil
 	}
-	kept := func(item Item) bool { return !profile.excludes(item.Track) }
 	e.cache = &rankedFeed{
 		builtAt: e.cache.builtAt,
 		scored:  filterItems(e.cache.scored, kept),
@@ -168,6 +173,11 @@ func filterItems(items []Item, keep func(Item) bool) []Item {
 func (e *Engine) rankedFeed(ctx context.Context, maxAge time.Duration) (*rankedFeed, error) {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
+	return e.rankedFeedLocked(ctx, maxAge)
+}
+
+// rankedFeedLocked is rankedFeed for callers that hold the mutex.
+func (e *Engine) rankedFeedLocked(ctx context.Context, maxAge time.Duration) (*rankedFeed, error) {
 	if e.cache.freshFor(e.now(), maxAge) {
 		return e.cache, nil
 	}

@@ -65,6 +65,7 @@ func (e *Engine) SetSteering(ctx context.Context, steering Steering) error {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 	e.cache = nil
+	e.discover = nil
 	return nil
 }
 
