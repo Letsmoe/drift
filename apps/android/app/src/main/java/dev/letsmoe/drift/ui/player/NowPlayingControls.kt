@@ -161,7 +161,7 @@ private fun PlayPauseCircle(isPlaying: Boolean, isBuffering: Boolean, onClick: (
     }
 }
 
-/** Autoplay toggle on the left, queue button on the right. */
+/** Autoplay toggle on the left, sleep timer in the middle, queue button on the right. */
 @Composable
 internal fun NowPlayingBottomRow(onOpenQueue: () -> Unit) {
     val player = LocalAppContainer.current.playerController
@@ -176,6 +176,7 @@ internal fun NowPlayingBottomRow(onOpenQueue: () -> Unit) {
         IconButton(onClick = { player.setAutoplay(!queue.autoplay) }) {
             Icon(DriftIcons.Infinity.outline, contentDescription = "Autoplay", tint = autoplayTint)
         }
+        SleepTimerButton()
         IconButton(onClick = onOpenQueue) {
             Icon(DriftIcons.Queue.outline, contentDescription = "Queue")
         }

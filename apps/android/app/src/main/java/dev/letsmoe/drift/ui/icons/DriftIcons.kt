@@ -40,6 +40,8 @@ import com.adamglin.phosphoricons.fill.ListPlus as FillListplus
 import com.adamglin.phosphoricons.regular.ListPlus as RegularListplus
 import com.adamglin.phosphoricons.fill.MagnifyingGlass as FillMagnifyingglass
 import com.adamglin.phosphoricons.regular.MagnifyingGlass as RegularMagnifyingglass
+import com.adamglin.phosphoricons.fill.Moon as FillMoon
+import com.adamglin.phosphoricons.regular.Moon as RegularMoon
 import com.adamglin.phosphoricons.fill.Minus as FillMinus
 import com.adamglin.phosphoricons.regular.Minus as RegularMinus
 import com.adamglin.phosphoricons.fill.MusicNote as FillMusicnote
@@ -121,6 +123,7 @@ object DriftIcons {
     val Warning = DriftIcon(PhosphorIcons.Regular.RegularWarning, PhosphorIcons.Fill.FillWarning)
     val DragHandle = DriftIcon(PhosphorIcons.Regular.RegularDotssixvertical, PhosphorIcons.Fill.FillDotssixvertical)
     val Clock = DriftIcon(PhosphorIcons.Regular.RegularClock, PhosphorIcons.Fill.FillClock)
+    val Moon = DriftIcon(PhosphorIcons.Regular.RegularMoon, PhosphorIcons.Fill.FillMoon)
     val AddToPlaylist = DriftIcon(PhosphorIcons.Regular.RegularListplus, PhosphorIcons.Fill.FillListplus)
     val Remove = DriftIcon(PhosphorIcons.Regular.RegularMinus, PhosphorIcons.Fill.FillMinus)
     val Edit = DriftIcon(PhosphorIcons.Regular.RegularPencilsimple, PhosphorIcons.Fill.FillPencilsimple)
