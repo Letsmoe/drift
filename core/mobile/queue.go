@@ -24,6 +24,10 @@ func (extender engineExtender) Extend(ctx context.Context, upcoming, history []m
 	if extender.core.engine == nil {
 		return nil, nil
 	}
+	tracks, err := extender.core.extendHole(ctx)
+	if err != nil || len(tracks) > 0 {
+		return tracks, err
+	}
 	return extender.core.engine.Extend(ctx, upcoming, history)
 }
 

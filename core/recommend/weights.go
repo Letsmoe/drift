@@ -223,9 +223,10 @@ const (
 	// holeTracksPerStep is how many top songs a step carries.
 	holeTracksPerStep = 3
 	// holeFirstSteps is how many steps a new hole has, the seed artist
-	// included; holeExtensionSteps is how many autoplay adds at a time.
+	// included; HoleExtensionSteps is how many a queue's autoplay and the
+	// screen's scrolling add at a time.
 	holeFirstSteps     = 5
-	holeExtensionSteps = 2
+	HoleExtensionSteps = 2
 	// holeRefillLimit caps how many steps a chosen branch rebuilds at once; the
 	// chain extends lazily from there.
 	holeRefillLimit = 6
