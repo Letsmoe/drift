@@ -51,6 +51,26 @@ func TestResolvePrefersOpusWithHighestBitrate(t *testing.T) {
 	}
 }
 
+func TestResolvePicksTheSameFormatInAnyOrder(t *testing.T) {
+	// Equal bitrates: the larger file wins, then the lower itag, whatever order they come in.
+	small := innertube.Format{Itag: 251, MimeType: opus.MimeType, Bitrate: 141465, ContentLength: 1000, URL: "https://cdn/small"}
+	large := innertube.Format{Itag: 338, MimeType: opus.MimeType, Bitrate: 141465, ContentLength: 2000, URL: "https://cdn/large"}
+	twin := innertube.Format{Itag: 400, MimeType: opus.MimeType, Bitrate: 141465, ContentLength: 2000, URL: "https://cdn/twin"}
+	orders := [][]innertube.Format{{small, large, twin}, {twin, large, small}, {large, twin, small}}
+	for _, formats := range orders {
+		players := &fakePlayers{players: map[string]innertube.Player{
+			"PRIMARY": {Formats: formats, ExpiresIn: time.Hour},
+		}}
+		stream, err := NewResolver(players, WithProfiles(primaryProfile)).Resolve(t.Context(), "video")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stream.URL != large.URL {
+			t.Fatalf("order %v picked %s, want the larger file with the lower itag", formats, stream.URL)
+		}
+	}
+}
+
 func TestResolveHonorsMimePreference(t *testing.T) {
 	players := &fakePlayers{players: map[string]innertube.Player{
 		"PRIMARY": {Formats: []innertube.Format{opus, aac}, ExpiresIn: time.Hour},
