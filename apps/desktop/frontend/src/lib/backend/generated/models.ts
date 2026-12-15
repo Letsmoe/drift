@@ -302,6 +302,7 @@ export namespace queue {
 		kind: string;
 		autoplay: boolean;
 		magic: boolean;
+		addedBy?: string;
 		played: boolean;
 	}
 

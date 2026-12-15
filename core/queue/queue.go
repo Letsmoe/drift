@@ -39,6 +39,9 @@ type Entry struct {
 	Autoplay bool `json:"autoplay"`
 	// Magic marks recommendations magic shuffle mixed in between the user's entries.
 	Magic bool `json:"magic"`
+	// AddedBy is the name of the jam guest who queued the entry; empty for the
+	// owner of the queue and for everything outside a jam.
+	AddedBy string `json:"addedBy,omitempty"`
 	// Played marks entries that have been current. Entries before the current one
 	// can be unplayed: Play keeps the tracks before its start track for Previous.
 	Played bool `json:"played"`
