@@ -65,6 +65,7 @@ import dev.letsmoe.drift.mobile.JamPlatform
 import dev.letsmoe.drift.mobile.Listener
 import dev.letsmoe.drift.mobile.Mobile
 import dev.letsmoe.drift.mobile.ReleaseListener
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,6 +92,27 @@ class DriftCore(dataDirectory: String) {
     private val core: Core = Mobile.open(dataDirectory, Listener { stateJson -> publishQueueState(stateJson) })
 
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
+
+    init {
+        useSystemTimeZone()
+    }
+
+    /**
+     * Tells the recommendations which time zone the device is in, so they lean towards what is
+     * played at this time of day. Called at startup and again when Home refreshes, as the zone can
+     * change while the app lives. A zone name the core does not know falls back to its own.
+     */
+    fun useSystemTimeZone() {
+        try {
+            core.setRecommendationTimeZone(ZoneId.systemDefault().id)
+        } catch (unknownZone: Exception) {
+            core.setRecommendationTimeZone("")
+        }
+    }
+
+    suspend fun refreshTimeZone() {
+        call { useSystemTimeZone() }
+    }
 
     private fun publishQueueState(stateJson: String) {
         mutableQueueState.value = DriftJson.decodeFromString<QueueState>(stateJson)
