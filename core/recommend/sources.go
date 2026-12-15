@@ -20,11 +20,16 @@ type sourcePlan struct {
 
 	exploreArtists []music.Item
 	exploreSongs   [][]music.Track
+
+	steering    Steering
+	moodQueries []string
+	moods       [][]music.Track
 }
 
 // newSourcePlan picks the seeds, top artists and searches to fetch for.
-func newSourcePlan(profile *Profile, queries []string) *sourcePlan {
-	artistIDs := TopEntities(profile.Artists, topArtistLimit)
+func newSourcePlan(profile *Profile, queries []string, steering Steering) *sourcePlan {
+	artistIDs := TopEntities(profile.Artists, steering.topArtistBudget())
+	moodSearches := moodQueries(steering)
 	return &sourcePlan{
 		seeds:       profile.Seeds,
 		artistIDs:   artistIDs,
@@ -32,6 +37,9 @@ func newSourcePlan(profile *Profile, queries []string) *sourcePlan {
 		radios:      make([][]music.Track, len(profile.Seeds)),
 		artistPages: make([]*music.ArtistPage, len(artistIDs)),
 		searches:    make([][]music.Track, len(queries)),
+		steering:    steering,
+		moodQueries: moodSearches,
+		moods:       make([][]music.Track, len(moodSearches)),
 	}
 }
 
@@ -48,7 +56,19 @@ func (plan *sourcePlan) primaryTasks(catalog *cachedCatalog) []fetchTask {
 	for index, query := range plan.queries {
 		tasks = append(tasks, plan.searchTask(catalog, index, query))
 	}
+	for index, query := range plan.moodQueries {
+		tasks = append(tasks, plan.moodTask(catalog, index, query))
+	}
 	return tasks
+}
+
+// moodTask fetches the songs of mood query number index.
+func (plan *sourcePlan) moodTask(catalog *cachedCatalog, index int, query string) fetchTask {
+	return fetchTask{name: SourceMood + ":" + query, run: func(ctx context.Context) error {
+		tracks, err := catalog.searchSongs(ctx, query)
+		plan.moods[index] = tracks
+		return err
+	}}
 }
 
 // homeTask fetches the first page of YouTube's home feed.
@@ -99,7 +119,7 @@ func (plan *sourcePlan) chooseExploreArtists(profile *Profile) {
 		}
 		for _, related := range relatedArtists(*page) {
 			_, known := profile.Artists[related.ID]
-			if known || chosen[related.ID] || len(plan.exploreArtists) >= exploreArtistLimit {
+			if known || chosen[related.ID] || len(plan.exploreArtists) >= plan.steering.exploreArtistBudget() {
 				continue
 			}
 			chosen[related.ID] = true
@@ -152,6 +172,7 @@ func (plan *sourcePlan) candidates(profile *Profile) []candidate {
 	all = append(all, plan.artistCandidates(profile)...)
 	all = append(all, plan.exploreCandidates()...)
 	all = append(all, plan.searchCandidates()...)
+	all = append(all, moodCandidates(plan.moods, plan.steering)...)
 	return append(all, plan.homeCandidates()...)
 }
 

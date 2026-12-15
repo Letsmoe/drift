@@ -9,19 +9,21 @@ import (
 // rerankState tracks the page being filled: diversity counters and the run of
 // items from the same source.
 type rerankState struct {
-	slot          int
-	artistCounts  map[string]int
-	albumCounts   map[string]int
-	lastSource    string
-	sameSourceRun int
+	slot int
+	// explorationInterval is the number of slots between exploration slots.
+	explorationInterval int
+	artistCounts        map[string]int
+	albumCounts         map[string]int
+	lastSource          string
+	sameSourceRun       int
 }
 
 // constraint is one re-ranking rule an item may break.
 type constraint func(item Item) bool
 
 // newRerankState starts at the first slot of the first page.
-func newRerankState() *rerankState {
-	state := &rerankState{}
+func newRerankState(explorationInterval int) *rerankState {
+	state := &rerankState{explorationInterval: explorationInterval}
 	state.resetPage()
 	return state
 }
@@ -33,12 +35,13 @@ func (state *rerankState) resetPage() {
 }
 
 // rerank turns the score-ordered list into the feed order: every seventh slot
-// goes to exploration, no page holds more than a couple of tracks of one
-// artist or album, and no source runs more than twice in a row. Items that
-// don't fit a page are deferred, never dropped.
-func rerank(scored []Item) []Item {
+// (the steering moves that between every third and every fourteenth) goes to
+// exploration, no page holds more than a couple of tracks of one artist or
+// album, and no source runs more than twice in a row. Items that don't fit a
+// page are deferred, never dropped.
+func rerank(scored []Item, steering Steering) []Item {
 	main, exploration := splitExploration(scored)
-	state := newRerankState()
+	state := newRerankState(steering.explorationInterval())
 	ranked := make([]Item, 0, len(scored))
 	for len(main)+len(exploration) > 0 {
 		var picked Item
@@ -73,7 +76,7 @@ func takeAt(queue []Item, index int) (Item, []Item) {
 
 // isExplorationSlot reports whether the next slot is reserved for exploration.
 func (state *rerankState) isExplorationSlot() bool {
-	return (state.slot+1)%explorationEvery == 0
+	return (state.slot+1)%state.explorationInterval == 0
 }
 
 // pickIndex returns the best-scored item that keeps every constraint. When

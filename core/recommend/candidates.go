@@ -93,7 +93,7 @@ func (e *Engine) generateCandidates(ctx context.Context, state *snapshot) (*cand
 	if err != nil {
 		return nil, err
 	}
-	plan := newSourcePlan(state.profile, queries)
+	plan := newSourcePlan(state.profile, queries, state.steering)
 	runLimited(ctx, e.logger, plan.primaryTasks(e.catalog))
 	plan.chooseExploreArtists(state.profile)
 	runLimited(ctx, e.logger, plan.exploreTasks(e.catalog))
@@ -106,9 +106,18 @@ func (e *Engine) generateCandidates(ctx context.Context, state *snapshot) (*cand
 		return nil, err
 	}
 	pool := newCandidatePool()
-	pool.add(plan.candidates(state.profile)...)
-	pool.add(rediscovered...)
+	pool.add(steerPriors(plan.candidates(state.profile), state.steering)...)
+	pool.add(steerPriors(rediscovered, state.steering)...)
 	return pool, nil
+}
+
+// steerPriors scales each candidate's prior by what the steering says about
+// its source.
+func steerPriors(candidates []candidate, steering Steering) []candidate {
+	for index := range candidates {
+		candidates[index].prior *= steering.sourcePriorFactor(candidates[index].source)
+	}
+	return candidates
 }
 
 // recentQueries returns the distinct searches of the last two weeks, newest

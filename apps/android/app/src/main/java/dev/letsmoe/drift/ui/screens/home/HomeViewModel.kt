@@ -10,6 +10,7 @@ import dev.letsmoe.drift.core.model.RecommendedRow
 import dev.letsmoe.drift.core.model.Shelf
 import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.library.ImpressionLogger
+import dev.letsmoe.drift.recommendations.SteeringState
 import dev.letsmoe.drift.ui.describeError
 import dev.letsmoe.drift.ui.screens.common.ContinuationPage
 import dev.letsmoe.drift.ui.screens.common.ContinuationPager
@@ -36,6 +37,7 @@ const val HOME_SURFACE = "home"
 class HomeViewModel(
     private val core: DriftCore,
     private val impressionLogger: ImpressionLogger,
+    steeringState: SteeringState,
 ) : ViewModel() {
     private val mutableFeed = MutableStateFlow<LoadState<List<RecommendedItem>>>(LoadState.Loading)
     val feed: StateFlow<LoadState<List<RecommendedItem>>> = mutableFeed.asStateFlow()
@@ -57,8 +59,28 @@ class HomeViewModel(
 
     private val impressedVideoIds = mutableSetOf<String>()
 
+    private var steeringReload: Job? = null
+
     init {
         loadEverything(refreshFeed = false)
+        viewModelScope.launch { steeringState.applied.collect { reloadRecommendations() } }
+    }
+
+    /**
+     * The steering changed: re-ranks the feed and the rows. The old content stays until the new
+     * arrives, so the tiles that changed fade over and the others slide into place.
+     */
+    private fun reloadRecommendations() {
+        steeringReload?.cancel()
+        impressedVideoIds.clear()
+        steeringReload = viewModelScope.launch {
+            mutableIsRefreshing.value = true
+            listOf(
+                launch { loadFeed(refresh = true) },
+                launch { loadRows() },
+            ).joinAll()
+            mutableIsRefreshing.value = false
+        }
     }
 
     /** Pull to refresh: re-ranks the feed and reloads rows and shelves, keeping the old content until the new arrives. */

@@ -196,7 +196,7 @@ func (e *Engine) buildFeed(ctx context.Context) (*rankedFeed, error) {
 		return nil, err
 	}
 	scored := scoreCandidates(pool.list(), state)
-	return &rankedFeed{builtAt: state.now, scored: scored, ranked: rerank(slices.Clone(scored))}, nil
+	return &rankedFeed{builtAt: state.now, scored: scored, ranked: rerank(slices.Clone(scored), state.steering)}, nil
 }
 
 // page slices one page out of the feed.

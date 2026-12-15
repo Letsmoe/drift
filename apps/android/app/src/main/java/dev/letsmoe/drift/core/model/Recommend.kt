@@ -26,6 +26,19 @@ data class RecommendedRow(
     val items: List<RecommendedItem> = emptyList(),
 )
 
+/**
+ * How recommendations and autoplay lean, as the core stores it. Both numbers are in -1..1 and 0 is
+ * neutral: [novelty] goes from familiar (-1) to new (1), [energy] from calm (-1) to energetic (1).
+ */
+@Serializable
+data class Steering(
+    val novelty: Double = 0.0,
+    val energy: Double = 0.0,
+) {
+    val isNeutral: Boolean
+        get() = novelty == 0.0 && energy == 0.0
+}
+
 /** What the user told the recommender about a track; [None] takes an earlier verdict back. */
 enum class Feedback(val wireName: String) {
     More("more"),

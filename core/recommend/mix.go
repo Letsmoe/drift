@@ -19,12 +19,17 @@ func (e *Engine) Mix(ctx context.Context, seeds, exclude []music.Track, count in
 	if err != nil {
 		return nil, err
 	}
+	steering, err := e.Steering(ctx)
+	if err != nil {
+		return nil, err
+	}
 	pool, err := e.seedRadioPool(ctx, seeds)
 	if err != nil {
 		return nil, err
 	}
-	scored := scoreExtension(pool.list(), profile, videoIDSet(seeds, exclude))
-	return tracksOf(rerank(scored), count), nil
+	pool.add(e.fetchMoodCandidates(ctx, steering)...)
+	scored := scoreExtension(pool.list(), profile, steering, videoIDSet(seeds, exclude))
+	return tracksOf(rerank(scored, steering), count), nil
 }
 
 // seedRadioPool pools the radios of seeds, fetched concurrently. Failing radios

@@ -15,7 +15,7 @@ func scoreCandidates(candidates []*candidate, state *snapshot) []Item {
 		if state.profile.excludes(proposed.track) {
 			continue
 		}
-		total := baseScore(proposed, state.profile) - penalties(proposed.track.VideoID, state)
+		total := baseScore(proposed, state.profile, state.steering) - penalties(proposed.track.VideoID, state)
 		items = append(items, itemOf(proposed, total))
 	}
 	sortByScore(items)
@@ -38,10 +38,11 @@ func sortByScore(items []Item) {
 }
 
 // baseScore is the transparent ranking formula before penalties: affinity
-// match plus source prior (with the multi-source bonus).
-func baseScore(proposed *candidate, profile *Profile) float64 {
+// match plus source prior (with the multi-source bonus) plus the steering.
+func baseScore(proposed *candidate, profile *Profile, steering Steering) float64 {
 	prior := proposed.prior + multiSourceBonus*float64(proposed.sourceCount-1)
-	return rankWeightAffinity*affinityMatch(proposed.track, profile) + rankWeightSourcePrior*prior
+	score := rankWeightAffinity*affinityMatch(proposed.track, profile) + rankWeightSourcePrior*prior
+	return score + steeringScore(proposed.track, profile, steering)
 }
 
 // affinityMatch mixes the track's artist and album affinities into one value
