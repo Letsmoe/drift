@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/letsmoe/drift/core/music"
 )
@@ -19,6 +20,8 @@ const (
 	verifiedCandidates = 8
 	// verificationWorkers is how many lyrics are read at the same time.
 	verificationWorkers = 4
+	// lyricsReadTimeout is how long one song's lyrics may take before it counts as unreadable.
+	lyricsReadTimeout = 8 * time.Second
 )
 
 // SongSearcher is the part of the innertube client a lyrics search needs.
@@ -113,6 +116,9 @@ func (searcher *Searcher) verify(ctx context.Context, query string, tracks []mus
 
 func (searcher *Searcher) matchTrack(ctx context.Context, query string, track music.Track, options Options) Match {
 	match := Match{Track: track}
+	// One slow or throttled song must not hold the whole search back.
+	ctx, cancel := context.WithTimeout(ctx, lyricsReadTimeout)
+	defer cancel()
 	found, ok := searcher.readLyrics(ctx, track, options)
 	if !ok {
 		return match
