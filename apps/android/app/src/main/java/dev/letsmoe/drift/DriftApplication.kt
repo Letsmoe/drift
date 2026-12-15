@@ -18,6 +18,7 @@ import dev.letsmoe.drift.library.ImpressionLogger
 import dev.letsmoe.drift.library.LibraryState
 import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.playback.PlaybackEvents
+import dev.letsmoe.drift.playback.SleepTimer
 import dev.letsmoe.drift.settings.SettingsStore
 import dev.letsmoe.drift.settings.SharedPreferencesStorage
 import dev.letsmoe.drift.settings.StoredSettings
@@ -32,6 +33,7 @@ class AppContainer(context: Context) {
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val core = DriftCore(context.filesDir.absolutePath)
     val playbackEvents = PlaybackEvents()
+    val sleepTimer = SleepTimer()
     val playerController = PlayerController(context, core, playbackEvents, applicationScope)
     val libraryState = LibraryState(core, applicationScope)
     val impressionLogger = ImpressionLogger(core, applicationScope)
