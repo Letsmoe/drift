@@ -245,6 +245,45 @@ func TestPlaylistEntriesStayDense(t *testing.T) {
 	assertDensePositions(t, library, playlist.ID, 4)
 }
 
+func TestInsertIntoPlaylistPutsTracksAtThePosition(t *testing.T) {
+	ctx := context.Background()
+	library, _ := openTestLibrary(t)
+	playlist, err := library.CreatePlaylist(ctx, "Mix")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = library.AddToPlaylist(ctx, playlist.ID, []music.Track{testTrack("a"), testTrack("b"), testTrack("c")}); err != nil {
+		t.Fatal(err)
+	}
+	if err = library.InsertIntoPlaylist(ctx, playlist.ID, []music.Track{testTrack("x")}, 1); err != nil {
+		t.Fatal(err)
+	}
+	if got := playlistVideoIDs(t, library, playlist.ID); !slices.Equal(got, []string{"a", "x", "b", "c"}) {
+		t.Fatalf("after insert in the middle: %v", got)
+	}
+	if err = library.InsertIntoPlaylist(ctx, playlist.ID, []music.Track{testTrack("y"), testTrack("z")}, 0); err != nil {
+		t.Fatal(err)
+	}
+	if got := playlistVideoIDs(t, library, playlist.ID); !slices.Equal(got, []string{"y", "z", "a", "x", "b", "c"}) {
+		t.Fatalf("after insert at the front: %v", got)
+	}
+	if err = library.InsertIntoPlaylist(ctx, playlist.ID, []music.Track{testTrack("w")}, 99); err != nil {
+		t.Fatal(err)
+	}
+	if got := playlistVideoIDs(t, library, playlist.ID); got[len(got)-1] != "w" {
+		t.Fatalf("an index past the end appends: %v", got)
+	}
+	assertDensePositions(t, library, playlist.ID, 7)
+}
+
+func TestInsertIntoMissingPlaylistFails(t *testing.T) {
+	library, _ := openTestLibrary(t)
+	err := library.InsertIntoPlaylist(context.Background(), "nope", []music.Track{testTrack("a")}, 0)
+	if !errors.Is(err, ErrNotFound) {
+		t.Fatalf("error = %v, want ErrNotFound", err)
+	}
+}
+
 func TestPlaylistSummariesAndErrors(t *testing.T) {
 	ctx := context.Background()
 	library, clock := openTestLibrary(t)

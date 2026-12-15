@@ -261,13 +261,25 @@ class LibraryState(
         return missing
     }
 
-    /** Removes every entry of [tracks] from the playlist; the membership changes first and is restored on failure. */
-    suspend fun removeTracks(playlistId: String, tracks: List<Track>) {
+    /** Puts [tracks] into the playlist at [index] in one step. */
+    suspend fun insertIntoPlaylist(playlistId: String, tracks: List<Track>, index: Int) {
+        core.insertIntoPlaylist(playlistId, tracks, index)
+        mutableMembership.value = mutableMembership.value.withAdded(playlistId, tracks.map { track -> track.videoId })
+        refreshPlaylists()
+    }
+
+    /**
+     * Removes every entry of [tracks] from the playlist and returns what was removed with its
+     * positions; the membership changes first and is restored on failure.
+     */
+    suspend fun removeTracks(playlistId: String, tracks: List<Track>): List<RemovedTrack> {
         ensureMembership()
         val videoIds = tracks.map { track -> track.videoId }.toSet()
         mutableMembership.value = mutableMembership.value.withRemoved(playlistId, videoIds)
+        val removed: List<RemovedTrack>
         try {
             val playlist = core.libraryPlaylist(playlistId)
+            removed = RemovedTracks.taking(playlist.entries, videoIds)
             for (entry in playlist.entries.filter { entry -> entry.track.videoId in videoIds }) {
                 core.removeFromPlaylist(playlistId, entry.id)
             }
@@ -276,6 +288,16 @@ class LibraryState(
             throw error
         }
         refreshPlaylists()
+        return removed
+    }
+
+    /** Undoes [removeTracks]: every song goes back to the position it was removed from. */
+    suspend fun restoreTracks(playlistId: String, removed: List<RemovedTrack>) {
+        ensureMembership()
+        val holdsAgain = { track: Track -> mutableMembership.value.contains(playlistId, track.videoId) }
+        for (removedTrack in RemovedTracks.toRestore(removed, holdsAgain)) {
+            insertIntoPlaylist(playlistId, listOf(removedTrack.track), removedTrack.position)
+        }
     }
 
     suspend fun removeFromPlaylist(playlistId: String, entryId: Long) {

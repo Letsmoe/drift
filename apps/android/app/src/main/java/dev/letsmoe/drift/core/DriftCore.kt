@@ -260,6 +260,10 @@ class DriftCore(dataDirectory: String) {
         call { core.addToPlaylist(id, DriftJson.encodeToString(tracks)) }
     }
 
+    suspend fun insertIntoPlaylist(id: String, tracks: List<Track>, index: Int) {
+        call { core.insertIntoPlaylist(id, DriftJson.encodeToString(tracks), index.toLong()) }
+    }
+
     suspend fun removeFromPlaylist(id: String, entryId: Long) {
         call { core.removeFromPlaylist(id, entryId) }
     }

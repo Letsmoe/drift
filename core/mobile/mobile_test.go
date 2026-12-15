@@ -118,6 +118,31 @@ func TestPlaylistRoundTrip(t *testing.T) {
 	}
 }
 
+func TestInsertIntoPlaylistKeepsThePosition(t *testing.T) {
+	core, _ := openTestCore(t)
+	created, err := core.CreatePlaylist("Mix")
+	if err != nil {
+		t.Fatal(err)
+	}
+	playlist := decodeInto[library.Playlist](t, created)
+	err = core.AddToPlaylist(playlist.ID, twoTracksJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = core.InsertIntoPlaylist(playlist.ID, `[{"videoId":"vid3","title":"Three"}]`, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := core.LibraryPlaylist(playlist.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := decodeInto[library.Playlist](t, loaded).Entries
+	if len(entries) != 3 || entries[1].Track.VideoID != "vid3" {
+		t.Fatalf("entries = %s", loaded)
+	}
+}
+
 func TestLikeRoundTrip(t *testing.T) {
 	core, _ := openTestCore(t)
 	err := core.SetRating(`{"videoId":"vid1","title":"One"}`, "song", 1)
