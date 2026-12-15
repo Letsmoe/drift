@@ -208,6 +208,7 @@ private fun tabOwning(destination: androidx.navigation.NavDestination): Tab? {
             Routes.Settings::class,
             Routes.Hidden::class,
             Routes.Equalizer::class,
+            Routes.EraRadio::class,
             Routes.Jam::class,
         ),
     )
