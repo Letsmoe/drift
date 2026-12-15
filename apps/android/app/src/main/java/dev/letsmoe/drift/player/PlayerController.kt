@@ -138,6 +138,12 @@ class PlayerController(
         runQueueCommand { core.queuePlay(tracks, kind, startIndex, context) }
     }
 
+    /** Plays the core's current rabbit hole from [fromStep]; autoplay then extends the chain instead of the radio. */
+    fun playHole(fromStep: Int) {
+        mutablePlayRequests.tryEmit(Unit)
+        runQueueCommand { core.holePlay(fromStep) }
+    }
+
     fun playNext(tracks: List<Track>) = runQueueCommand { core.queuePlayNext(tracks) }
 
     /** Puts [track] back into the queue at [index], e.g. to undo a removal. */

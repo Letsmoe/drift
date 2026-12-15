@@ -11,6 +11,7 @@ import dev.letsmoe.drift.core.model.DownloadStatus
 import dev.letsmoe.drift.core.model.DownloadSummary
 import dev.letsmoe.drift.core.model.DownloadUpdate
 import dev.letsmoe.drift.core.model.HistoryPage
+import dev.letsmoe.drift.core.model.Hole
 import dev.letsmoe.drift.core.model.HomePage
 import dev.letsmoe.drift.core.model.ImportOptions
 import dev.letsmoe.drift.core.model.ImportProgress
@@ -306,6 +307,24 @@ class DriftCore(dataDirectory: String) {
      */
     suspend fun recordDiscoverView(track: Track, source: String, watchedSeconds: Double): String =
         call { core.recordDiscoverView(DriftJson.encodeToString(track), source, watchedSeconds) }
+
+    // Rabbit hole
+
+    /** Starts a rabbit hole at an artist and makes it the core's current one. */
+    suspend fun holeStart(artistId: String): Hole = call { DriftJson.decodeFromString(core.holeStart(artistId)) }
+
+    /** Adds up to [steps] steps to the current hole; [Hole.ended] says when nothing is left to add. */
+    suspend fun holeExtend(steps: Int): Hole = call { DriftJson.decodeFromString(core.holeExtend(steps.toLong())) }
+
+    /** Picks another candidate for a step and rebuilds the steps after it. */
+    suspend fun holeChoose(stepIndex: Int, candidateIndex: Int): Hole =
+        call { DriftJson.decodeFromString(core.holeChoose(stepIndex.toLong(), candidateIndex.toLong())) }
+
+    /** The current hole, which autoplay keeps extending while it plays; null before one was started. */
+    suspend fun holeState(): Hole? = call { DriftJson.decodeFromString<Hole?>(core.holeState()) }
+
+    /** Plays the current hole from step [fromStep] on; its queue context is [Hole.queueContext]. */
+    suspend fun holePlay(fromStep: Int): QueueState = callQueue { core.holePlay(fromStep.toLong()) }
 
     // Import
 

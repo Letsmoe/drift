@@ -39,6 +39,7 @@ import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.navigation.openAlbum
 import dev.letsmoe.drift.ui.navigation.openArtist
+import dev.letsmoe.drift.ui.navigation.openRabbitHole
 import dev.letsmoe.drift.ui.theme.DriftTheme
 import kotlinx.coroutines.launch
 
@@ -58,14 +59,18 @@ fun TrackActionSheet(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onOpenAlbum: ((Album) -> Unit)? = null,
     onOpenArtist: ((Artist) -> Unit)? = null,
+    onOpenRabbitHole: ((Artist) -> Unit)? = null,
     reason: String = "",
 ) {
     val navController = LocalNavController.current
     var showPlaylistPicker by remember { mutableStateOf(false) }
     var showArtistPicker by remember { mutableStateOf(false) }
+    // The artist picker serves "Go to artist" and "Rabbit hole"; this says which one asked.
+    var pickerIsForRabbitHole by remember { mutableStateOf(false) }
 
     val openAlbum = onOpenAlbum ?: { album: Album -> navController.openAlbum(album.id) }
     val openArtist = onOpenArtist ?: { artist: Artist -> navController.openArtist(artist.id) }
+    val openRabbitHole = onOpenRabbitHole ?: { artist: Artist -> navController.openRabbitHole(artist.id) }
     val linkedArtists = track.artists.filter { artist -> artist.id.isNotEmpty() }
 
     // The picker replaces the action sheet instead of stacking on it, so nothing shows through.
@@ -78,8 +83,16 @@ fun TrackActionSheet(
             onRemoveFromPlaylist = onRemoveFromPlaylist,
             onOpenAlbum = openAlbum,
             onOpenArtist = openArtist,
+            onOpenRabbitHole = openRabbitHole,
             onSaveToPlaylist = { showPlaylistPicker = true },
-            onPickArtist = { showArtistPicker = true },
+            onPickArtist = {
+                pickerIsForRabbitHole = false
+                showArtistPicker = true
+            },
+            onPickArtistForRabbitHole = {
+                pickerIsForRabbitHole = true
+                showArtistPicker = true
+            },
         )
     }
 
@@ -98,6 +111,10 @@ fun TrackActionSheet(
             onPick = { artist ->
                 showArtistPicker = false
                 onDismiss()
+                if (pickerIsForRabbitHole) {
+                    openRabbitHole(artist)
+                    return@ArtistPickerDialog
+                }
                 openArtist(artist)
             },
             onDismiss = { showArtistPicker = false },
@@ -114,8 +131,10 @@ private fun TrackActionRows(
     onRemoveFromPlaylist: (() -> Unit)?,
     onOpenAlbum: (Album) -> Unit,
     onOpenArtist: (Artist) -> Unit,
+    onOpenRabbitHole: (Artist) -> Unit,
     onSaveToPlaylist: () -> Unit,
     onPickArtist: () -> Unit,
+    onPickArtistForRabbitHole: () -> Unit,
 ) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
@@ -158,6 +177,15 @@ private fun TrackActionRows(
         }
         if (linkedArtists.size > 1) {
             ActionRow(DriftIcons.Artist, "Go to artist", { onPickArtist() })
+        }
+        if (linkedArtists.size == 1) {
+            ActionRow(DriftIcons.Rabbit, "Rabbit hole", {
+                dismiss()
+                onOpenRabbitHole(linkedArtists.first())
+            })
+        }
+        if (linkedArtists.size > 1) {
+            ActionRow(DriftIcons.Rabbit, "Rabbit hole", { onPickArtistForRabbitHole() })
         }
         if (onRemoveFromPlaylist != null) {
             ActionRow(DriftIcons.Remove, "Remove from playlist", {

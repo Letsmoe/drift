@@ -29,6 +29,10 @@ object Routes {
     @Serializable
     data class Artist(val id: String)
 
+    /** A chain of related artists, started at the artist with this browse ID. */
+    @Serializable
+    data class RabbitHole(val artistId: String)
+
     @Serializable
     data class Podcast(val id: String)
 
