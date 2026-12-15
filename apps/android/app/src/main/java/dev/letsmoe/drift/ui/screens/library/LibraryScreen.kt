@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,22 +27,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.letsmoe.drift.core.model.DownloadSummary
-import dev.letsmoe.drift.core.model.JamState
+import dev.letsmoe.drift.library.LibraryTileKind
+import dev.letsmoe.drift.library.libraryTiles
 import dev.letsmoe.drift.ui.navigation.openEraRadio
 import dev.letsmoe.drift.ui.navigation.openJam
-import dev.letsmoe.drift.ui.screens.era.EraLibraryEntry
-import dev.letsmoe.drift.ui.screens.jam.JamLibraryEntry
-import dev.letsmoe.drift.importing.ImportState
-import dev.letsmoe.drift.ui.screens.downloads.DownloadsLibraryEntry
 import dev.letsmoe.drift.ui.navigation.openDownloads
 import dev.letsmoe.drift.ui.navigation.openHistory
 import dev.letsmoe.drift.ui.navigation.openNewReleases
-import dev.letsmoe.drift.ui.screens.releases.NewReleasesLibraryEntry
 import dev.letsmoe.drift.releases.unseenCountOf
 import dev.letsmoe.drift.ui.navigation.openRecap
-import dev.letsmoe.drift.ui.screens.history.HistoryLibraryEntry
-import dev.letsmoe.drift.ui.screens.recap.RecapLibraryEntry
 import dev.letsmoe.drift.ui.LocalBottomOverlayPadding
 import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.appViewModel
@@ -51,7 +43,6 @@ import dev.letsmoe.drift.ui.components.NewPlaylistDialog
 import dev.letsmoe.drift.ui.components.DriftChip
 import dev.letsmoe.drift.ui.components.RootTopBar
 import dev.letsmoe.drift.ui.components.SearchAction
-import dev.letsmoe.drift.ui.formatSongCount
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.navigation.openAlbum
 import dev.letsmoe.drift.ui.navigation.openArtist
@@ -60,7 +51,6 @@ import dev.letsmoe.drift.ui.navigation.openLikedSongs
 import dev.letsmoe.drift.ui.navigation.openLocalPlaylist
 import dev.letsmoe.drift.ui.navigation.openPlaylist
 import dev.letsmoe.drift.ui.navigation.openPodcast
-import dev.letsmoe.drift.ui.screens.importing.ImportLibraryEntry
 import dev.letsmoe.drift.ui.navigation.openSearch
 import dev.letsmoe.drift.ui.navigation.openSettings
 import dev.letsmoe.drift.ui.navigation.openSmartPlaylist
@@ -102,25 +92,23 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
             }
         }
         LazyColumn(contentPadding = PaddingValues(bottom = LocalBottomOverlayPadding.current)) {
+            item(key = "library-tiles") {
+                LibraryTileGrid(
+                    tiles = libraryTiles(likedCount, downloadSummary, jamState),
+                    onTileClick = { kind -> openTile(navController, kind) { showNewSmartPlaylistSheet = true } },
+                )
+            }
+            item(key = "library-extras") {
+                LibraryExtras(
+                    unseenReleaseCount = unseenReleaseCount,
+                    importState = importState,
+                    onOpenNewReleases = navController::openNewReleases,
+                    onOpenImport = navController::openImport,
+                    onOpenEraRadio = navController::openEraRadio,
+                )
+            }
             item { FilterBar(selected = filter, onToggle = viewModel::toggleFilter) }
             item { SortRow(sort = sort, onToggle = viewModel::toggleSort) }
-            pinnedEntries(
-                filter = filter,
-                likedCount = likedCount,
-                importState = importState,
-                downloadSummary = downloadSummary,
-                jamState = jamState,
-                unseenReleaseCount = unseenReleaseCount,
-                onNewSmartPlaylist = { showNewSmartPlaylistSheet = true },
-                onOpenLikedSongs = navController::openLikedSongs,
-                onOpenNewReleases = navController::openNewReleases,
-                onOpenHistory = navController::openHistory,
-                onOpenRecap = navController::openRecap,
-                onOpenDownloads = navController::openDownloads,
-                onOpenImport = navController::openImport,
-                onOpenJam = navController::openJam,
-                onOpenEraRadio = navController::openEraRadio,
-            )
             items(entries, key = { entry -> entry.key }) { entry ->
                 LibraryRow(
                     title = entry.title,
@@ -216,59 +204,14 @@ private fun SortRow(sort: LibrarySort, onToggle: () -> Unit) {
     }
 }
 
-/** Rows pinned above the list: Liked Songs, then History, Downloads, Jam and the import entry (always visible, whatever the filter). */
-private fun LazyListScope.pinnedEntries(
-    filter: LibraryFilter?,
-    likedCount: Int,
-    importState: ImportState,
-    downloadSummary: DownloadSummary,
-    jamState: JamState,
-    unseenReleaseCount: Int,
-    onNewSmartPlaylist: () -> Unit,
-    onOpenLikedSongs: () -> Unit,
-    onOpenNewReleases: () -> Unit,
-    onOpenHistory: () -> Unit,
-    onOpenRecap: () -> Unit,
-    onOpenDownloads: () -> Unit,
-    onOpenImport: () -> Unit,
-    onOpenJam: () -> Unit,
-    onOpenEraRadio: () -> Unit,
-) {
-    val showsLikedSongs = filter == null || filter == LibraryFilter.Playlists
-    if (showsLikedSongs) {
-        item(key = "pinned-liked") {
-            LibraryRow(
-                title = "Liked Songs",
-                subtitle = "Playlist • ${formatSongCount(likedCount)}",
-                playContext = "liked",
-                onClick = onOpenLikedSongs,
-                cover = { LikedSongsCover() },
-            )
-        }
-        item(key = "pinned-new-smart-playlist") {
-            NewSmartPlaylistEntry(onClick = onNewSmartPlaylist)
-        }
-    }
-    item(key = "pinned-new-releases") {
-        NewReleasesLibraryEntry(unseenCount = unseenReleaseCount, onClick = onOpenNewReleases)
-    }
-    item(key = "pinned-history") {
-        HistoryLibraryEntry(onClick = onOpenHistory)
-    }
-    item(key = "pinned-recap") {
-        RecapLibraryEntry(onClick = onOpenRecap)
-    }
-    item(key = "pinned-downloads") {
-        DownloadsLibraryEntry(summary = downloadSummary, onClick = onOpenDownloads)
-    }
-    item(key = "pinned-jam") {
-        JamLibraryEntry(state = jamState, onClick = onOpenJam)
-    }
-    item(key = "pinned-era-radio") {
-        EraLibraryEntry(onClick = onOpenEraRadio)
-    }
-    item(key = "pinned-import") {
-        ImportLibraryEntry(state = importState, onClick = onOpenImport)
+private fun openTile(navController: NavController, kind: LibraryTileKind, onNewSmartPlaylist: () -> Unit) {
+    when (kind) {
+        LibraryTileKind.LikedSongs -> navController.openLikedSongs()
+        LibraryTileKind.Downloads -> navController.openDownloads()
+        LibraryTileKind.History -> navController.openHistory()
+        LibraryTileKind.Recap -> navController.openRecap()
+        LibraryTileKind.Jam -> navController.openJam()
+        LibraryTileKind.SmartPlaylists -> onNewSmartPlaylist()
     }
 }
 
