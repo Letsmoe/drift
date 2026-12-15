@@ -7,7 +7,11 @@ enum class FolderKind {
     Playlists,
     Downloads,
     Recent,
+    Albums,
+    Artists,
     Playlist,
+    Album,
+    Artist,
     Row,
     Search,
 }
@@ -16,7 +20,7 @@ enum class FolderKind {
 sealed interface BrowseTarget {
     data object Root : BrowseTarget
 
-    /** [argument] is the playlist id, the row key or the search query, empty for the fixed folders. */
+    /** [argument] is the playlist, album or artist id, the row key or the search query, empty for the fixed folders. */
     data class Folder(val kind: FolderKind, val argument: String = "") : BrowseTarget
 
     data class Song(val parent: Folder, val videoId: String) : BrowseTarget
@@ -24,8 +28,8 @@ sealed interface BrowseTarget {
 
 /**
  * Media ids of the browse tree. Folders are `home`, `liked`, `playlists`, `downloads`, `recent`,
- * `playlist:<id>`, `row:<key>` and `search:<query>`; a song is its folder's id, a `|` and its video id,
- * so playing it knows which list to queue.
+ * `albums`, `artists`, `playlist:<id>`, `album:<id>`, `artist:<id>`, `row:<key>` and `search:<query>`;
+ * a song is its folder's id, a `|` and its video id, so playing it knows which list to queue.
  */
 object BrowseIds {
     const val ROOT = "root"
@@ -34,8 +38,12 @@ object BrowseIds {
     const val PLAYLISTS = "playlists"
     const val DOWNLOADS = "downloads"
     const val RECENT = "recent"
+    const val ALBUMS = "albums"
+    const val ARTISTS = "artists"
 
     private const val PLAYLIST_PREFIX = "playlist:"
+    private const val ALBUM_PREFIX = "album:"
+    private const val ARTIST_PREFIX = "artist:"
     private const val ROW_PREFIX = "row:"
     private const val SEARCH_PREFIX = "search:"
     private const val SONG_SEPARATOR = '|'
@@ -47,13 +55,21 @@ object BrowseIds {
             FolderKind.Playlists -> PLAYLISTS
             FolderKind.Downloads -> DOWNLOADS
             FolderKind.Recent -> RECENT
+            FolderKind.Albums -> ALBUMS
+            FolderKind.Artists -> ARTISTS
             FolderKind.Playlist -> PLAYLIST_PREFIX + folder.argument
+            FolderKind.Album -> ALBUM_PREFIX + folder.argument
+            FolderKind.Artist -> ARTIST_PREFIX + folder.argument
             FolderKind.Row -> ROW_PREFIX + folder.argument
             FolderKind.Search -> SEARCH_PREFIX + folder.argument
         }
     }
 
     fun playlist(playlistId: String): String = PLAYLIST_PREFIX + playlistId
+
+    fun album(albumId: String): String = ALBUM_PREFIX + albumId
+
+    fun artist(artistId: String): String = ARTIST_PREFIX + artistId
 
     fun row(rowKey: String): String = ROW_PREFIX + rowKey
 
@@ -88,7 +104,11 @@ object BrowseIds {
             mediaId == PLAYLISTS -> BrowseTarget.Folder(FolderKind.Playlists)
             mediaId == DOWNLOADS -> BrowseTarget.Folder(FolderKind.Downloads)
             mediaId == RECENT -> BrowseTarget.Folder(FolderKind.Recent)
+            mediaId == ALBUMS -> BrowseTarget.Folder(FolderKind.Albums)
+            mediaId == ARTISTS -> BrowseTarget.Folder(FolderKind.Artists)
             mediaId.startsWith(PLAYLIST_PREFIX) -> folderWithArgument(FolderKind.Playlist, mediaId.removePrefix(PLAYLIST_PREFIX))
+            mediaId.startsWith(ALBUM_PREFIX) -> folderWithArgument(FolderKind.Album, mediaId.removePrefix(ALBUM_PREFIX))
+            mediaId.startsWith(ARTIST_PREFIX) -> folderWithArgument(FolderKind.Artist, mediaId.removePrefix(ARTIST_PREFIX))
             mediaId.startsWith(ROW_PREFIX) -> folderWithArgument(FolderKind.Row, mediaId.removePrefix(ROW_PREFIX))
             mediaId.startsWith(SEARCH_PREFIX) -> folderWithArgument(FolderKind.Search, mediaId.removePrefix(SEARCH_PREFIX))
             else -> null

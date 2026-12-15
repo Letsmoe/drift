@@ -1,9 +1,12 @@
 package dev.letsmoe.drift.auto
 
+import dev.letsmoe.drift.core.model.AlbumPage
 import dev.letsmoe.drift.core.model.HistoryEntry
+import dev.letsmoe.drift.core.model.Item
 import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.PlaylistSummary
 import dev.letsmoe.drift.core.model.RecommendedRow
+import dev.letsmoe.drift.core.model.SavedItem
 import dev.letsmoe.drift.core.model.Shelf
 import dev.letsmoe.drift.core.model.Thumbnail
 import dev.letsmoe.drift.core.model.Track
@@ -14,8 +17,16 @@ const val MAX_ITEMS_PER_FOLDER = 100
 
 private const val ARTWORK_TARGET_PIXELS = 256
 
-/** The root offers this many folders; cars that show fewer tabs get Recently played inside Home. */
-private const val ROOT_FOLDER_COUNT = 5
+/** The root's folders in priority order; cars that show fewer tabs get the last ones inside Home. */
+private val ROOT_FOLDERS = listOf(
+    FolderKind.Home,
+    FolderKind.Liked,
+    FolderKind.Playlists,
+    FolderKind.Downloads,
+    FolderKind.Recent,
+    FolderKind.Albums,
+    FolderKind.Artists,
+)
 
 /** One entry of the browse tree, free of any Media3 type so the tree can be tested on the JVM. */
 data class BrowseNode(
@@ -44,6 +55,8 @@ data class BrowseLabels(
     val playlists: String = "Playlists",
     val downloads: String = "Downloads",
     val recent: String = "Recently played",
+    val albums: String = "Albums",
+    val artists: String = "Artists",
     val searchResults: String = "Search results",
 )
 
@@ -54,21 +67,16 @@ data class BrowseLabels(
 class BrowseTree(private val labels: BrowseLabels = BrowseLabels()) {
     fun rootNode(): BrowseNode = BrowseNode(mediaId = BrowseIds.ROOT, title = "Drift", isBrowsable = true)
 
-    /** True when [rootChildrenLimit] is too small for every root folder. */
-    fun foldsRecentIntoHome(rootChildrenLimit: Int): Boolean = rootChildrenLimit < ROOT_FOLDER_COUNT
+    /** The folders that do not fit into a root of [rootChildrenLimit] tabs; Home lists them instead. */
+    fun overflowFolders(rootChildrenLimit: Int): List<FolderKind> {
+        return ROOT_FOLDERS.drop(rootTabCount(rootChildrenLimit))
+    }
 
     fun rootChildren(rootChildrenLimit: Int): List<BrowseNode> {
-        val folders = mutableListOf(
-            folderNode(FolderKind.Home),
-            folderNode(FolderKind.Liked),
-            folderNode(FolderKind.Playlists),
-            folderNode(FolderKind.Downloads),
-        )
-        if (!foldsRecentIntoHome(rootChildrenLimit)) {
-            folders.add(folderNode(FolderKind.Recent))
-        }
-        return folders.take(rootChildrenLimit.coerceAtLeast(1))
+        return ROOT_FOLDERS.take(rootTabCount(rootChildrenLimit)).map { kind -> folderNode(kind) }
     }
+
+    private fun rootTabCount(rootChildrenLimit: Int): Int = rootChildrenLimit.coerceAtLeast(1)
 
     /** The fixed folders; [FolderKind.Playlist], [FolderKind.Row] and [FolderKind.Search] are built from their data. */
     fun folderNode(kind: FolderKind): BrowseNode {
@@ -79,20 +87,62 @@ class BrowseTree(private val labels: BrowseLabels = BrowseLabels()) {
             FolderKind.Playlists -> labels.playlists
             FolderKind.Downloads -> labels.downloads
             FolderKind.Recent -> labels.recent
+            FolderKind.Albums -> labels.albums
+            FolderKind.Artists -> labels.artists
             FolderKind.Search -> labels.searchResults
-            FolderKind.Playlist, FolderKind.Row -> ""
+            FolderKind.Playlist, FolderKind.Album, FolderKind.Artist, FolderKind.Row -> ""
         }
         return BrowseNode(mediaId = BrowseIds.folder(target), title = title, isBrowsable = true)
     }
 
-    /** Home holds the recommendation rows, with Recently played first when the root had no room for it. */
-    fun homeChildren(rows: List<RecommendedRow>, includeRecent: Boolean): List<BrowseNode> {
-        val nodes = mutableListOf<BrowseNode>()
-        if (includeRecent) {
-            nodes.add(folderNode(FolderKind.Recent))
-        }
+    /** Home holds the recommendation rows, after the folders the root had no room for. */
+    fun homeChildren(rows: List<RecommendedRow>, overflow: List<FolderKind>): List<BrowseNode> {
+        val nodes = overflow.map { kind -> folderNode(kind) }.toMutableList()
         nodes.addAll(rowNodes(rows))
         return nodes
+    }
+
+    /** Saved albums, newest save first as the core lists them. */
+    fun albumNodes(saved: List<SavedItem>): List<BrowseNode> {
+        return savedNodes(saved, ItemKind.Album, FolderKind.Album)
+    }
+
+    /** Followed artists; playing one queues its top songs. */
+    fun artistNodes(saved: List<SavedItem>): List<BrowseNode> {
+        return savedNodes(saved, ItemKind.Artist, FolderKind.Artist)
+    }
+
+    private fun savedNodes(saved: List<SavedItem>, kind: ItemKind, folderKind: FolderKind): List<BrowseNode> {
+        return saved
+            .map { savedItem -> savedItem.item }
+            .filter { item -> item.kind == kind && item.id.isNotEmpty() }
+            .distinctBy { item -> item.id }
+            .take(MAX_ITEMS_PER_FOLDER)
+            .map { item -> savedNode(item, folderKind) }
+    }
+
+    private fun savedNode(item: Item, folderKind: FolderKind): BrowseNode {
+        return BrowseNode(
+            mediaId = BrowseIds.folder(BrowseTarget.Folder(folderKind, item.id)),
+            title = item.title,
+            subtitle = item.subtitle,
+            artworkUrl = artworkOf(item.thumbnails),
+            isBrowsable = true,
+            isPlayable = true,
+        )
+    }
+
+    /** An album's songs; its rows often carry no cover of their own, so the album's cover stands in. */
+    fun albumSongNodes(parent: BrowseTarget.Folder, page: AlbumPage): List<BrowseNode> {
+        val albumCover = artworkOf(page.thumbnails)
+        return page.tracks.take(MAX_ITEMS_PER_FOLDER).map { track ->
+            val node = songNode(parent, track)
+            if (node.artworkUrl == null) {
+                node.copy(artworkUrl = albumCover)
+            } else {
+                node
+            }
+        }
     }
 
     fun rowNodes(rows: List<RecommendedRow>): List<BrowseNode> {
@@ -184,7 +234,11 @@ class BrowseTree(private val labels: BrowseLabels = BrowseLabels()) {
             FolderKind.Playlists -> "playlists"
             FolderKind.Downloads -> "downloads"
             FolderKind.Recent -> "history"
+            FolderKind.Albums -> "albums"
+            FolderKind.Artists -> "artists"
             FolderKind.Playlist -> "library:" + folder.argument
+            FolderKind.Album -> "album:" + folder.argument
+            FolderKind.Artist -> "artist:" + folder.argument
             FolderKind.Row -> "recommend:" + folder.argument
             FolderKind.Search -> "search:" + folder.argument
         }
