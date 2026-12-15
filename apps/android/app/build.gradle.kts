@@ -40,8 +40,19 @@ android {
 
     packaging {
         jniLibs {
-            // The Go core's shared libraries must stay page-aligned and loadable as-is.
-            useLegacyPackaging = false
+            // Compressed, so the APK is small enough to install over mobile data; the installer
+            // extracts the Go core (16 MB raw, 6 MB compressed) once.
+            useLegacyPackaging = true
+        }
+    }
+
+    // One APK per ABI the core is built for: a phone only downloads its own copy of the Go core.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "x86_64")
+            isUniversalApk = false
         }
     }
 }
