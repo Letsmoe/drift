@@ -1,30 +1,30 @@
 [
-  {
-    "Track Identifier": 1001,
-    "Title": "Midnight City",
-    "Artist": "M83",
-    "Album": "Hurry Up, We're Dreaming",
-    "Album Artist": "M83",
-    "Track Duration": 243000,
-    "Playlist Only Track": false
-  },
-  {
-    "Track Identifier": 1002,
-    "Apple Music Track Identifier": 5002,
-    "Title": "Redbone",
-    "Artist": "Childish Gambino",
-    "Album": "Awaken, My Love!",
-    "Track Duration": 326000
-  },
-  {
-    "Track Identifier": 1003,
-    "Title": "Only In A Playlist",
-    "Artist": "Somebody",
-    "Album": "Somewhere",
-    "Playlist Only Track": true
-  },
-  {
-    "Track Identifier": 1004,
-    "Artist": "No Title"
-  }
+	{
+		"Track Identifier": 1001,
+		"Title": "Midnight City",
+		"Artist": "M83",
+		"Album": "Hurry Up, We're Dreaming",
+		"Album Artist": "M83",
+		"Track Duration": 243000,
+		"Playlist Only Track": false
+	},
+	{
+		"Track Identifier": 1002,
+		"Apple Music Track Identifier": 5002,
+		"Title": "Redbone",
+		"Artist": "Childish Gambino",
+		"Album": "Awaken, My Love!",
+		"Track Duration": 326000
+	},
+	{
+		"Track Identifier": 1003,
+		"Title": "Only In A Playlist",
+		"Artist": "Somebody",
+		"Album": "Somewhere",
+		"Playlist Only Track": true
+	},
+	{
+		"Track Identifier": 1004,
+		"Artist": "No Title"
+	}
 ]
