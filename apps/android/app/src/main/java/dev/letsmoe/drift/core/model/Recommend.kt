@@ -8,7 +8,26 @@ data class Reason(
     val entityId: String = "",
     val entityName: String = "",
     val text: String = "",
-)
+) {
+    /** The part of the day behind a "Your evening mix" reason; null for every other reason. */
+    val daypart: Daypart?
+        get() {
+            if (kind != DAYPART_REASON_KIND) {
+                return null
+            }
+            return Daypart.entries.firstOrNull { daypart -> daypart.wireName == entityId }
+        }
+}
+
+private const val DAYPART_REASON_KIND = "daypart"
+
+/** The parts of the user's local day the core names mixes after. */
+enum class Daypart(val wireName: String) {
+    Morning("morning"),
+    Day("day"),
+    Evening("evening"),
+    Night("night"),
+}
 
 @Serializable
 data class RecommendedItem(

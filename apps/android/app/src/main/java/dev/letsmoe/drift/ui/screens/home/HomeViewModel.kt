@@ -91,6 +91,7 @@ class HomeViewModel(
         mutableIsRefreshing.value = true
         impressedVideoIds.clear()
         viewModelScope.launch {
+            core.refreshTimeZone()
             loadEverything(refreshFeed = true).joinAll()
             mutableIsRefreshing.value = false
         }

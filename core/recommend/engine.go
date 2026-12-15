@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/letsmoe/drift/core/library"
@@ -31,6 +32,9 @@ type Engine struct {
 	logger  *slog.Logger
 	// now is the clock, swappable in tests.
 	now func() time.Time
+	// zone is the user's time zone, which decides the hour of day taste is
+	// weighed at; unset means the machine's local zone.
+	zone atomic.Pointer[time.Location]
 
 	mutex sync.Mutex
 	cache *rankedFeed
@@ -55,9 +59,42 @@ func WithClock(now func() time.Time) Option {
 	}
 }
 
+// WithLocation sets the user's time zone, see SetLocation.
+func WithLocation(location *time.Location) Option {
+	return func(engine *Engine) {
+		engine.zone.Store(location)
+	}
+}
+
+// SetLocation sets the user's time zone, which decides the hour of day the
+// taste leans towards and the daypart of the "Your evening mix" row. Apps set
+// it from the system zone, as the machine's own zone is not always known to
+// the process. A zone that puts the user in another daypart makes the
+// memoized feed stale at once.
+func (e *Engine) SetLocation(location *time.Location) {
+	e.zone.Store(location)
+}
+
+// location returns the user's time zone.
+func (e *Engine) location() *time.Location {
+	location := e.zone.Load()
+	if location == nil {
+		return time.Local
+	}
+	return location
+}
+
+// daypartAt returns the daypart of moment in the user's time zone.
+func (e *Engine) daypartAt(moment time.Time) Daypart {
+	return DaypartAt(moment.In(e.location()))
+}
+
 // rankedFeed is one full ranking pass.
 type rankedFeed struct {
 	builtAt time.Time
+	// daypart is the daypart the ranking was built in; a ranking is only
+	// served while the user is still in it.
+	daypart Daypart
 	// scored holds every eligible candidate, best score first.
 	scored []Item
 	// ranked is the re-ranked feed order.
@@ -152,6 +189,7 @@ func (e *Engine) ApplyExclusions(ctx context.Context) error {
 	}
 	e.cache = &rankedFeed{
 		builtAt: e.cache.builtAt,
+		daypart: e.cache.daypart,
 		scored:  filterItems(e.cache.scored, kept),
 		ranked:  filterItems(e.cache.ranked, kept),
 	}
@@ -178,7 +216,7 @@ func (e *Engine) rankedFeed(ctx context.Context, maxAge time.Duration) (*rankedF
 
 // rankedFeedLocked is rankedFeed for callers that hold the mutex.
 func (e *Engine) rankedFeedLocked(ctx context.Context, maxAge time.Duration) (*rankedFeed, error) {
-	if e.cache.freshFor(e.now(), maxAge) {
+	if e.cache.freshFor(e.now(), maxAge, e.daypartAt(e.now())) {
 		return e.cache, nil
 	}
 	feed, err := e.buildFeed(ctx)
@@ -190,9 +228,9 @@ func (e *Engine) rankedFeedLocked(ctx context.Context, maxAge time.Duration) (*r
 }
 
 // freshFor reports whether the cached ranking can serve a request that
-// accepts rankings up to maxAge old.
-func (feed *rankedFeed) freshFor(now time.Time, maxAge time.Duration) bool {
-	return feed != nil && now.Sub(feed.builtAt) < maxAge
+// accepts rankings up to maxAge old and was built in the same daypart.
+func (feed *rankedFeed) freshFor(now time.Time, maxAge time.Duration, daypart Daypart) bool {
+	return feed != nil && feed.daypart == daypart && now.Sub(feed.builtAt) < maxAge
 }
 
 // buildFeed runs the full pipeline: snapshot, candidates, scoring, re-ranking.
@@ -206,7 +244,9 @@ func (e *Engine) buildFeed(ctx context.Context) (*rankedFeed, error) {
 		return nil, err
 	}
 	scored := scoreCandidates(pool.list(), state)
-	return &rankedFeed{builtAt: state.now, scored: scored, ranked: rerank(slices.Clone(scored), state.steering)}, nil
+	return &rankedFeed{
+		builtAt: state.now, daypart: state.daypart, scored: scored, ranked: rerank(slices.Clone(scored), state.steering),
+	}, nil
 }
 
 // page slices one page out of the feed.

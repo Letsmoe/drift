@@ -14,6 +14,10 @@ type signal struct {
 	videoID string
 	weight  float64
 	at      time.Time
+	// timed marks a signal that happened while listening, so the hour it
+	// happened at says something about taste (see daypart.go). Likes, playlist
+	// additions and impressions are not.
+	timed bool
 }
 
 // songsOnly keeps episodes out of every query; they are never recommended and
@@ -117,7 +121,7 @@ func (e *Engine) playSignals(ctx context.Context, since string, now time.Time) (
 		}
 		weight, counts := playWeight(progressSeconds, durationSeconds, completed, now.Sub(at))
 		if counts {
-			signals = append(signals, signal{videoID: videoID, weight: weight, at: at})
+			signals = append(signals, signal{videoID: videoID, weight: weight, at: at, timed: true})
 		}
 		return nil
 	})

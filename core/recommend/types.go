@@ -43,6 +43,7 @@ const (
 	ReasonSearch     = "search"     // the search query
 	ReasonYouTube    = "youtube"    // none
 	ReasonMood       = "mood"       // "calm" or "energetic"
+	ReasonDaypart    = "daypart"    // "morning", "day", "evening" or "night"
 )
 
 // Reason explains one recommendation, e.g. "Because you listened to X".

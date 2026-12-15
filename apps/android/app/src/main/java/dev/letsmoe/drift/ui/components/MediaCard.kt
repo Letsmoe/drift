@@ -112,10 +112,11 @@ fun MediaCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, si
 fun ShelfRow(
     title: String,
     modifier: Modifier = Modifier,
+    titleLeadingContent: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     Column(modifier = modifier) {
-        SectionHeader(title = title)
+        SectionHeader(title = title, leadingContent = titleLeadingContent)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
