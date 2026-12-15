@@ -53,6 +53,25 @@ func (client *Client) fetchVisitorData(ctx context.Context) (string, error) {
 	return response.ResponseContext.VisitorData, nil
 }
 
+// refreshVisitorData replaces the visitor ID staleVisitorData, which YouTube
+// refused. When another request already replaced it, that newer ID is returned
+// instead of requesting yet another.
+func (client *Client) refreshVisitorData(ctx context.Context, staleVisitorData string) (string, error) {
+	client.visitorMutex.Lock()
+	defer client.visitorMutex.Unlock()
+
+	if client.visitorData != "" && client.visitorData != staleVisitorData {
+		return client.visitorData, nil
+	}
+
+	visitorData, err := client.fetchVisitorData(ctx)
+	if err != nil {
+		return "", err
+	}
+	client.visitorData = visitorData
+	return visitorData, nil
+}
+
 // visitorCall builds an apiCall for profile with the visitor ID attached.
 func (client *Client) visitorCall(ctx context.Context, profile Profile, endpoint string, buildPayload func(requestContext) any) (apiCall, error) {
 	visitorData, err := client.VisitorData(ctx)
@@ -60,9 +79,10 @@ func (client *Client) visitorCall(ctx context.Context, profile Profile, endpoint
 		return apiCall{}, err
 	}
 	return apiCall{
-		profile:     profile,
-		endpoint:    endpoint,
-		visitorData: visitorData,
-		payload:     buildPayload(client.requestContext(profile, visitorData)),
+		profile:      profile,
+		endpoint:     endpoint,
+		visitorData:  visitorData,
+		payload:      buildPayload(client.requestContext(profile, visitorData)),
+		buildPayload: buildPayload,
 	}, nil
 }
