@@ -95,8 +95,10 @@ func (e *Engine) generateCandidates(ctx context.Context, state *snapshot) (*cand
 	}
 	plan := newSourcePlan(state.profile, queries, state.steering, state.daypart)
 	runLimited(ctx, e.logger, plan.primaryTasks(e.catalog))
-	plan.chooseExploreArtists(state.profile)
-	runLimited(ctx, e.logger, plan.exploreTasks(e.catalog))
+	err = e.runSecondaryTasks(ctx, plan, state.profile)
+	if err != nil {
+		return nil, err
+	}
 	err = ctx.Err()
 	if err != nil {
 		return nil, fmt.Errorf("recommend: %w", err)
@@ -109,6 +111,20 @@ func (e *Engine) generateCandidates(ctx context.Context, state *snapshot) (*cand
 	pool.add(steerPriors(plan.candidates(state.profile), state.steering)...)
 	pool.add(steerPriors(rediscovered, state.steering)...)
 	return pool, nil
+}
+
+// runSecondaryTasks runs the requests that need the top artists' pages: the
+// explored artists' pages and the albums mined for deep cuts.
+func (e *Engine) runSecondaryTasks(ctx context.Context, plan *sourcePlan, profile *Profile) error {
+	plan.chooseExploreArtists(profile)
+	history, err := e.readPlayHistory(ctx)
+	if err != nil {
+		return err
+	}
+	plan.chooseDeepCutAlbums(profile, history)
+	tasks := append(plan.exploreTasks(e.catalog), plan.deepCutTasks(e.catalog)...)
+	runLimited(ctx, e.logger, tasks)
+	return nil
 }
 
 // steerPriors scales each candidate's prior by what the steering says about

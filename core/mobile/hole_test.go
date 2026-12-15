@@ -25,6 +25,10 @@ func (catalog holeCatalog) SearchSongs(context.Context, string) ([]music.Track, 
 	return nil, nil
 }
 
+func (catalog holeCatalog) Album(context.Context, string) (music.AlbumPage, error) {
+	return music.AlbumPage{}, nil
+}
+
 func (catalog holeCatalog) Home(context.Context) (music.HomePage, error) {
 	return music.HomePage{}, nil
 }

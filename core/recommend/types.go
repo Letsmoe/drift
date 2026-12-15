@@ -18,6 +18,8 @@ type Catalog interface {
 	SearchSongs(ctx context.Context, query string) ([]music.Track, error)
 	// Home is YouTube's own home feed, personalized by visitor.
 	Home(ctx context.Context) (music.HomePage, error)
+	// Album is an album page with its tracks.
+	Album(ctx context.Context, browseID string) (music.AlbumPage, error)
 }
 
 // Candidate source names. Every recommended item carries the one it was
@@ -29,6 +31,8 @@ const (
 	SourceRediscover = "rediscover"
 	SourceSearch     = "search"
 	SourceYouTube    = "youtube"
+	// SourceDeepCuts is the never played tracks of favourite artists' albums.
+	SourceDeepCuts = "deepcuts"
 	// SourceMood is the songs of a calm or energetic search, only used while
 	// the energy steering leans one way.
 	SourceMood = "mood:search"
@@ -44,6 +48,7 @@ const (
 	ReasonYouTube    = "youtube"    // none
 	ReasonMood       = "mood"       // "calm" or "energetic"
 	ReasonDaypart    = "daypart"    // "morning", "day", "evening" or "night"
+	ReasonDeepCuts   = "deepcuts"   // artist browse ID
 )
 
 // Reason explains one recommendation, e.g. "Because you listened to X".
@@ -101,6 +106,11 @@ func artistReason(artistID, artistName string) Reason {
 // exploreReason explains a track by a new artist worth trying.
 func exploreReason(artistID, artistName string) Reason {
 	return Reason{Kind: ReasonExplore, EntityID: artistID, EntityName: artistName, Text: "Explore " + artistName}
+}
+
+// deepCutsReason explains a track by the loved artist whose album it is on.
+func deepCutsReason(artistID, artistName string) Reason {
+	return Reason{Kind: ReasonDeepCuts, EntityID: artistID, EntityName: artistName, Text: "Deep cuts from " + artistName}
 }
 
 // rediscoverReason explains a loved track that has not been played lately.

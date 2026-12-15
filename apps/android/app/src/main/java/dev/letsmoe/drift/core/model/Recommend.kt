@@ -17,9 +17,14 @@ data class Reason(
             }
             return Daypart.entries.firstOrNull { daypart -> daypart.wireName == entityId }
         }
+
+    /** Whether this is a "Deep cuts from X" reason: unplayed album tracks of a favourite artist. */
+    val isDeepCuts: Boolean
+        get() = kind == DEEP_CUTS_REASON_KIND
 }
 
 private const val DAYPART_REASON_KIND = "daypart"
+private const val DEEP_CUTS_REASON_KIND = "deepcuts"
 
 /** The parts of the user's local day the core names mixes after. */
 enum class Daypart(val wireName: String) {

@@ -70,13 +70,16 @@ func (e *Engine) SetSteering(ctx context.Context, steering Steering) error {
 }
 
 // sourcePriorFactor scales a source's prior: known-artist sources shrink and
-// exploration grows as novelty rises, and the other way round.
+// exploration grows as novelty rises, and the other way round. Deep cuts only
+// grow on the novelty side.
 func (steering Steering) sourcePriorFactor(source string) float64 {
 	switch source {
 	case SourceArtist, SourceRediscover:
 		return 1 - steerFamiliarSourceShift*steering.Novelty
 	case SourceExplore:
 		return 1 + steerExploreSourceShift*steering.Novelty
+	case SourceDeepCuts:
+		return 1 + steerDeepCutSourceShift*math.Max(0, steering.Novelty)
 	}
 	return 1
 }

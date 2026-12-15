@@ -21,6 +21,12 @@ type sourcePlan struct {
 	exploreArtists []music.Item
 	exploreSongs   [][]music.Track
 
+	// deepCutAlbums are the albums mined for never played tracks, and
+	// deepCutPages their fetched pages in the same order.
+	deepCutAlbums []deepCutAlbum
+	deepCutPages  []*music.AlbumPage
+	history       playHistory
+
 	steering    Steering
 	moodQueries []string
 	moods       [][]music.Track
@@ -182,6 +188,7 @@ func (plan *sourcePlan) candidates(profile *Profile) []candidate {
 	all := plan.radioCandidates()
 	all = append(all, plan.artistCandidates(profile)...)
 	all = append(all, plan.exploreCandidates()...)
+	all = append(all, plan.deepCutCandidates(profile)...)
 	all = append(all, plan.searchCandidates()...)
 	all = append(all, moodCandidates(plan.moods, plan.steering)...)
 	return append(all, plan.homeCandidates()...)
@@ -233,15 +240,22 @@ func (plan *sourcePlan) artistCandidates(profile *Profile) []candidate {
 			continue
 		}
 		artistID := plan.artistIDs[index]
-		name := page.Name
-		if name == "" {
-			name = profile.ArtistNames[artistID]
-		}
+		name := plan.artistName(index, profile)
 		prior := sourcePriors[SourceArtist] * profile.Artists[artistID]
 		tracks := firstTracks(page.TopSongs, tracksPerArtist)
 		candidates = append(candidates, trackCandidates(tracks, SourceArtist, prior, artistReason(artistID, name))...)
 	}
 	return candidates
+}
+
+// artistName is the display name of top artist number index: the one on its
+// page, else the one the profile saw.
+func (plan *sourcePlan) artistName(index int, profile *Profile) string {
+	page := plan.artistPages[index]
+	if page != nil && page.Name != "" {
+		return page.Name
+	}
+	return profile.ArtistNames[plan.artistIDs[index]]
 }
 
 // exploreCandidates proposes the top songs of the unknown related artists.
