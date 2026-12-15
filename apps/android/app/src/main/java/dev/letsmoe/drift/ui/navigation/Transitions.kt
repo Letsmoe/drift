@@ -22,6 +22,7 @@ private const val UNDERNEATH_ALPHA = 0.6f
 
 private fun isTabRoot(destination: NavDestination): Boolean =
     destination.hasRoute<Routes.Home>() ||
+        destination.hasRoute<Routes.Discover>() ||
         destination.hasRoute<Routes.Podcasts>() ||
         destination.hasRoute<Routes.Library>()
 

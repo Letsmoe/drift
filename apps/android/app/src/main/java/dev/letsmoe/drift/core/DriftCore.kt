@@ -4,6 +4,7 @@ import dev.letsmoe.drift.core.model.AlbumPage
 import dev.letsmoe.drift.core.model.ArtistPage
 import dev.letsmoe.drift.core.model.CollectionKind
 import dev.letsmoe.drift.core.model.CoverColors
+import dev.letsmoe.drift.core.model.DiscoverItem
 import dev.letsmoe.drift.core.model.DownloadCollection
 import dev.letsmoe.drift.core.model.DownloadItem
 import dev.letsmoe.drift.core.model.DownloadStatus
@@ -22,6 +23,7 @@ import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.LibraryPlaylist
 import dev.letsmoe.drift.core.model.Lyrics
 import dev.letsmoe.drift.core.model.PlaylistPage
+import dev.letsmoe.drift.core.model.PreviewSegment
 import dev.letsmoe.drift.core.model.PlaylistSummary
 import dev.letsmoe.drift.core.model.PlaylistTracks
 import dev.letsmoe.drift.core.model.PodcastEpisodes
@@ -284,6 +286,26 @@ class DriftCore(dataDirectory: String) {
     suspend fun setRecommendationSteering(steering: Steering) {
         call { core.setRecommendationSteering(steering.novelty, steering.energy) }
     }
+
+    // Discover
+
+    /**
+     * One page of songs to preview, never ones the user played, liked or was shown lately. Offset 0
+     * starts a new session. Each preview is the cached heat map's window or the estimate.
+     */
+    suspend fun discoverPage(limit: Int, offset: Int, refresh: Boolean): List<DiscoverItem> =
+        call { DriftJson.decodeFromString(core.discoverPage(limit.toLong(), offset.toLong(), refresh)) }
+
+    /** The preview of [track] from YouTube's most replayed curve; the estimate when there is none. */
+    suspend fun discoverPreview(track: Track): PreviewSegment =
+        call { DriftJson.decodeFromString(core.discoverPreview(DriftJson.encodeToString(track))) }
+
+    /**
+     * Teaches the recommendations what a preview was worth: [watchedSeconds] under 5 is a mild
+     * negative, 15 or more a positive. Leaves no play history. Returns what the core counted it as.
+     */
+    suspend fun recordDiscoverView(track: Track, source: String, watchedSeconds: Double): String =
+        call { core.recordDiscoverView(DriftJson.encodeToString(track), source, watchedSeconds) }
 
     // Import
 

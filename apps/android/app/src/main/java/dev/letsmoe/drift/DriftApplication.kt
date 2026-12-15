@@ -12,6 +12,7 @@ import dev.letsmoe.drift.importing.ImportController
 import dev.letsmoe.drift.importing.platform.ContentResolverImportFileStore
 import dev.letsmoe.drift.importing.platform.ServiceImportKeepAlive
 import dev.letsmoe.drift.importing.platform.WebViewYouTubeSession
+import dev.letsmoe.drift.discover.PreviewPlayer
 import dev.letsmoe.drift.downloads.DownloadNetworkPolicy
 import dev.letsmoe.drift.downloads.DownloadsState
 import dev.letsmoe.drift.downloads.platform.ConnectivityNetworkMonitor
@@ -39,6 +40,8 @@ class AppContainer(context: Context) {
     val playbackEvents = PlaybackEvents()
     val sleepTimer = SleepTimer()
     val playerController = PlayerController(context, core, playbackEvents, applicationScope)
+    // Discover's previews have their own players, so they never touch the queue or the play history.
+    val previewPlayer = PreviewPlayer(context, core::streamUrl, applicationScope)
     val libraryState = LibraryState(core, applicationScope)
     val feedbackState = FeedbackState(core, applicationScope)
     val steeringState = SteeringState(core, applicationScope)

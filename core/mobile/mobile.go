@@ -24,6 +24,7 @@ import (
 	"github.com/letsmoe/drift/core/lyrics"
 	"github.com/letsmoe/drift/core/palette"
 	"github.com/letsmoe/drift/core/podcasts"
+	"github.com/letsmoe/drift/core/preview"
 	"github.com/letsmoe/drift/core/queue"
 	"github.com/letsmoe/drift/core/recommend"
 	"github.com/letsmoe/drift/core/stream"
@@ -60,6 +61,7 @@ type Core struct {
 	// library and engine stay nil when the library database could not be opened.
 	library  *library.Library
 	engine   *recommend.Engine
+	previews *preview.Locator
 	importer *importer.Importer
 	account  *account.Service
 	queue    *queue.Queue
@@ -124,6 +126,7 @@ func (core *Core) openLibrary(dataDir string) {
 	}
 	core.library = lib
 	core.engine = recommend.New(lib, core.innertube, recommend.WithLogger(core.logger))
+	core.previews = preview.NewLocator(lib, core.innertube, core.logger)
 	core.account = account.New(lib)
 	core.importer = importer.New(lib, core.innertube, core.logger, importer.WithAccount(core.account.Reader))
 }

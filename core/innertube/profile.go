@@ -27,6 +27,16 @@ var WebRemix = Profile{
 	Host:      "music.youtube.com",
 }
 
+// Web is the youtube.com web client. Its watch-next response carries the "most
+// replayed" heat map that the YouTube Music one leaves out.
+var Web = Profile{
+	Name:      "WEB",
+	ID:        1,
+	Version:   "2.20260930.01.00",
+	UserAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+	Host:      "www.youtube.com",
+}
+
 // VisionOS returns plain, unciphered stream URLs that play without a PoToken.
 // It is yt-dlp's default client when no JS runtime is available.
 var VisionOS = Profile{

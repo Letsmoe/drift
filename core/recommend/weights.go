@@ -199,6 +199,22 @@ const (
 	tracksPerMoodQuery = 15
 )
 
+// Discover (swipe previews, see Discover and RecordDiscoverView).
+const (
+	// discoverSeenWindow is how long a track that was shown in Discover stays
+	// out of it.
+	discoverSeenWindow = 30 * 24 * time.Hour
+	// discoverCacheTTL is how long later pages (offset > 0) read the queue the
+	// first page built.
+	discoverCacheTTL = 30 * time.Minute
+	// A preview left within discoverSkipSeconds counts as an ignored impression
+	// (−0.15, like a shown but unclicked row); one heard for at least
+	// discoverListenSeconds as a clicked impression (+0.5); anything between
+	// only marks the track as seen.
+	discoverSkipSeconds   = 5.0
+	discoverListenSeconds = 15.0
+)
+
 // Output shaping.
 const (
 	// feedCacheTTL is how long a ranked feed serves later pages (offset > 0),

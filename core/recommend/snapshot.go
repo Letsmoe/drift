@@ -39,7 +39,7 @@ const dislikedQuery = `SELECT video_id FROM track_rating WHERE rating = -1`
 // ignoredImpressionQuery counts, per track, the showings since ? that the
 // user never engaged with afterwards: no click and no play.
 const ignoredImpressionQuery = `SELECT shown.video_id, COUNT(*), MAX(shown.shown_at) FROM impression shown
-	WHERE shown.clicked = 0 AND shown.shown_at >= ?
+	WHERE shown.clicked = 0 AND shown.shown_at >= ? AND shown.surface != '` + surfaceDiscoverSeen + `'
 	  AND NOT EXISTS (SELECT 1 FROM impression click
 	    WHERE click.video_id = shown.video_id AND click.clicked = 1 AND click.shown_at >= shown.shown_at)
 	  AND NOT EXISTS (SELECT 1 FROM play

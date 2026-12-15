@@ -34,12 +34,14 @@ import androidx.navigation.toRoute
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.LocalBottomOverlayPadding
 import dev.letsmoe.drift.ui.LocalNavController
+import dev.letsmoe.drift.ui.LocalOpenNowPlaying
 import dev.letsmoe.drift.ui.LocalSnackbarHostState
 import dev.letsmoe.drift.ui.player.MiniPlayer
 import dev.letsmoe.drift.ui.player.NowPlayingOverlay
 import dev.letsmoe.drift.ui.player.rememberNowPlayingArtColors
 import dev.letsmoe.drift.ui.screens.album.AlbumScreen
 import dev.letsmoe.drift.ui.screens.artist.ArtistScreen
+import dev.letsmoe.drift.ui.screens.discover.DiscoverScreen
 import dev.letsmoe.drift.ui.screens.downloads.DownloadsScreen
 import dev.letsmoe.drift.ui.screens.history.HistoryScreen
 import dev.letsmoe.drift.ui.screens.home.HomeScreen
@@ -76,9 +78,13 @@ fun AppShell() {
     val isPlayerShown = isNowPlayingOpen && currentTrack != null
     val artColors = rememberNowPlayingArtColors()
     val snackbarHostState = remember { SnackbarHostState() }
+    val selectedTab = selectedTabOf(navController)
+    // Discover plays its own previews, so the queue's mini player would only get in the way there.
+    val isMiniPlayerHidden = isPlayerShown || selectedTab == Tab.Discover
 
     CompositionLocalProvider(
         LocalNavController provides navController,
+        LocalOpenNowPlaying provides { isNowPlayingOpen = true },
         LocalSnackbarHostState provides snackbarHostState,
         LocalBottomOverlayPadding provides overlayHeight,
         LocalArtColors provides artColors,
@@ -92,12 +98,12 @@ fun AppShell() {
                         .onSizeChanged { size -> overlayHeight = with(density) { size.height.toDp() } },
                 ) {
                     MiniPlayer(
-                        isVisible = !isPlayerShown,
+                        isVisible = !isMiniPlayerHidden,
                         sharedTransitionScope = this@SharedTransitionLayout,
                         onOpen = { isNowPlayingOpen = true },
                     )
                     FloatingNavBar(
-                        selectedTab = selectedTabOf(navController),
+                        selectedTab = selectedTab,
                         onSelect = { tab -> navController.switchToTab(tab.route) },
                     )
                 }
@@ -145,6 +151,7 @@ private fun selectedTabOf(navController: androidx.navigation.NavController): Tab
 private fun tabOwning(destination: androidx.navigation.NavDestination): Tab? {
     val routesByTab = listOf(
         Tab.Home to listOf(Routes.Home::class),
+        Tab.Discover to listOf(Routes.Discover::class),
         Tab.Podcasts to listOf(Routes.Podcasts::class),
         Tab.Library to listOf(
             Routes.Library::class,
@@ -178,6 +185,7 @@ private fun AppNavHost(navController: androidx.navigation.NavHostController) {
     ) {
         screen<Routes.Home> { HomeScreen() }
         screen<Routes.Search> { entry -> SearchScreen(podcasts = entry.toRoute<Routes.Search>().podcasts) }
+        screen<Routes.Discover> { DiscoverScreen() }
         screen<Routes.Podcasts> { PodcastsScreen() }
         screen<Routes.Library> { LibraryScreen() }
         screen<Routes.Album> { entry -> AlbumScreen(albumId = entry.toRoute<Routes.Album>().id) }

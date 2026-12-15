@@ -148,6 +148,16 @@ func TestLiveRadio(t *testing.T) {
 	}
 }
 
+func TestLiveHeatMap(t *testing.T) {
+	markers, err := NewClient().HeatMap(t.Context(), liveVideoID)
+	if err != nil {
+		t.Fatalf("heat map: %v", err)
+	}
+	if len(markers) < 20 {
+		t.Fatalf("heat map has %d markers; the response layout probably changed", len(markers))
+	}
+}
+
 func TestLivePodcast(t *testing.T) {
 	client := NewClient()
 	podcastID := findLivePodcast(t, client)
