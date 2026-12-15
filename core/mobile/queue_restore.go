@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/letsmoe/drift/core/jam"
+	"github.com/letsmoe/drift/core/music"
 	"github.com/letsmoe/drift/core/queue"
 )
 
@@ -89,8 +90,34 @@ func (core *Core) RestoreQueue() (string, error) {
 	if len(saved.Entries) == 0 {
 		return encode(restoredQueue{State: current})
 	}
+	core.refreshLocalCovers(&saved)
 	adopted := core.queue.Adopt(saved)
 	return encode(restoredQueue{State: adopted, Restored: true, PositionSeconds: core.savedPositionFor(adopted)})
+}
+
+// refreshLocalCovers repoints the covers a saved queue holds at this run's
+// stream proxy: the snapshot has the port of the run that saved it, which is
+// gone. A track without a downloaded cover gets its remote thumbnails back.
+func (core *Core) refreshLocalCovers(state *queue.State) {
+	for index := range state.Entries {
+		track := &state.Entries[index].Track
+		if len(music.WithoutLocalCovers(track.Thumbnails)) == len(track.Thumbnails) {
+			continue
+		}
+		if core.hasDownloadedCover(track.VideoID) {
+			track.Thumbnails = []music.Thumbnail{{URL: core.coverURL(track.VideoID)}}
+			continue
+		}
+		*track = track.WithoutLocalCover()
+	}
+}
+
+func (core *Core) hasDownloadedCover(videoID string) bool {
+	if core.downloads == nil {
+		return false
+	}
+	_, found := core.downloads.CoverFile(videoID)
+	return found
 }
 
 func (core *Core) savedPositionFor(state queue.State) int {

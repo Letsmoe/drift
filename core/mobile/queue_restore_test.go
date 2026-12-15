@@ -57,6 +57,28 @@ func TestRestoreQueueBringsBackQueueAndPosition(t *testing.T) {
 	}
 }
 
+func TestRestoreQueueDropsTheLoopbackCoverOfTheEarlierRun(t *testing.T) {
+	directory := t.TempDir()
+	first := openCoreIn(t, directory)
+	_, err := first.QueuePlay(`[{"videoId":"vid1","title":"One","thumbnails":[{"url":"http://127.0.0.1:43399/cover/vid1"}]}]`, "song", 0, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.Close()
+
+	second := openCoreIn(t, directory)
+	encoded, err := second.RestoreQueue()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	result := decodeInto[restoreResult](t, encoded)
+	thumbnails := result.State.Entries[0].Track.Thumbnails
+	if len(thumbnails) != 1 || thumbnails[0].URL != "https://i.ytimg.com/vi/vid1/hqdefault.jpg" {
+		t.Fatalf("thumbnails = %v", thumbnails)
+	}
+}
+
 func TestRestoreQueueIgnoresThePositionOfAnotherEntry(t *testing.T) {
 	directory := t.TempDir()
 	first := openCoreIn(t, directory)

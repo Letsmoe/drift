@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -64,7 +65,11 @@ func (library *Library) upsertTrack(ctx context.Context, db executor, track musi
 	if err != nil {
 		return err
 	}
-	thumbnails, err := marshalList(track.Thumbnails)
+	storedThumbnails, err := library.storableThumbnails(ctx, db, track)
+	if err != nil {
+		return err
+	}
+	thumbnails, err := marshalList(storedThumbnails)
 	if err != nil {
 		return err
 	}
@@ -79,6 +84,37 @@ func (library *Library) upsertTrack(ctx context.Context, db executor, track musi
 		return fmt.Errorf("save track %s: %w", track.VideoID, err)
 	}
 	return nil
+}
+
+// storableThumbnails keeps loopback cover URLs out of the table: their port is
+// new on every start, so a stored one points at nothing. A track that only has
+// such a cover keeps the thumbnails the table already knew, else YouTube's still.
+func (library *Library) storableThumbnails(ctx context.Context, db executor, track music.Track) ([]music.Thumbnail, error) {
+	remote := music.WithoutLocalCovers(track.Thumbnails)
+	if len(remote) == len(track.Thumbnails) {
+		return track.Thumbnails, nil
+	}
+	if len(remote) > 0 {
+		return remote, nil
+	}
+	var existing string
+	err := db.QueryRowContext(ctx, `SELECT thumbnails FROM track WHERE video_id = ?`, track.VideoID).Scan(&existing)
+	if errors.Is(err, sql.ErrNoRows) {
+		return music.FallbackThumbnails(track.VideoID), nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read thumbnails of %s: %w", track.VideoID, err)
+	}
+	var known []music.Thumbnail
+	err = json.Unmarshal([]byte(existing), &known)
+	if err != nil {
+		return music.FallbackThumbnails(track.VideoID), nil
+	}
+	known = music.WithoutLocalCovers(known)
+	if len(known) == 0 {
+		return music.FallbackThumbnails(track.VideoID), nil
+	}
+	return known, nil
 }
 
 func storedKind(kind music.ItemKind) string {
@@ -121,7 +157,8 @@ func scanTrack(row rowScanner, leading ...any) (music.Track, error) {
 	if albumID.Valid {
 		track.Album = &music.Album{ID: albumID.String, Name: albumName.String}
 	}
-	return track, nil
+	// Rows written before loopback covers were kept out still hold one.
+	return track.WithoutLocalCover(), nil
 }
 
 func scanTracks(rows *sql.Rows) ([]music.Track, error) {
