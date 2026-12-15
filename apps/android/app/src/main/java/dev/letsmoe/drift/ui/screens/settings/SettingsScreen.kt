@@ -34,8 +34,23 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 .padding(bottom = LocalBottomOverlayPadding.current),
         ) {
             PlaybackSection(settings)
+            LyricsSection(settings)
             DownloadsSection(settings)
         }
+    }
+}
+
+@Composable
+private fun LyricsSection(settings: SettingsStore) {
+    val allowLrclibLyrics by settings.allowLrclibLyrics.collectAsStateWithLifecycle()
+
+    SettingsSection(title = "Lyrics") {
+        SettingsSwitchRow(
+            title = "Find synced lyrics on LRCLIB",
+            description = "When YouTube has no timed lyrics, the song's title, artist, album and length are sent to lrclib.net.",
+            isChecked = allowLrclibLyrics,
+            onCheckedChange = settings::setAllowLrclibLyrics,
+        )
     }
 }
 
