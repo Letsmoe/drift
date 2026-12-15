@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.letsmoe.drift.core.DriftCore
 import dev.letsmoe.drift.core.model.Item
+import dev.letsmoe.drift.core.model.LyricMatch
 import dev.letsmoe.drift.core.model.Shelf
 import dev.letsmoe.drift.ui.describeError
 import dev.letsmoe.drift.ui.screens.home.isPodcastShelf
@@ -25,6 +26,21 @@ sealed interface SearchState {
     data class Done(val shelves: List<Shelf>) : SearchState
 }
 
+/** What the Lyrics filter shows: songs found by a remembered line of their lyrics. */
+sealed interface LyricSearchState {
+    /** Not searched yet for the submitted query. */
+    data object Idle : LyricSearchState
+
+    data object Loading : LyricSearchState
+
+    data class Failed(val message: String) : LyricSearchState
+
+    data class Done(val matches: List<LyricMatch>) : LyricSearchState
+}
+
+/** The filter chip that swaps the shelves for a lyrics search; no returned shelf has this title. */
+const val LYRICS_FILTER = "Lyrics"
+
 private const val SUGGESTION_DEBOUNCE_MS = 250L
 private const val RECENT_SEARCH_LIMIT = 10
 private const val TOP_RESULT_TITLE = "Top result"
@@ -34,8 +50,14 @@ private const val SONGS_TITLE = "Songs"
  * Search: the field text, debounced suggestions, recent searches and the results of the last
  * submitted query. Lives with the navigation entry, so it all survives tab switches. With
  * [podcasts] it finds shows and episodes and keeps no recent searches, which hold music queries.
+ * The Lyrics filter searches the submitted query as a line of lyrics; [allowLrclib] says whether
+ * lrclib.net may supply lyrics for songs YouTube has none for.
  */
-class SearchViewModel(private val core: DriftCore, val podcasts: Boolean) : ViewModel() {
+class SearchViewModel(
+    private val core: DriftCore,
+    val podcasts: Boolean,
+    private val allowLrclib: () -> Boolean = { false },
+) : ViewModel() {
     private val mutableQuery = MutableStateFlow("")
     val query: StateFlow<String> = mutableQuery.asStateFlow()
 
@@ -56,8 +78,12 @@ class SearchViewModel(private val core: DriftCore, val podcasts: Boolean) : View
     private val mutableFilterTitle = MutableStateFlow("")
     val filterTitle: StateFlow<String> = mutableFilterTitle.asStateFlow()
 
+    private val mutableLyricsState = MutableStateFlow<LyricSearchState>(LyricSearchState.Idle)
+    val lyricsState: StateFlow<LyricSearchState> = mutableLyricsState.asStateFlow()
+
     private var suggestionJob: Job? = null
     private var searchJob: Job? = null
+    private var lyricsJob: Job? = null
 
     init {
         loadRecentQueries()
@@ -91,13 +117,26 @@ class SearchViewModel(private val core: DriftCore, val podcasts: Boolean) : View
         mutableQuery.value = trimmed
         mutableSubmittedQuery.value = trimmed
         mutableFilterTitle.value = ""
+        forgetLyricsSearch()
         mutableState.value = SearchState.Loading
         searchJob?.cancel()
         searchJob = viewModelScope.launch { runSearch(trimmed) }
     }
 
+    /** Searches [text] as a line of lyrics; the normal results stay one chip away. */
+    fun submitLyrics(text: String) {
+        submit(text)
+        if (mutableSubmittedQuery.value.isNotEmpty()) {
+            selectFilter(LYRICS_FILTER)
+        }
+    }
+
     fun retry() {
         submit(mutableSubmittedQuery.value)
+    }
+
+    fun retryLyrics() {
+        startLyricsSearch()
     }
 
     /** Back to the recent searches. */
@@ -109,11 +148,40 @@ class SearchViewModel(private val core: DriftCore, val podcasts: Boolean) : View
         mutableSuggestions.value = emptyList()
         mutableState.value = SearchState.Idle
         mutableFilterTitle.value = ""
+        forgetLyricsSearch()
         loadRecentQueries()
     }
 
     fun selectFilter(title: String) {
         mutableFilterTitle.value = title
+        if (title == LYRICS_FILTER && mutableLyricsState.value == LyricSearchState.Idle) {
+            startLyricsSearch()
+        }
+    }
+
+    private fun forgetLyricsSearch() {
+        lyricsJob?.cancel()
+        mutableLyricsState.value = LyricSearchState.Idle
+    }
+
+    private fun startLyricsSearch() {
+        val query = mutableSubmittedQuery.value
+        if (query.isEmpty()) {
+            return
+        }
+        mutableLyricsState.value = LyricSearchState.Loading
+        lyricsJob?.cancel()
+        lyricsJob = viewModelScope.launch { runLyricsSearch(query) }
+    }
+
+    private suspend fun runLyricsSearch(query: String) {
+        try {
+            mutableLyricsState.value = LyricSearchState.Done(core.searchLyrics(query, allowLrclib()))
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            mutableLyricsState.value = LyricSearchState.Failed(describeError(error))
+        }
     }
 
     fun clearRecentQueries() {

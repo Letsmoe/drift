@@ -37,16 +37,36 @@ data class SearchResultsContent(
     val query: String,
     val filterTitle: String,
     val onSelectFilter: (String) -> Unit,
+    /** The Lyrics chip, its results and the "Search lyrics" hint; music search only. */
+    val lyrics: LyricsResultsContent? = null,
+)
+
+/** What the Lyrics filter needs: its [state], a retry and the hint's action. */
+data class LyricsResultsContent(
+    val state: LyricSearchState,
+    val onRetry: () -> Unit,
+    val onSearchLyrics: () -> Unit,
 )
 
 /**
- * The results list: filter chips (All plus one per returned shelf), the top result and the
- * shelves as vertical lists. A selected chip shows only its shelf, in full.
+ * The results list: filter chips (All, one per returned shelf and Lyrics), the top result and
+ * the shelves as vertical lists. A selected chip shows only its shelf, in full; Lyrics shows the
+ * songs found by the query as a line of lyrics instead.
  */
 fun LazyListScope.searchResults(content: SearchResultsContent) {
     val shelves = content.shelves
+    val lyrics = content.lyrics
     item(key = "filters") {
-        FilterChips(titles = shelves.filterTitles(), selected = content.filterTitle, onSelect = content.onSelectFilter)
+        FilterChips(titles = filterChipTitles(shelves, lyrics), selected = content.filterTitle, onSelect = content.onSelectFilter)
+    }
+    if (lyrics != null && content.filterTitle == LYRICS_FILTER) {
+        lyricResults(lyrics.state, content.query, lyrics.onRetry)
+        return
+    }
+    if (lyrics != null && looksLikeLyricLine(content.query, shelves.artistNames())) {
+        item(key = "lyric-hint") {
+            LyricSearchRow(query = content.query, onClick = lyrics.onSearchLyrics, modifier = Modifier.animateItem())
+        }
     }
     val filtered = shelves.firstOrNull { shelf -> shelf.title == content.filterTitle }
     if (filtered != null) {
@@ -66,6 +86,17 @@ fun LazyListScope.searchResults(content: SearchResultsContent) {
         )
     }
 }
+
+private fun filterChipTitles(shelves: List<Shelf>, lyrics: LyricsResultsContent?): List<String> {
+    val titles = shelves.filterTitles()
+    if (lyrics == null) {
+        return titles
+    }
+    return titles + LYRICS_FILTER
+}
+
+private fun List<Shelf>.artistNames(): List<String> =
+    flatMap { shelf -> shelf.items }.filter { item -> item.kind == ItemKind.Artist }.map { item -> item.title }
 
 @Composable
 private fun FilterChips(titles: List<String>, selected: String, onSelect: (String) -> Unit) {
