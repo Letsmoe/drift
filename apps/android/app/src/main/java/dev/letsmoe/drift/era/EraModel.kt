@@ -27,6 +27,12 @@ fun eraLabel(decade: Int): String {
     return "${(decade % TWO_DIGIT_MODULUS).toString().padStart(2, '0')}s"
 }
 
+/** What the play button says: "Play 80s Rock". */
+fun eraPlayLabel(genre: String, decade: Int): String = "Play ${eraLabel(decade)} $genre"
+
+/** What the play button says while that radio already plays: "Playing 80s Rock". */
+fun eraPlayingLabel(genre: String, decade: Int): String = "Playing ${eraLabel(decade)} $genre"
+
 /** The decades a genre radio can be started for: from the 50s to the decade of [currentYear]. */
 fun genreDecades(currentYear: Int): List<Int> {
     val lastDecade = currentYear / YEARS_PER_DECADE * YEARS_PER_DECADE
