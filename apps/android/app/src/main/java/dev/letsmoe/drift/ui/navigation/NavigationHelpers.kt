@@ -41,6 +41,10 @@ fun NavController.openDownloads() {
     navigate(Routes.Downloads)
 }
 
+fun NavController.openHistory() {
+    navigate(Routes.History)
+}
+
 fun NavController.openSettings() {
     navigate(Routes.Settings)
 }

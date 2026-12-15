@@ -225,6 +225,17 @@ func (core *Core) RecentTracks(limit int) (string, error) {
 	return encodeResult(tracks, err)
 }
 
+// History returns one page of the listening history as library.HistoryPage JSON, the newest
+// play first. cursor is the previous page's cursor, empty for the first page; limit 0 uses the default.
+func (core *Core) History(cursor string, limit int) (string, error) {
+	lib, err := core.requireLibrary()
+	if err != nil {
+		return "", err
+	}
+	page, err := lib.History(core.ctx, library.HistoryOptions{Cursor: cursor, Limit: limit})
+	return encodeResult(page, err)
+}
+
 // RecentSearches returns the latest search queries as a JSON string array, newest first.
 func (core *Core) RecentSearches(limit int) (string, error) {
 	lib, err := core.requireLibrary()

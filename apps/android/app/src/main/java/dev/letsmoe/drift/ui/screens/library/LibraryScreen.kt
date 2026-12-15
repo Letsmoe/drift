@@ -31,6 +31,8 @@ import dev.letsmoe.drift.core.model.DownloadSummary
 import dev.letsmoe.drift.importing.ImportState
 import dev.letsmoe.drift.ui.screens.downloads.DownloadsLibraryEntry
 import dev.letsmoe.drift.ui.navigation.openDownloads
+import dev.letsmoe.drift.ui.navigation.openHistory
+import dev.letsmoe.drift.ui.screens.history.HistoryLibraryEntry
 import dev.letsmoe.drift.ui.LocalBottomOverlayPadding
 import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.appViewModel
@@ -91,6 +93,7 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
                 importState = importState,
                 downloadSummary = downloadSummary,
                 onOpenLikedSongs = navController::openLikedSongs,
+                onOpenHistory = navController::openHistory,
                 onOpenDownloads = navController::openDownloads,
                 onOpenImport = navController::openImport,
             )
@@ -180,13 +183,14 @@ private fun SortRow(sort: LibrarySort, onToggle: () -> Unit) {
     }
 }
 
-/** Rows pinned above the list: Liked Songs, then Downloads and the import entry (always visible, whatever the filter). */
+/** Rows pinned above the list: Liked Songs, then History, Downloads and the import entry (always visible, whatever the filter). */
 private fun LazyListScope.pinnedEntries(
     filter: LibraryFilter?,
     likedCount: Int,
     importState: ImportState,
     downloadSummary: DownloadSummary,
     onOpenLikedSongs: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenImport: () -> Unit,
 ) {
@@ -201,6 +205,9 @@ private fun LazyListScope.pinnedEntries(
                 cover = { LikedSongsCover() },
             )
         }
+    }
+    item(key = "pinned-history") {
+        HistoryLibraryEntry(onClick = onOpenHistory)
     }
     item(key = "pinned-downloads") {
         DownloadsLibraryEntry(summary = downloadSummary, onClick = onOpenDownloads)
