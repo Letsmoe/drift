@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -41,13 +43,18 @@ private const val JAM_BAR_WIDTH = 0.1f
 private const val JAM_BAR_MIN = 0.18f
 private const val JAM_BAR_MAX = 0.8f
 
-private const val RECAP_LOOP_MILLIS = 3_600
-private const val RECAP_BAR_COUNT = 4
-private const val RECAP_BAR_WIDTH = 0.14f
-private const val RECAP_BAR_STAGGER = 0.14f
-private const val RECAP_GROW_SHARE = 0.4f
-private const val RECAP_HOLD_END = 0.85f
-private val RecapBarHeights = listOf(0.4f, 0.65f, 0.5f, 0.85f)
+private const val RECAP_LOOP_MILLIS = 2_400
+private const val RECAP_BAR_COUNT = 7
+private const val RECAP_BAR_WIDTH = 0.075f
+private const val RECAP_SIDE_MARGIN = 0.08f
+private const val RECAP_BASELINE_OFFSET = 0.36f
+private const val RECAP_BASELINE_ALPHA = 0.5f
+private const val RECAP_BAR_ALPHA = 0.7f
+private const val RECAP_RIPPLE_LAG = 0.8f
+private const val RECAP_SWING_FLOOR = 0.65f
+private const val RECAP_STUB_LEVEL = 0.15f
+private const val RECAP_MAX_HEIGHT = 0.78f
+private val RecapBarLevels = listOf(0.45f, 0.7f, 0.55f, 0.85f, 0.6f, 0.75f, 1f)
 
 private const val FULL_TURN = 360f
 private const val TWO_PI = (2 * PI).toFloat()
@@ -151,40 +158,57 @@ fun JamGlyph(color: Color, modifier: Modifier = Modifier, size: Dp = GlyphSize) 
     }
 }
 
-/** Bars that grow one after another, hold and sink again: a week filling up. */
+/**
+ * A week as a small bar chart on a baseline: seven rounded bars that ripple up and down like a
+ * level meter, today's bar (the last) at full strength and the others softer. Bars never shrink
+ * below a stub, so there is always a chart to read.
+ */
 @Composable
 fun RecapGlyph(color: Color, modifier: Modifier = Modifier, size: Dp = GlyphSize) {
     val transition = rememberInfiniteTransition(label = "recapGlyph")
-    val progress by transition.animateFloat(
+    val ripple by transition.animateFloat(
         initialValue = 0f,
-        targetValue = 1f,
+        targetValue = TWO_PI,
         animationSpec = infiniteRepeatable(tween(RECAP_LOOP_MILLIS, easing = LinearEasing)),
-        label = "progress",
+        label = "ripple",
     )
     Canvas(modifier = modifier.size(size)) {
         val unit = this.size.minDimension
-        val gap = (unit - RECAP_BAR_COUNT * unit * RECAP_BAR_WIDTH) / (RECAP_BAR_COUNT + 1)
-        val baseline = center.y + unit * 0.36f
+        drawRecapBaseline(color, unit)
         repeat(RECAP_BAR_COUNT) { barIndex ->
-            val growth = barGrowth(progress, barIndex)
-            val height = unit * RecapBarHeights[barIndex] * growth
-            val x = gap + barIndex * (gap + unit * RECAP_BAR_WIDTH) + unit * RECAP_BAR_WIDTH / 2
-            drawLine(
-                color = color,
-                start = Offset(x, baseline),
-                end = Offset(x, baseline - height.coerceAtLeast(unit * RECAP_BAR_WIDTH * 0.01f)),
-                strokeWidth = unit * RECAP_BAR_WIDTH,
-                cap = StrokeCap.Round,
-            )
+            drawRecapBar(color, unit, barIndex, ripple)
         }
     }
 }
 
-// Each bar starts a little after the one before it, grows over a share of the loop and sinks at the end.
-private fun barGrowth(progress: Float, barIndex: Int): Float {
-    if (progress > RECAP_HOLD_END) {
-        return (1f - progress) / (1f - RECAP_HOLD_END)
+private fun DrawScope.drawRecapBaseline(color: Color, unit: Float) {
+    val baselineY = center.y + unit * RECAP_BASELINE_OFFSET
+    drawLine(
+        color = color.copy(alpha = color.alpha * RECAP_BASELINE_ALPHA),
+        start = Offset(unit * RECAP_SIDE_MARGIN, baselineY),
+        end = Offset(unit * (1f - RECAP_SIDE_MARGIN), baselineY),
+        strokeWidth = unit * STROKE_UNIT * 0.8f,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.drawRecapBar(color: Color, unit: Float, barIndex: Int, ripple: Float) {
+    val barWidth = unit * RECAP_BAR_WIDTH
+    val span = unit * (1f - 2 * RECAP_SIDE_MARGIN)
+    val gap = (span - RECAP_BAR_COUNT * barWidth) / (RECAP_BAR_COUNT - 1)
+    val left = unit * RECAP_SIDE_MARGIN + barIndex * (barWidth + gap)
+    val swing = (sin(ripple - barIndex * RECAP_RIPPLE_LAG) + 1f) / 2f
+    val level = RecapBarLevels[barIndex] * (RECAP_SWING_FLOOR + (1f - RECAP_SWING_FLOOR) * swing)
+    val height = unit * RECAP_MAX_HEIGHT * level.coerceAtLeast(RECAP_STUB_LEVEL)
+    val baselineY = center.y + unit * RECAP_BASELINE_OFFSET - unit * STROKE_UNIT * 1.4f
+    var alpha = RECAP_BAR_ALPHA
+    if (barIndex == RECAP_BAR_COUNT - 1) {
+        alpha = 1f
     }
-    val start = barIndex * RECAP_BAR_STAGGER
-    return ((progress - start) / RECAP_GROW_SHARE).coerceIn(0f, 1f)
+    drawRoundRect(
+        color = color.copy(alpha = color.alpha * alpha),
+        topLeft = Offset(left, baselineY - height),
+        size = Size(barWidth, height),
+        cornerRadius = CornerRadius(barWidth / 2f),
+    )
 }

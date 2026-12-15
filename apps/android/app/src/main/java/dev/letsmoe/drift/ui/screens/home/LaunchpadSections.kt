@@ -190,6 +190,7 @@ fun LaunchCardRow(
     Column(modifier = modifier) {
         SectionHeader(title = "Start something")
         LazyRow(
+            state = rememberStartPinnedRowState(cards.firstOrNull()?.key),
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {

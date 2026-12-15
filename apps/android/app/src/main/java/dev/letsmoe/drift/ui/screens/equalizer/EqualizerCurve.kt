@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -46,7 +45,7 @@ fun EqualizerCurve(gains: List<Float>, isEnabled: Boolean, modifier: Modifier = 
     val gridColor = DriftTheme.colors.border
     val zeroColor = DriftTheme.colors.borderStrong
 
-    Canvas(modifier = modifier.fillMaxWidth().height(170.dp)) {
+    Canvas(modifier = modifier.fillMaxWidth()) {
         val response = equalizerResponseDecibels(glidingGains, frequencies)
         drawGrid(gridColor, zeroColor)
         drawResponse(frequencies, response, lineColor)
