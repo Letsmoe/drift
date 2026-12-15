@@ -1,7 +1,6 @@
 package dev.letsmoe.drift.ui.screens.importing
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.letsmoe.drift.importing.ImportState
 import dev.letsmoe.drift.importing.ImportStep
+import dev.letsmoe.drift.ui.components.pressScaleClickable
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
@@ -34,7 +33,7 @@ fun ImportLibraryEntry(state: ImportState, onClick: () -> Unit, modifier: Modifi
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .pressScaleClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -55,27 +54,17 @@ fun ImportLibraryEntry(state: ImportState, onClick: () -> Unit, modifier: Modifi
                 overflow = TextOverflow.Ellipsis,
             )
             if (state.step == ImportStep.Running) {
-                RunningBar(state)
+                ImportProgressBar(state)
             }
         }
     }
-}
-
-@Composable
-private fun RunningBar(state: ImportState) {
-    val progress = state.progress
-    if (progress == null || progress.total == 0) {
-        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        return
-    }
-    LinearProgressIndicator(progress = { state.progressFraction }, modifier = Modifier.fillMaxWidth())
 }
 
 private fun title(state: ImportState): String {
     return when (state.step) {
         ImportStep.Running -> state.phaseLabel
         ImportStep.Done -> "Import finished"
-        else -> "Import from Spotify"
+        else -> "Import your library"
     }
 }
 
@@ -83,7 +72,7 @@ private fun subtitle(state: ImportState): String {
     return when (state.step) {
         ImportStep.Running -> runningSubtitle(state)
         ImportStep.Done -> "See summary"
-        else -> "Playlists, liked songs, albums and artists"
+        else -> "From YouTube Music or Spotify"
     }
 }
 

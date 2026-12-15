@@ -9,6 +9,7 @@ import dev.letsmoe.drift.core.model.ImportSourceKind
 import dev.letsmoe.drift.core.model.ImportSummary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +25,7 @@ class ImportController(
     private val core: DriftCore,
     private val fileStore: ImportFileStore,
     private val keepAlive: ImportKeepAlive,
+    private val browserSession: YouTubeBrowserSession,
     private val scope: CoroutineScope,
     private val onLibraryChanged: suspend () -> Unit,
 ) {
@@ -32,9 +34,93 @@ class ImportController(
 
     private var location = ""
     private var copiedFilePath: String? = null
+    private var loadJob: Job? = null
+    private var rejectedCookieHeader = ""
 
     init {
         scope.launch { fileStore.deleteAll() }
+        refreshAccount()
+    }
+
+    /** Reads the stored YouTube Music sign-in; it makes no network request. */
+    fun refreshAccount() {
+        scope.launch {
+            try {
+                val account = core.youTubeAccount()
+                mutableState.update { it.copy(account = account) }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                // Without a readable account the screens simply offer the sign-in.
+            }
+        }
+    }
+
+    /** Opens the sign-in browser on a clean login page. */
+    fun openSignIn() {
+        if (!canChooseSource()) {
+            return
+        }
+        scope.launch {
+            browserSession.clear()
+            rejectedCookieHeader = ""
+            mutableState.update {
+                it.copy(step = ImportStep.SignIn, errorMessage = "", signInErrorMessage = "", isCheckingSignIn = false)
+            }
+        }
+    }
+
+    fun closeSignIn() {
+        if (mutableState.value.step == ImportStep.SignIn) {
+            mutableState.update { it.copy(step = ImportStep.Source, signInErrorMessage = "", isCheckingSignIn = false) }
+        }
+    }
+
+    /** Call whenever the sign-in browser loaded something: once it holds a YouTube Music session, the core checks it. */
+    fun onSignInBrowserChanged() {
+        val current = mutableState.value
+        if (current.step != ImportStep.SignIn || current.isCheckingSignIn) {
+            return
+        }
+        val cookieHeader = browserSession.cookieHeader()
+        if (!holdsYouTubeSession(cookieHeader) || cookieHeader == rejectedCookieHeader) {
+            return
+        }
+        mutableState.update { it.copy(isCheckingSignIn = true, signInErrorMessage = "") }
+        scope.launch { signInWith(cookieHeader) }
+    }
+
+    fun signOut() {
+        scope.launch {
+            try {
+                core.youTubeSignOut()
+                browserSession.clear()
+                mutableState.update { it.copy(account = core.youTubeAccount(), errorMessage = "") }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                mutableState.update { it.copy(errorMessage = describe(error)) }
+            }
+        }
+    }
+
+    /** Reads the signed-in account's library and moves on to choosing what to import. */
+    fun previewAccount() {
+        if (!canChooseSource()) {
+            return
+        }
+        loadJob = scope.launch { loadAccountPreview() }
+    }
+
+    /** Re-syncs the whole account library without asking what to import. */
+    fun syncNow() {
+        if (!canChooseSource()) {
+            return
+        }
+        loadJob = scope.launch {
+            loadAccountPreview()
+            start()
+        }
     }
 
     /** Reads a public Spotify playlist or album link and moves on to choosing what to import. */
@@ -43,7 +129,7 @@ class ImportController(
         if (trimmedLink.isEmpty() || !canChooseSource()) {
             return
         }
-        scope.launch {
+        loadJob = scope.launch {
             location = trimmedLink
             loadPreview(ImportSourceKind.Url) { core.spotifyPreviewUrl(trimmedLink) }
         }
@@ -54,8 +140,9 @@ class ImportController(
         if (!canChooseSource()) {
             return
         }
-        scope.launch {
+        loadJob = scope.launch {
             mutableState.update { it.copy(step = ImportStep.Loading, errorMessage = "") }
+            deleteCopiedFile()
             val path = copyPickedFile(documentReference) ?: return@launch
             location = path
             copiedFilePath = path
@@ -101,15 +188,7 @@ class ImportController(
             it.copy(step = ImportStep.Running, progress = null, errorMessage = "", wasCancelled = false)
         }
         keepAlive.start()
-        scope.launch {
-            try {
-                core.spotifyImport(current.sourceKind, location, current.toOptions(), eventListener)
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (error: Exception) {
-                fail(error.message ?: error.javaClass.simpleName)
-            }
-        }
+        scope.launch { runImport(current) }
     }
 
     fun cancel() {
@@ -121,8 +200,9 @@ class ImportController(
         if (mutableState.value.step == ImportStep.Running) {
             return
         }
+        loadJob?.cancel()
         scope.launch { deleteCopiedFile() }
-        mutableState.value = ImportState()
+        mutableState.value = ImportState(account = mutableState.value.account)
     }
 
     /** Clears a finished import's summary once it has been read. */
@@ -137,13 +217,48 @@ class ImportController(
         return step == ImportStep.Source || step == ImportStep.Preview
     }
 
+    private suspend fun signInWith(cookieHeader: String) {
+        try {
+            val account = core.youTubeSignIn(cookieHeader)
+            // The core keeps the session now; the browser's copy is not needed any more.
+            browserSession.clear()
+            mutableState.update {
+                it.copy(step = ImportStep.Source, account = account, isCheckingSignIn = false, signInErrorMessage = "")
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            rejectedCookieHeader = cookieHeader
+            mutableState.update { it.copy(isCheckingSignIn = false, signInErrorMessage = describe(error)) }
+        }
+    }
+
+    private suspend fun runImport(current: ImportState) {
+        try {
+            if (current.isAccountSource) {
+                core.youTubeImport(current.toOptions(), eventListener)
+            } else {
+                core.spotifyImport(current.sourceKind, location, current.toOptions(), eventListener)
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            fail(describe(error))
+        }
+    }
+
+    private suspend fun loadAccountPreview() {
+        location = ""
+        loadPreview(ImportSourceKind.YouTubeAccount) { core.youTubePreview() }
+    }
+
     private suspend fun copyPickedFile(documentReference: String): String? {
         try {
             return fileStore.copyIntoWorkspace(documentReference)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: Exception) {
-            returnToSource(error.message ?: error.javaClass.simpleName)
+            returnToSource(ImportSourceKind.Export, describe(error))
             return null
         }
     }
@@ -161,17 +276,22 @@ class ImportController(
                 includeArtists = summary.artists > 0,
                 includeShows = summary.shows > 0,
                 selectedPlaylistKeys = summary.playlists.map { it.key }.toSet(),
+                account = mutableState.value.account,
             )
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: Exception) {
-            returnToSource(error.message ?: error.javaClass.simpleName)
+            returnToSource(sourceKind, describe(error))
         }
     }
 
-    private suspend fun returnToSource(message: String) {
+    private suspend fun returnToSource(sourceKind: ImportSourceKind, message: String) {
         deleteCopiedFile()
-        mutableState.value = ImportState(errorMessage = message)
+        mutableState.value = ImportState(
+            sourceKind = sourceKind,
+            errorMessage = message,
+            account = mutableState.value.account,
+        )
     }
 
     private suspend fun deleteCopiedFile() {
@@ -179,6 +299,8 @@ class ImportController(
         copiedFilePath = null
         fileStore.delete(path)
     }
+
+    private fun describe(error: Exception): String = error.message ?: error.javaClass.simpleName
 
     private val eventListener = object : ImportEventListener {
         override fun onProgress(progress: ImportProgress) {
@@ -199,6 +321,7 @@ class ImportController(
         scope.launch {
             deleteCopiedFile()
             mutableState.update { it.copy(step = ImportStep.Done, result = result, progress = null) }
+            refreshAccount()
             onLibraryChanged()
         }
     }

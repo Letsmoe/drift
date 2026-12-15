@@ -5,9 +5,12 @@ import dev.letsmoe.drift.core.model.ImportProgress
 import dev.letsmoe.drift.core.model.ImportResult
 import dev.letsmoe.drift.core.model.ImportSourceKind
 import dev.letsmoe.drift.core.model.ImportSummary
+import dev.letsmoe.drift.core.model.YouTubeAccountStatus
 
+/** The steps in the order the flow normally visits them; the screens animate by that order. */
 enum class ImportStep {
     Source,
+    SignIn,
     Loading,
     Preview,
     Running,
@@ -28,7 +31,19 @@ data class ImportState(
     val result: ImportResult? = null,
     val errorMessage: String = "",
     val wasCancelled: Boolean = false,
+    /** The stored YouTube Music sign-in; null until the first read. */
+    val account: YouTubeAccountStatus? = null,
+    /** Shown on the sign-in step while the core checks the cookies the browser collected. */
+    val isCheckingSignIn: Boolean = false,
+    val signInErrorMessage: String = "",
 ) {
+    val isSignedIn: Boolean
+        get() = account?.signedIn == true
+
+    /** True when the last error says the stored session no longer works. */
+    val sessionExpired: Boolean
+        get() = isAccountSource && errorMessage.contains(SESSION_EXPIRED_HINT)
+
     /** True while an import runs or its summary has not been read yet. */
     val hasBackgroundStatus: Boolean
         get() = step == ImportStep.Running || step == ImportStep.Done
@@ -88,6 +103,7 @@ data class ImportState(
     }
 
     private companion object {
+        const val SESSION_EXPIRED_HINT = "sign in again"
         val MATCHING_LABELS = mapOf(
             "tracks" to "Matching songs",
             "albums" to "Matching albums",

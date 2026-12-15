@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.letsmoe.drift.importing.ImportController
+import dev.letsmoe.drift.importing.ImportState
 import dev.letsmoe.drift.importing.ImportStep
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.LocalBottomOverlayPadding
@@ -34,7 +37,7 @@ private val ExportMimeTypes = arrayOf(
     "application/octet-stream",
 )
 
-/** The Spotify import flow: choose a source, pick what to bring over, watch it run, read the summary. */
+/** The import flow: choose a source, pick what to bring over, watch it run, read the summary. */
 @Composable
 fun ImportScreen() {
     val controller = LocalAppContainer.current.importController
@@ -47,6 +50,9 @@ fun ImportScreen() {
     }
     val startAfterNotificationChoice = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         controller.start()
+    }
+    val syncAfterNotificationChoice = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        controller.syncNow()
     }
     val context = LocalContext.current
 
@@ -64,37 +70,82 @@ fun ImportScreen() {
     }
 
     BackHandler {
-        if (state.step == ImportStep.Preview) {
-            controller.restart()
-            return@BackHandler
+        when (state.step) {
+            ImportStep.SignIn -> controller.closeSignIn()
+            ImportStep.Loading, ImportStep.Preview -> controller.restart()
+            else -> leave()
         }
-        leave()
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        DetailTopBar(title = "Import from Spotify", onBack = ::leave)
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = LocalBottomOverlayPadding.current + 16.dp),
-        ) {
-            when (state.step) {
-                ImportStep.Source -> sourceStep(
-                    errorMessage = state.errorMessage,
-                    onPreviewLink = controller::previewLink,
-                    onChooseFile = { filePicker.launch(ExportMimeTypes) },
-                )
-                ImportStep.Loading -> loadingStep()
-                ImportStep.Preview -> previewStep(state, controller, onBack = controller::restart, onImport = ::startImport)
-                ImportStep.Running -> runningStep(state, onCancel = controller::cancel)
-                ImportStep.Done -> doneStep(
-                    state = state,
-                    onOpenPlaylist = { playlistId ->
-                        controller.dismissFinished()
-                        navController.openLocalPlaylist(playlistId)
-                    },
-                    onDone = ::leave,
-                )
+    val sourceActions = SourceActions(
+        onSignIn = controller::openSignIn,
+        onSyncNow = {
+            if (isNotificationPermissionMissing(context)) {
+                syncAfterNotificationChoice.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                controller.syncNow()
             }
+        },
+        onChooseAccountContent = controller::previewAccount,
+        onSignOut = controller::signOut,
+        onPreviewLink = controller::previewLink,
+        onChooseFile = { filePicker.launch(ExportMimeTypes) },
+    )
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        DetailTopBar(title = "Import your library", onBack = ::leave)
+        AnimatedContent(
+            targetState = state,
+            contentKey = { snapshot -> snapshot.step },
+            transitionSpec = { importStepTransition() },
+            label = "importStep",
+            modifier = Modifier.fillMaxSize(),
+        ) { snapshot ->
+            ImportStepContent(
+                state = snapshot,
+                controller = controller,
+                sourceActions = sourceActions,
+                onImport = ::startImport,
+                onLeave = ::leave,
+                onOpenPlaylist = { playlistId ->
+                    controller.dismissFinished()
+                    navController.openLocalPlaylist(playlistId)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImportStepContent(
+    state: ImportState,
+    controller: ImportController,
+    sourceActions: SourceActions,
+    onImport: () -> Unit,
+    onLeave: () -> Unit,
+    onOpenPlaylist: (String) -> Unit,
+) {
+    if (state.step == ImportStep.SignIn) {
+        SignInStep(state = state, onPageChanged = controller::onSignInBrowserChanged)
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = LocalBottomOverlayPadding.current + 16.dp),
+    ) {
+        when (state.step) {
+            ImportStep.Source -> sourceStep(state, sourceActions)
+            ImportStep.Loading -> loadingStep()
+            ImportStep.Preview -> previewStep(
+                state = state,
+                controller = controller,
+                onBack = controller::restart,
+                onImport = onImport,
+                onSignInAgain = controller::openSignIn,
+            )
+            ImportStep.Running -> runningStep(state, onCancel = controller::cancel)
+            ImportStep.Done -> doneStep(state = state, onOpenPlaylist = onOpenPlaylist, onDone = onLeave)
+            ImportStep.SignIn -> Unit
         }
     }
 }
@@ -108,4 +159,3 @@ private fun isNotificationPermissionMissing(context: android.content.Context): B
         PackageManager.PERMISSION_GRANTED
     return !granted
 }
-

@@ -11,6 +11,7 @@ import dev.letsmoe.drift.core.DriftCore
 import dev.letsmoe.drift.importing.ImportController
 import dev.letsmoe.drift.importing.platform.ContentResolverImportFileStore
 import dev.letsmoe.drift.importing.platform.ServiceImportKeepAlive
+import dev.letsmoe.drift.importing.platform.WebViewYouTubeSession
 import dev.letsmoe.drift.downloads.DownloadNetworkPolicy
 import dev.letsmoe.drift.downloads.DownloadsState
 import dev.letsmoe.drift.downloads.platform.ConnectivityNetworkMonitor
@@ -43,6 +44,7 @@ class AppContainer(context: Context) {
         core = core,
         fileStore = ContentResolverImportFileStore(context),
         keepAlive = ServiceImportKeepAlive(context),
+        browserSession = WebViewYouTubeSession(),
         scope = applicationScope,
         onLibraryChanged = { libraryState.refreshAfterImport() },
     )

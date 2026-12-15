@@ -11,15 +11,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,20 +38,51 @@ import dev.letsmoe.drift.ui.theme.DriftTheme
 private const val SOURCE_HINT =
     "Bring a Spotify library over. Everything is matched to YouTube Music; no Spotify account is needed."
 
-internal fun LazyListScope.sourceStep(
-    errorMessage: String,
-    onPreviewLink: (String) -> Unit,
-    onChooseFile: () -> Unit,
-) {
+/** What the Source step does; the screen wires each to the [ImportController]. */
+internal class SourceActions(
+    val onSignIn: () -> Unit,
+    val onSyncNow: () -> Unit,
+    val onChooseAccountContent: () -> Unit,
+    val onSignOut: () -> Unit,
+    val onPreviewLink: (String) -> Unit,
+    val onChooseFile: () -> Unit,
+)
+
+internal fun LazyListScope.sourceStep(state: ImportState, actions: SourceActions) {
     item(key = "source") {
-        SourceStep(errorMessage = errorMessage, onPreviewLink = onPreviewLink, onChooseFile = onChooseFile)
+        SourceStep(state = state, actions = actions)
     }
 }
 
 @Composable
-private fun SourceStep(errorMessage: String, onPreviewLink: (String) -> Unit, onChooseFile: () -> Unit) {
+private fun SourceStep(state: ImportState, actions: SourceActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        YouTubeAccountSection(
+            state = state,
+            onSignIn = actions.onSignIn,
+            onSync = actions.onSyncNow,
+            onChoose = actions.onChooseAccountContent,
+            onSignOut = actions.onSignOut,
+        )
+        SpotifySection(
+            errorMessage = state.errorMessage,
+            showError = !state.isAccountSource,
+            onPreviewLink = actions.onPreviewLink,
+            onChooseFile = actions.onChooseFile,
+        )
+    }
+}
+
+@Composable
+private fun SpotifySection(
+    errorMessage: String,
+    showError: Boolean,
+    onPreviewLink: (String) -> Unit,
+    onChooseFile: () -> Unit,
+) {
     var link by rememberSaveable { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading("Spotify")
         BodyText(SOURCE_HINT)
         OutlinedTextField(
             value = link,
@@ -68,13 +95,15 @@ private fun SourceStep(errorMessage: String, onPreviewLink: (String) -> Unit, on
             modifier = Modifier.fillMaxWidth(),
         )
         DimText("Public links show at most 100 tracks per playlist.")
-        Button(onClick = { onPreviewLink(link) }, enabled = link.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+        SpringButton(onClick = { onPreviewLink(link) }, enabled = link.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             Text("Preview link")
         }
         Spacer(Modifier.height(8.dp))
         BodyText("For a whole library, pick a Spotify data export (zip or JSON) or an Exportify file (zip or CSV).")
-        OutlinedButton(onClick = onChooseFile, modifier = Modifier.fillMaxWidth()) { Text("Choose a file") }
-        ErrorText(errorMessage)
+        SpringOutlinedButton(onClick = onChooseFile, modifier = Modifier.fillMaxWidth()) { Text("Choose a file") }
+        if (showError) {
+            ErrorText(errorMessage)
+        }
     }
 }
 
@@ -91,10 +120,11 @@ internal fun LazyListScope.previewStep(
     controller: ImportController,
     onBack: () -> Unit,
     onImport: () -> Unit,
+    onSignInAgain: () -> Unit,
 ) {
     val summary = state.summary ?: return
     item(key = "preview-hint") {
-        BodyText("Choose what to bring over. Everything is matched to YouTube Music.")
+        BodyText(previewHint(state))
     }
     item(key = "count-liked") {
         CountRow("Liked Songs", summary.liked, state.includeLiked, controller::setIncludeLiked)
@@ -137,6 +167,9 @@ internal fun LazyListScope.previewStep(
                 BodyText("Import stopped. Tracks matched so far are remembered, so starting again continues quickly.")
             }
             ErrorText(state.errorMessage)
+            if (state.sessionExpired) {
+                SpringOutlinedButton(onClick = onSignInAgain) { Text("Sign in again") }
+            }
         }
     }
     item(key = "preview-actions") {
@@ -144,10 +177,17 @@ internal fun LazyListScope.previewStep(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         ) {
-            TextButton(onClick = onBack) { Text("Back") }
-            Button(onClick = onImport, enabled = state.canStart) { Text("Import") }
+            SpringTextButton(onClick = onBack) { Text("Back") }
+            SpringButton(onClick = onImport, enabled = state.canStart) { Text("Import") }
         }
     }
+}
+
+private fun previewHint(state: ImportState): String {
+    if (state.isAccountSource) {
+        return "Choose what to bring over from your YouTube Music library."
+    }
+    return "Choose what to bring over. Everything is matched to YouTube Music."
 }
 
 internal fun LazyListScope.runningStep(state: ImportState, onCancel: () -> Unit) {
@@ -160,20 +200,18 @@ internal fun LazyListScope.runningStep(state: ImportState, onCancel: () -> Unit)
                 DimText(progress.current)
             }
             DimText("You can leave this screen. The import keeps running and shows its progress in a notification.")
-            OutlinedButton(onClick = onCancel) { Text("Cancel import") }
+            SpringOutlinedButton(onClick = onCancel) { Text("Cancel import") }
         }
     }
 }
 
 @Composable
 private fun ProgressBar(state: ImportState) {
+    ImportProgressBar(state)
     val progress = state.progress
-    if (progress == null || progress.total == 0) {
-        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        return
+    if (progress != null && progress.total > 0) {
+        DimText("${progress.done} of ${progress.total}")
     }
-    LinearProgressIndicator(progress = { state.progressFraction }, modifier = Modifier.fillMaxWidth())
-    DimText("${progress.done} of ${progress.total}")
 }
 
 internal fun LazyListScope.doneStep(
@@ -193,7 +231,7 @@ internal fun LazyListScope.doneStep(
     )
     items(categoryRows.filter { (_, count) -> count.matched + count.unmatched > 0 }, key = { (label, _) -> "result-$label" }) {
             (label, count) ->
-        ResultRow(label = label, detail = categoryDetail(count), onClick = null)
+        ResultRow(label = label, detail = categoryDetail(count, state.isAccountSource), onClick = null)
     }
     if (result.playlists.isNotEmpty()) {
         item(key = "result-playlists") { SectionTitle("Playlists") }
@@ -212,7 +250,7 @@ internal fun LazyListScope.doneStep(
         }
     }
     item(key = "done-action") {
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text("Done") }
+        SpringButton(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text("Done") }
     }
 }
 
@@ -223,11 +261,16 @@ private fun playlistClickHandler(playlist: ImportPlaylistResult, onOpen: (String
     return { onOpen(playlist.playlistId) }
 }
 
-private fun categoryDetail(count: ImportCategoryCount): String {
-    if (count.unmatched == 0) {
-        return "${count.matched} matched"
+private fun categoryDetail(count: ImportCategoryCount, isAccountSource: Boolean): String {
+    // An account import brings exact items over, so nothing is "matched".
+    var doneWord = "matched"
+    if (isAccountSource) {
+        doneWord = "imported"
     }
-    return "${count.matched} matched, ${count.unmatched} not found"
+    if (count.unmatched == 0) {
+        return "${count.matched} $doneWord"
+    }
+    return "${count.matched} $doneWord, ${count.unmatched} not found"
 }
 
 private fun playlistDetail(playlist: ImportPlaylistResult): String {
@@ -307,17 +350,17 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun BodyText(text: String) {
+internal fun BodyText(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = DriftTheme.colors.textMuted)
 }
 
 @Composable
-private fun DimText(text: String) {
+internal fun DimText(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = DriftTheme.colors.textDim)
 }
 
 @Composable
-private fun ErrorText(message: String) {
+internal fun ErrorText(message: String) {
     if (message.isEmpty()) {
         return
     }
