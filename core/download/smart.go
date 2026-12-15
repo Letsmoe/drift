@@ -177,7 +177,8 @@ func (manager *Manager) smartPriorityTracks(ctx context.Context) ([]music.Track,
 	if err != nil {
 		return nil, err
 	}
-	played, err := manager.library.MostPlayedSongs(ctx, now.Add(-smartPlayWindow), now, smartTopPlayedCount)
+	// The end of a window is exclusive, so a play that began in this very millisecond needs the extra second.
+	played, err := manager.library.MostPlayedSongs(ctx, now.Add(-smartPlayWindow), now.Add(time.Second), smartTopPlayedCount)
 	if err != nil {
 		return nil, err
 	}

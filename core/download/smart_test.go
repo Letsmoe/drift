@@ -87,17 +87,14 @@ func smartIDs(t *testing.T, manager *Manager) []string {
 
 func waitForSmartIDs(t *testing.T, manager *Manager, want ...string) {
 	t.Helper()
-	waitFor(t, "the smart set to be "+join(want), func() bool {
-		return slices.Equal(smartIDs(t, manager), want)
-	})
-}
-
-func join(videoIDs []string) string {
-	text := ""
-	for _, videoID := range videoIDs {
-		text += videoID + " "
+	deadline := time.Now().Add(waitTimeout)
+	for time.Now().Before(deadline) {
+		if slices.Equal(smartIDs(t, manager), want) {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
-	return text
+	t.Fatalf("the smart set is %v, want %v", smartIDs(t, manager), want)
 }
 
 func enableSmart(t *testing.T, manager *Manager) {
