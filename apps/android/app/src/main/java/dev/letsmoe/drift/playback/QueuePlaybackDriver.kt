@@ -48,6 +48,12 @@ class QueuePlaybackDriver(
     private var loadJob: Job? = null
     private var hasInitialState = false
 
+    /** Set while an end-of-song stop moves the queue on: the next entry is shown, not started. */
+    private var restOnNextEntry = false
+
+    /** The entry the queue shows but the player does not hold; play loads it. */
+    private var restingEntryId: Long? = null
+
     /** While the jam's party speaker plays, the schedule drives the player and the queue does not. */
     private var partySuspended = false
 
@@ -161,7 +167,9 @@ class QueuePlaybackDriver(
         }
     }
 
-    private fun needsLoad(entry: QueueEntry): Boolean = entry.id != loadedEntryId || events.errorMessage.value.isNotEmpty()
+    private fun needsLoad(entry: QueueEntry): Boolean {
+        return entry.id != loadedEntryId || entry.id == restingEntryId || events.errorMessage.value.isNotEmpty()
+    }
 
     private fun applyState(state: QueueState) {
         if (partySuspended) {
@@ -182,6 +190,11 @@ class QueuePlaybackDriver(
         if (entry.id == advancingFromEntryId) {
             return
         }
+        if (entry.id != loadedEntryId && restOnNextEntry) {
+            restOnNextEntry = false
+            showWithoutPlaying(entry)
+            return
+        }
         if (entry.id != loadedEntryId) {
             loadEntry(entry)
             return
@@ -189,9 +202,17 @@ class QueuePlaybackDriver(
         syncPreparedEntry(state)
     }
 
+    // Empties the player like unload(), but remembers the entry so play loads it from the start.
+    private fun showWithoutPlaying(entry: QueueEntry) {
+        unload()
+        loadedEntryId = entry.id
+        restingEntryId = entry.id
+    }
+
     private fun loadEntry(entry: QueueEntry) {
         reportProgress(completed = false)
         loadedEntryId = entry.id
+        restingEntryId = null
         playerEntryId = null
         preparedEntryId = null
         events.clearError()
@@ -306,6 +327,7 @@ class QueuePlaybackDriver(
         reportProgress(completed = false)
         loadJob?.cancel()
         loadedEntryId = null
+        restingEntryId = null
         playerEntryId = null
         preparedEntryId = null
         events.clearError()
@@ -321,7 +343,7 @@ class QueuePlaybackDriver(
     private suspend fun trackEnded() {
         reportProgress(completed = true)
         if (sleepTimer.consumeSongEnd()) {
-            stopAtEnd()
+            advanceAndRest()
             return
         }
         val endedEntryId = core.queueState.value.currentEntry?.id
@@ -335,6 +357,26 @@ class QueuePlaybackDriver(
                 restartCurrent(step.state)
             }
         } catch (error: Exception) {
+            fail(describe(error))
+        }
+    }
+
+    /**
+     * End-of-song sleep timer: the queue moves to the next entry, which is shown but not started.
+     * Where it cannot move (end of queue, repeat one) the ended song stays, paused at its start.
+     */
+    private suspend fun advanceAndRest() {
+        val endedEntryId = core.queueState.value.currentEntry?.id
+        restOnNextEntry = true
+        try {
+            val step = core.queueAdvance()
+            val newEntryId = step.state.currentEntry?.id
+            if (!SleepTimerPlanner.restsOnNextEntry(endedEntryId, step.moved, newEntryId)) {
+                restOnNextEntry = false
+                stopAtEnd()
+            }
+        } catch (error: Exception) {
+            restOnNextEntry = false
             fail(describe(error))
         }
     }
