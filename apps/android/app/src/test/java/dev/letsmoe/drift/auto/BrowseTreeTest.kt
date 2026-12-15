@@ -1,5 +1,6 @@
 package dev.letsmoe.drift.auto
 
+import dev.letsmoe.drift.core.model.AlbumPage
 import dev.letsmoe.drift.core.model.Artist
 import dev.letsmoe.drift.core.model.HistoryEntry
 import dev.letsmoe.drift.core.model.Item
@@ -7,6 +8,7 @@ import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.PlaylistSummary
 import dev.letsmoe.drift.core.model.RecommendedItem
 import dev.letsmoe.drift.core.model.RecommendedRow
+import dev.letsmoe.drift.core.model.SavedItem
 import dev.letsmoe.drift.core.model.Shelf
 import dev.letsmoe.drift.core.model.Thumbnail
 import dev.letsmoe.drift.core.model.Track
@@ -32,16 +34,92 @@ class BrowseTreeTest {
     fun rootOffersEveryFolderWhenTheCarHasRoom() {
         val ids = tree.rootChildren(Int.MAX_VALUE).map { node -> node.mediaId }
 
-        assertEquals(listOf("home", "liked", "playlists", "downloads", "recent"), ids)
+        assertEquals(listOf("home", "liked", "playlists", "downloads", "recent", "albums", "artists"), ids)
+        assertTrue(tree.overflowFolders(Int.MAX_VALUE).isEmpty())
     }
 
     @Test
-    fun rootFoldsRecentIntoHomeWhenTheCarShowsFourTabs() {
+    fun rootFoldsTheLastFoldersIntoHomeWhenTheCarShowsFourTabs() {
         val ids = tree.rootChildren(4).map { node -> node.mediaId }
-        val homeChildren = tree.homeChildren(emptyList(), includeRecent = tree.foldsRecentIntoHome(4))
+        val homeChildren = tree.homeChildren(emptyList(), tree.overflowFolders(4))
 
         assertEquals(listOf("home", "liked", "playlists", "downloads"), ids)
-        assertEquals(listOf("recent"), homeChildren.map { node -> node.mediaId })
+        assertEquals(listOf("recent", "albums", "artists"), homeChildren.map { node -> node.mediaId })
+    }
+
+    @Test
+    fun aCarWithFiveTabsKeepsRecentInTheRootAndFoldsAlbumsAndArtists() {
+        assertEquals(5, tree.rootChildren(5).size)
+        assertEquals(listOf(FolderKind.Albums, FolderKind.Artists), tree.overflowFolders(5))
+    }
+
+    @Test
+    fun everyFolderIsInTheRootOrInHomeNeverBoth() {
+        for (limit in 1..8) {
+            val inRoot = tree.rootChildren(limit).map { node -> node.mediaId }
+            val inHome = tree.overflowFolders(limit).map { kind -> BrowseIds.folder(BrowseTarget.Folder(kind)) }
+
+            assertEquals(7, (inRoot + inHome).toSet().size)
+            assertEquals(7, (inRoot + inHome).size)
+        }
+    }
+
+    @Test
+    fun homeListsTheFoldedFoldersBeforeItsRows() {
+        val rows = listOf(RecommendedRow(key = "r1", title = "Row", items = listOf(RecommendedItem(track("a")))))
+
+        val ids = tree.homeChildren(rows, listOf(FolderKind.Albums)).map { node -> node.mediaId }
+
+        assertEquals(listOf("albums", "row:r1"), ids)
+    }
+
+    @Test
+    fun albumsAndArtistsAreBrowsableAndPlayableWithTheirCover() {
+        val saved = listOf(
+            SavedItem(Item(ItemKind.Album, "MPREb_1", "Album One", "Artist", listOf(Thumbnail("https://img/1", 300, 300)))),
+            SavedItem(Item(ItemKind.Artist, "UC1", "Artist One", "Artist")),
+            SavedItem(Item(ItemKind.Podcast, "P1", "Show")),
+        )
+
+        val albums = tree.albumNodes(saved)
+        val artists = tree.artistNodes(saved)
+
+        assertEquals(listOf("album:MPREb_1"), albums.map { node -> node.mediaId })
+        assertEquals("https://img/1", albums.single().artworkUrl)
+        assertEquals("Artist", albums.single().subtitle)
+        assertEquals(listOf("artist:UC1"), artists.map { node -> node.mediaId })
+        assertTrue((albums + artists).all { node -> node.isBrowsable && node.isPlayable && !node.isSong })
+    }
+
+    @Test
+    fun savedFoldersNeverListMoreThanTheLimitNorRepeatAnItem() {
+        val saved = (1..MAX_ITEMS_PER_FOLDER + 20).map { number -> SavedItem(Item(ItemKind.Album, "a$number", "A$number")) }
+
+        assertEquals(MAX_ITEMS_PER_FOLDER, tree.albumNodes(saved).size)
+        assertEquals(1, tree.albumNodes(listOf(saved.first(), saved.first())).size)
+    }
+
+    @Test
+    fun anAlbumsSongsFallBackToTheAlbumCover() {
+        val page = AlbumPage(
+            id = "MPREb_1",
+            thumbnails = listOf(Thumbnail("https://img/album", 500, 500)),
+            tracks = listOf(Track(videoId = "a", title = "A"), track("b", "https://img/b")),
+        )
+        val folder = BrowseTarget.Folder(FolderKind.Album, "MPREb_1")
+
+        val nodes = tree.albumSongNodes(folder, page)
+
+        assertEquals(listOf("album:MPREb_1|a", "album:MPREb_1|b"), nodes.map { node -> node.mediaId })
+        assertEquals(listOf("https://img/album", "https://img/b"), nodes.map { node -> node.artworkUrl })
+    }
+
+    @Test
+    fun playingAnAlbumOrArtistQueuesItsListWithThePhonesContext() {
+        val tracks = listOf(track("a"), track("b"))
+
+        assertEquals(PlayRequest(tracks, 0, "album:MPREb_1"), tree.playRequest(BrowseIds.parse("album:MPREb_1")!!, tracks))
+        assertEquals(PlayRequest(tracks, 1, "artist:UC1"), tree.playRequest(BrowseIds.parse("artist:UC1|b")!!, tracks))
     }
 
     @Test

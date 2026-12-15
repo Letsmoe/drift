@@ -17,6 +17,21 @@ class BrowseIdsTest {
         assertRoundTrip(BrowseTarget.Folder(FolderKind.Playlists), "playlists")
         assertRoundTrip(BrowseTarget.Folder(FolderKind.Downloads), "downloads")
         assertRoundTrip(BrowseTarget.Folder(FolderKind.Recent), "recent")
+        assertRoundTrip(BrowseTarget.Folder(FolderKind.Albums), "albums")
+        assertRoundTrip(BrowseTarget.Folder(FolderKind.Artists), "artists")
+    }
+
+    @Test
+    fun albumAndArtistFoldersRoundTripWithTheirIds() {
+        val album = BrowseTarget.Folder(FolderKind.Album, "MPREb_x1")
+        val artist = BrowseTarget.Folder(FolderKind.Artist, "UCabc")
+
+        assertEquals("album:MPREb_x1", BrowseIds.album("MPREb_x1"))
+        assertEquals("artist:UCabc", BrowseIds.artist("UCabc"))
+        assertEquals(album, BrowseIds.parse(BrowseIds.folder(album)))
+        assertEquals(artist, BrowseIds.parse(BrowseIds.folder(artist)))
+        assertEquals(BrowseTarget.Song(album, "vid"), BrowseIds.parse(BrowseIds.song(album, "vid")))
+        assertEquals(BrowseTarget.Song(artist, "vid"), BrowseIds.parse("artist:UCabc|vid"))
     }
 
     @Test
@@ -54,6 +69,9 @@ class BrowseIdsTest {
         assertNull(BrowseIds.parse(""))
         assertNull(BrowseIds.parse("unknown"))
         assertNull(BrowseIds.parse("playlist:"))
+        assertNull(BrowseIds.parse("album:"))
+        assertNull(BrowseIds.parse("artist:"))
+        assertNull(BrowseIds.parse("artist:|vid"))
         assertNull(BrowseIds.parse("liked|"))
         assertNull(BrowseIds.parse("nowhere|vid"))
     }

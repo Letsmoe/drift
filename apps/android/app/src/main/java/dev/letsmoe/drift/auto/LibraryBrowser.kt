@@ -25,15 +25,18 @@ class LibraryBrowser(
 
     private suspend fun folderChildren(folder: BrowseTarget.Folder, rootChildrenLimit: Int): List<BrowseNode> {
         return when (folder.kind) {
-            FolderKind.Home -> homeChildren(tree.foldsRecentIntoHome(rootChildrenLimit))
+            FolderKind.Home -> homeChildren(tree.overflowFolders(rootChildrenLimit))
             FolderKind.Playlists -> tree.playlistNodes(core.playlists())
+            FolderKind.Albums -> tree.albumNodes(core.savedItems())
+            FolderKind.Artists -> tree.artistNodes(core.savedItems())
+            FolderKind.Album -> tree.albumSongNodes(folder, core.album(folder.argument))
             else -> tree.songNodes(folder, songsOf(folder))
         }
     }
 
-    private suspend fun homeChildren(includeRecent: Boolean): List<BrowseNode> {
+    private suspend fun homeChildren(overflow: List<FolderKind>): List<BrowseNode> {
         val rows = core.recommendedRows(HOME_ROW_LIMIT, HOME_ITEMS_PER_ROW)
-        return tree.homeChildren(rows, includeRecent)
+        return tree.homeChildren(rows, overflow)
     }
 
     /** The songs of a list in play order, which is what a played item queues. */
@@ -43,9 +46,11 @@ class LibraryBrowser(
             FolderKind.Downloads -> core.downloadedTracks()
             FolderKind.Recent -> tree.recentSongs(core.history("", RECENT_HISTORY_LIMIT).entries)
             FolderKind.Playlist -> core.libraryPlaylist(folder.argument).entries.map { entry -> entry.track }
+            FolderKind.Album -> core.album(folder.argument).tracks
+            FolderKind.Artist -> core.artist(folder.argument).topSongs
             FolderKind.Row -> tree.songsOfRow(core.recommendedRows(HOME_ROW_LIMIT, HOME_ITEMS_PER_ROW), folder.argument)
             FolderKind.Search -> searchSongs(folder.argument)
-            FolderKind.Home, FolderKind.Playlists -> emptyList()
+            FolderKind.Home, FolderKind.Playlists, FolderKind.Albums, FolderKind.Artists -> emptyList()
         }
     }
 
@@ -82,8 +87,14 @@ class LibraryBrowser(
         return when (folder.kind) {
             FolderKind.Playlist -> playlistItem(folder)
             FolderKind.Row -> rowItem(folder)
+            FolderKind.Album -> savedItem(folder, tree.albumNodes(core.savedItems()))
+            FolderKind.Artist -> savedItem(folder, tree.artistNodes(core.savedItems()))
             else -> tree.folderNode(folder.kind)
         }
+    }
+
+    private fun savedItem(folder: BrowseTarget.Folder, nodes: List<BrowseNode>): BrowseNode? {
+        return nodes.firstOrNull { node -> node.mediaId == BrowseIds.folder(folder) }
     }
 
     private suspend fun playlistItem(folder: BrowseTarget.Folder): BrowseNode? {
