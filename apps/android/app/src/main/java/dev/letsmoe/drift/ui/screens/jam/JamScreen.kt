@@ -30,9 +30,11 @@ import dev.letsmoe.drift.core.model.JamRole
 import dev.letsmoe.drift.core.model.JamState
 import dev.letsmoe.drift.jam.JamController
 import dev.letsmoe.drift.jam.jamPermissionsFor
+import dev.letsmoe.drift.notifications.NotificationReason
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.components.DetailTopBar
+import dev.letsmoe.drift.ui.components.rememberNotificationPermissionAsk
 import dev.letsmoe.drift.ui.navigation.EmphasizedEasing
 import dev.letsmoe.drift.ui.navigation.openSearchForJam
 
@@ -53,10 +55,12 @@ fun JamScreen() {
     val name by controller.name.collectAsStateWithLifecycle()
     val hostQueue by container.playerController.queue.collectAsStateWithLifecycle()
     val withLocalNetwork = rememberLocalNetworkGate()
+    val withNotifications = rememberNotificationPermissionAsk(NotificationReason.Jam)
+    val beforeOpeningJam: (() -> Unit) -> Unit = { action -> withLocalNetwork { withNotifications(action) } }
 
     ShowJamErrors(controller)
     BrowseWhileIdle(controller, isIdle = state.role == JamRole.None, withLocalNetwork = withLocalNetwork)
-    JoinPendingInvite(controller, withLocalNetwork)
+    JoinPendingInvite(controller, beforeOpeningJam)
 
     Column(modifier = Modifier.fillMaxSize()) {
         DetailTopBar(title = "Jam", onBack = { navController.popBackStack() })
@@ -74,9 +78,9 @@ fun JamScreen() {
                     name = name,
                     nearby = state.nearby,
                     actions = JamIdleActions(
-                        onHost = { withLocalNetwork { controller.host() } },
-                        onJoinNearby = { nearbyId -> withLocalNetwork { controller.joinNearby(nearbyId) } },
-                        onJoinCode = { code -> withLocalNetwork { controller.join(code) } },
+                        onHost = { beforeOpeningJam { controller.host() } },
+                        onJoinNearby = { nearbyId -> beforeOpeningJam { controller.joinNearby(nearbyId) } },
+                        onJoinCode = { code -> beforeOpeningJam { controller.join(code) } },
                         onNameChange = controller::setName,
                     ),
                 )
