@@ -35,6 +35,9 @@ const (
 	// CollectionSmart is the computed set of the most played songs and new likes
 	// that fit the storage limit; its ID is SmartID.
 	CollectionSmart CollectionKind = "smart"
+	// CollectionSmartPlaylist is a smart playlist of the library, identified by its ID. It is
+	// always kept: its tracks are whatever its rules select at the time.
+	CollectionSmartPlaylist CollectionKind = "smartplaylist"
 )
 
 // LikedID is the ID of the single CollectionLikes collection.

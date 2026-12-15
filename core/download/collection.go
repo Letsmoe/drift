@@ -110,7 +110,7 @@ func (manager *Manager) syncCollection(ctx context.Context, ref CollectionRef, k
 	if keep != nil {
 		keepValue = *keep
 	}
-	if ref.Kind == CollectionSmart {
+	if ref.Kind == CollectionSmart || ref.Kind == CollectionSmartPlaylist {
 		keepValue = true
 	}
 	return manager.applyCollection(ctx, ref, current, keepValue)
@@ -291,6 +291,8 @@ func (manager *Manager) Collections(ctx context.Context) ([]Collection, error) {
 }
 
 // handleLibraryChange keeps kept local collections in sync with edits to likes and playlists.
+// Plays are left out on purpose: a smart playlist that refreshed on every play would
+// drop the song being played from "not played for 30 days" while it is still playing.
 func (manager *Manager) handleLibraryChange(change library.Change) {
 	var refs []CollectionRef
 	switch change.Kind {
@@ -301,6 +303,8 @@ func (manager *Manager) handleLibraryChange(change library.Change) {
 		}
 	case library.ChangePlaylist:
 		refs = []CollectionRef{{Kind: CollectionLocalPlaylist, ID: change.ID}}
+	case library.ChangeSmartPlaylist:
+		refs = []CollectionRef{{Kind: CollectionSmartPlaylist, ID: change.ID}}
 	default:
 		return
 	}
@@ -310,7 +314,25 @@ func (manager *Manager) handleLibraryChange(change library.Change) {
 		for _, ref := range refs {
 			manager.refreshIfKept(ref)
 		}
+		if change.Kind == library.ChangeLikes || change.Kind == library.ChangePlaylist {
+			manager.refreshKeptSmartPlaylists()
+		}
 	}()
+}
+
+// refreshKeptSmartPlaylists re-reads every downloaded smart playlist, as likes and
+// playlist edits can change what their rules select.
+func (manager *Manager) refreshKeptSmartPlaylists() {
+	collections, err := manager.Collections(manager.ctx)
+	if err != nil {
+		manager.logger.Warn("download: list collections", "error", err)
+		return
+	}
+	for _, collection := range collections {
+		if collection.Kind == CollectionSmartPlaylist {
+			manager.refreshIfKept(CollectionRef{Kind: collection.Kind, ID: collection.ID})
+		}
+	}
 }
 
 func (manager *Manager) refreshIfKept(ref CollectionRef) {
