@@ -28,11 +28,12 @@ class ResumePlannerTest {
     }
 
     @Test
-    fun playLoadsARestingEntryAndAfterAnError() {
-        assertEquals(PlayAction.LoadAndPlay, play(entryId = 4, loadedEntryId = 4, restingEntryId = 4))
+    fun playLoadsAgainAfterAnError() {
         assertEquals(PlayAction.LoadAndPlay, play(entryId = 4, loadedEntryId = 4, hasError = true))
+        assertEquals(PlayAction.LoadAndPlay, play(entryId = 4, loadedEntryId = 4, pausedEntryId = 4, hasError = true))
     }
 
+    // The entry an end-of-song stop or a party end rests on is already in the player, so play must not load it again.
     @Test
     fun playStartsAnEntryLoadedPausedWithoutLoadingItAgain() {
         assertEquals(PlayAction.StartLoadedEntry, play(entryId = 4, loadedEntryId = 4, pausedEntryId = 4))
@@ -41,21 +42,13 @@ class ResumePlannerTest {
     @Test
     fun playJustResumesAnEntryThePlayerHolds() {
         assertEquals(PlayAction.ResumePlayer, play(entryId = 4, loadedEntryId = 4))
-    }
-
-    // After a party, the entry the driver rests on used to count as loaded with an empty player.
-    @Test
-    fun anEntryOnlyMarkedLoadedByAPartyEndIsNotResumedOnAnEmptyPlayer() {
-        val action = ResumePlanner.afterParty(currentEntryId = 4, playingEntryId = null)
-        assertEquals(AfterPartyAction.LoadPaused, action)
-        assertEquals(PlayAction.StartLoadedEntry, play(entryId = 4, loadedEntryId = 4, pausedEntryId = 4))
+        assertEquals(PlayAction.ResumePlayer, play(entryId = 4, loadedEntryId = 4, pausedEntryId = 3))
     }
 
     private fun play(
         entryId: Long,
         loadedEntryId: Long?,
-        restingEntryId: Long? = null,
         pausedEntryId: Long? = null,
         hasError: Boolean = false,
-    ): PlayAction = ResumePlanner.playAction(entryId, loadedEntryId, restingEntryId, pausedEntryId, hasError)
+    ): PlayAction = ResumePlanner.playAction(entryId, loadedEntryId, pausedEntryId, hasError)
 }

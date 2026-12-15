@@ -39,11 +39,10 @@ object ResumePlanner {
     fun playAction(
         entryId: Long,
         loadedEntryId: Long?,
-        restingEntryId: Long?,
         pausedEntryId: Long?,
         hasError: Boolean,
     ): PlayAction {
-        if (entryId != loadedEntryId || entryId == restingEntryId || hasError) {
+        if (entryId != loadedEntryId || hasError) {
             return PlayAction.LoadAndPlay
         }
         if (entryId == pausedEntryId) {

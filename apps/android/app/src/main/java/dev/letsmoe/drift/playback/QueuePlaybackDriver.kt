@@ -55,8 +55,8 @@ class QueuePlaybackDriver(
     /** Set while an end-of-song stop moves the queue on: the next entry is shown, not started. */
     private var restOnNextEntry = false
 
-    /** The entry the queue shows but the player does not hold; play loads it. */
-    private var restingEntryId: Long? = null
+    /** The entry the player holds paused with no play started; the first play starts the play record. */
+    private var pausedEntryId: Long? = null
 
     /** The entry the player holds paused with no play started; the first play starts the play record. */
     private var pausedEntryId: Long? = null
@@ -161,7 +161,6 @@ class QueuePlaybackDriver(
         val current = core.queueState.value.currentEntry
         preparedEntryId = null
         advancingFromEntryId = null
-        restingEntryId = null
         pausedEntryId = null
         val action = ResumePlanner.afterParty(current?.id, keepPlayingEntryId)
         if (action == AfterPartyAction.KeepPlaying && current != null) {
@@ -189,7 +188,6 @@ class QueuePlaybackDriver(
         val action = ResumePlanner.playAction(
             entryId = entry.id,
             loadedEntryId = loadedEntryId,
-            restingEntryId = restingEntryId,
             pausedEntryId = pausedEntryId,
             hasError = events.errorMessage.value.isNotEmpty(),
         )
@@ -262,7 +260,7 @@ class QueuePlaybackDriver(
         }
         if (entry.id != loadedEntryId && restOnNextEntry) {
             restOnNextEntry = false
-            showWithoutPlaying(entry)
+            loadEntryPaused(entry)
             return
         }
         if (entry.id != loadedEntryId) {
@@ -270,13 +268,6 @@ class QueuePlaybackDriver(
             return
         }
         syncPreparedEntry(state)
-    }
-
-    // Empties the player like unload(), but remembers the entry so play loads it from the start.
-    private fun showWithoutPlaying(entry: QueueEntry) {
-        unload()
-        loadedEntryId = entry.id
-        restingEntryId = entry.id
     }
 
     private fun loadEntry(entry: QueueEntry) {
@@ -295,7 +286,6 @@ class QueuePlaybackDriver(
             reporter.discard()
         }
         loadedEntryId = entry.id
-        restingEntryId = null
         pausedEntryId = null
         playerEntryId = null
         preparedEntryId = null
@@ -426,7 +416,6 @@ class QueuePlaybackDriver(
         reportProgress(completed = false)
         loadJob?.cancel()
         loadedEntryId = null
-        restingEntryId = null
         pausedEntryId = null
         playerEntryId = null
         preparedEntryId = null
