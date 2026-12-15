@@ -43,6 +43,7 @@ import dev.letsmoe.drift.ui.components.rememberItemOpener
 import dev.letsmoe.drift.ui.screens.detail.DetailLoadState
 import dev.letsmoe.drift.ui.screens.detail.DetailScaffold
 import dev.letsmoe.drift.ui.screens.detail.detailListPadding
+import dev.letsmoe.drift.ui.screens.hole.RabbitHoleButton
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
 private const val POPULAR_COLLAPSED_COUNT = 5
@@ -103,20 +104,23 @@ private fun ArtistActions(artistId: String, page: ArtistPage, context: String) {
         subtitle = "Artist",
         thumbnails = page.thumbnails,
     )
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        FollowButton(item = artistItem)
-        CollectionMoreButton(title = page.name, tracks = page.topSongs)
-        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-            RoundPlayButton(
-                isPlaying = isPlaying,
-                onClick = { playerController.playContext(page.topSongs, context) },
-                contentDescription = "Play ${page.name}",
-            )
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FollowButton(item = artistItem)
+            CollectionMoreButton(title = page.name, tracks = page.topSongs)
+            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+                RoundPlayButton(
+                    isPlaying = isPlaying,
+                    onClick = { playerController.playContext(page.topSongs, context) },
+                    contentDescription = "Play ${page.name}",
+                )
+            }
         }
+        RabbitHoleButton(artistId = artistId, modifier = Modifier.padding(horizontal = 16.dp))
     }
 }
 

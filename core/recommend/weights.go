@@ -215,6 +215,33 @@ const (
 	discoverListenSeconds = 15.0
 )
 
+// Rabbit hole (a chain of related artists, see StartHole).
+const (
+	// holeCandidatesPerStep is how many related artists a step offers, the
+	// chosen one included.
+	holeCandidatesPerStep = 4
+	// holeTracksPerStep is how many top songs a step carries.
+	holeTracksPerStep = 3
+	// holeFirstSteps is how many steps a new hole has, the seed artist
+	// included; HoleExtensionSteps is how many a queue's autoplay and the
+	// screen's scrolling add at a time.
+	holeFirstSteps     = 5
+	HoleExtensionSteps = 2
+	// holeRefillLimit caps how many steps a chosen branch rebuilds at once; the
+	// chain extends lazily from there.
+	holeRefillLimit = 6
+	// holeProbeLimit is how many candidates without a playable song are skipped
+	// before a step gives up.
+	holeProbeLimit = 6
+	// A related artist scores weight * noveltyAlignment minus its position on
+	// the shelf times holePositionPenalty, with the weight
+	// holeNoveltyBase + holeNoveltySteer * steering.Novelty: unknown artists
+	// lead by default, known ones when the steering asks for familiar music.
+	holeNoveltyBase     = 0.5
+	holeNoveltySteer    = 0.8
+	holePositionPenalty = 0.05
+)
+
 // Output shaping.
 const (
 	// feedCacheTTL is how long a ranked feed serves later pages (offset > 0),

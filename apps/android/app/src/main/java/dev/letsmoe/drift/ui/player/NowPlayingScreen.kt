@@ -65,6 +65,7 @@ import dev.letsmoe.drift.ui.components.TrackActionSheet
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.navigation.openAlbum
 import dev.letsmoe.drift.ui.navigation.openArtist
+import dev.letsmoe.drift.ui.navigation.openRabbitHole
 import dev.letsmoe.drift.ui.player.lyrics.NowPlayingStage
 import dev.letsmoe.drift.ui.theme.Canvas
 import dev.letsmoe.drift.ui.theme.DriftTheme
@@ -230,6 +231,10 @@ private fun MoreSheet(entry: QueueEntry, onDismiss: () -> Unit, onClose: () -> U
         onOpenArtist = { artist ->
             onClose()
             navController.openArtist(artist.id)
+        },
+        onOpenRabbitHole = { artist ->
+            onClose()
+            navController.openRabbitHole(artist.id)
         },
     )
 }

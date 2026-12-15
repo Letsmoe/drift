@@ -54,6 +54,7 @@ import dev.letsmoe.drift.ui.screens.localplaylist.LocalPlaylistScreen
 import dev.letsmoe.drift.ui.screens.playlist.PlaylistScreen
 import dev.letsmoe.drift.ui.screens.podcast.PodcastScreen
 import dev.letsmoe.drift.ui.screens.podcasts.PodcastsScreen
+import dev.letsmoe.drift.ui.screens.hole.RabbitHoleScreen
 import dev.letsmoe.drift.ui.screens.recap.RecapScreen
 import dev.letsmoe.drift.ui.screens.search.SearchScreen
 import dev.letsmoe.drift.ui.screens.settings.SettingsScreen
@@ -211,6 +212,7 @@ private fun AppNavHost(navController: androidx.navigation.NavHostController) {
         screen<Routes.Album> { entry -> AlbumScreen(albumId = entry.toRoute<Routes.Album>().id) }
         screen<Routes.Playlist> { entry -> PlaylistScreen(playlistId = entry.toRoute<Routes.Playlist>().id) }
         screen<Routes.Artist> { entry -> ArtistScreen(artistId = entry.toRoute<Routes.Artist>().id) }
+        screen<Routes.RabbitHole> { entry -> RabbitHoleScreen(artistId = entry.toRoute<Routes.RabbitHole>().artistId) }
         screen<Routes.Podcast> { entry -> PodcastScreen(podcastId = entry.toRoute<Routes.Podcast>().id) }
         screen<Routes.LikedSongs> { LikedSongsScreen() }
         screen<Routes.Import> { ImportScreen() }

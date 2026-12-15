@@ -17,6 +17,10 @@ fun NavController.openArtist(browseId: String) {
     navigate(Routes.Artist(browseId))
 }
 
+fun NavController.openRabbitHole(artistId: String) {
+    navigate(Routes.RabbitHole(artistId))
+}
+
 fun NavController.openPodcast(browseId: String) {
     navigate(Routes.Podcast(browseId))
 }
