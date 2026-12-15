@@ -8,10 +8,11 @@ enum class QueueGesture { Remove, PlayNext, Reorder }
 /**
  * The gestures an entry accepts. [queuePosition] and [currentIndex] are indices into the whole
  * queue: played entries and the current one accept nothing, and the entry right after the current
- * one is already next, so swiping it to play next would do nothing.
+ * one is already next, so swiping it to play next would do nothing. A [isReadOnly] queue (the host's,
+ * seen by a party speaker guest) accepts none.
  */
-fun gesturesFor(queuePosition: Int, currentIndex: Int): Set<QueueGesture> {
-    if (currentIndex < 0 || queuePosition <= currentIndex) {
+fun gesturesFor(queuePosition: Int, currentIndex: Int, isReadOnly: Boolean = false): Set<QueueGesture> {
+    if (isReadOnly || currentIndex < 0 || queuePosition <= currentIndex) {
         return emptySet()
     }
     if (queuePosition == currentIndex + 1) {

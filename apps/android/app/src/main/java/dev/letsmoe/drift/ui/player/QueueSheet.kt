@@ -82,13 +82,16 @@ private val FooterHeight = 56.dp
  * The play queue: the current entry in accent, then "Next up" and the autoplay entries; shuffle,
  * repeat and autoplay toggles at the bottom. Upcoming entries are swiped left to remove (with an
  * undo) and right to play next, dragged by the handle to reorder, or tapped to jump. Gestures apply
- * to a local copy at once and are sent to the core when they finish.
+ * to a local copy at once and are sent to the core when they finish. For a party speaker guest it
+ * shows the host's queue read-only, with a note instead of the toggles and a way to add songs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QueueSheet(onDismiss: () -> Unit) {
+fun QueueSheet(onDismiss: () -> Unit, onAddSongs: () -> Unit) {
     val player = LocalAppContainer.current.playerController
-    val queue by player.queue.collectAsStateWithLifecycle()
+    val queueView by player.queueView.collectAsStateWithLifecycle()
+    val queue = queueView.state
+    val isReadOnly = queueView.isHostQueue
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -116,18 +119,23 @@ fun QueueSheet(onDismiss: () -> Unit) {
     ) {
         Box(modifier = Modifier.fillMaxHeight(0.92f).navigationBarsPadding()) {
             Column(modifier = Modifier.fillMaxSize()) {
-                QueueHeader(onClear = {
+                QueueHeader(isReadOnly = isReadOnly, onClear = {
                     player.clearQueue()
                     onDismiss()
                 })
                 QueueList(
                     queue = queue,
                     player = player,
+                    isReadOnly = isReadOnly,
                     onRemoved = ::offerUndo,
                     onSteer = { showSteer = true },
                     modifier = Modifier.weight(1f),
                 )
-                QueueFooter(queue = queue, player = player, onSteer = { showSteer = true })
+                if (isReadOnly) {
+                    HostQueueFooter(onAddSongs = onAddSongs)
+                } else {
+                    QueueFooter(queue = queue, player = player, onSteer = { showSteer = true })
+                }
             }
             SnackbarHost(
                 hostState = snackbarHostState,
@@ -141,7 +149,7 @@ fun QueueSheet(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun QueueHeader(onClear: () -> Unit) {
+private fun QueueHeader(isReadOnly: Boolean, onClear: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -150,7 +158,9 @@ private fun QueueHeader(onClear: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text("Queue", style = MaterialTheme.typography.titleLarge)
-        TextButton(onClick = onClear) { Text("Clear queue") }
+        if (!isReadOnly) {
+            TextButton(onClick = onClear) { Text("Clear queue") }
+        }
     }
 }
 
@@ -158,6 +168,7 @@ private fun QueueHeader(onClear: () -> Unit) {
 private fun QueueList(
     queue: QueueState,
     player: PlayerController,
+    isReadOnly: Boolean,
     onRemoved: (Track, Int) -> Unit,
     onSteer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -195,7 +206,9 @@ private fun QueueList(
         upcoming = moveToFront(upcoming, entry.id)
         player.move(entry.id, queue.index + 1)
     }
-    RemoveDismissedAutoplay(queue, player)
+    if (!isReadOnly) {
+        RemoveDismissedAutoplay(queue, player)
+    }
 
     LazyColumn(state = lazyListState, modifier = modifier) {
         if (nowPlaying != null) {
@@ -208,14 +221,15 @@ private fun QueueList(
         items(upcoming.size, key = { position -> upcoming[position].id }) { position ->
             val entry = upcoming[position]
             ReorderableQueueItem(reorderableState, entry.id) { isDragging ->
-                val gestures = gesturesFor(queue.index + 1 + position, queue.index)
+                val gestures = gesturesFor(queue.index + 1 + position, queue.index, isReadOnly)
                 UpcomingRow(
                     entry = entry,
                     isDragging = isDragging,
                     gestures = gestures,
                     showsAutoplayLabel = startsAutoplaySection(upcoming, position),
-                    onSteer = onSteer,
-                    onJump = { player.jump(entry.id) },
+                    // Steering shapes the autoplay of this phone's own queue only.
+                    onSteer = onSteer.takeUnless { isReadOnly },
+                    onJump = { jumpUnlessReadOnly(player, entry, isReadOnly) },
                     onRemove = { remove(entry) },
                     onPlayNext = { playNext(entry) },
                     dragHandle = dragHandle(haptics) { commitDrop(entry.id) },
@@ -223,6 +237,13 @@ private fun QueueList(
             }
         }
     }
+}
+
+private fun jumpUnlessReadOnly(player: PlayerController, entry: QueueEntry, isReadOnly: Boolean) {
+    if (isReadOnly) {
+        return
+    }
+    player.jump(entry.id)
 }
 
 @Composable
@@ -279,22 +300,29 @@ private fun QueueSectionTitle(title: String) {
 
 /** "Autoplay" with a Steer button that bends what the next picks look like. */
 @Composable
-private fun AutoplaySectionTitle(onSteer: () -> Unit) {
-    val steering by LocalAppContainer.current.steeringState.steering.collectAsStateWithLifecycle()
+private fun AutoplaySectionTitle(onSteer: (() -> Unit)?) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text("Autoplay", style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = onSteer) {
-            Icon(
-                imageVector = DriftIcons.Steer.select(!steering.isNeutral),
-                contentDescription = null,
-                modifier = Modifier.padding(end = 6.dp).size(18.dp),
-            )
-            Text("Steer")
+        if (onSteer != null) {
+            SteerButton(onSteer)
         }
+    }
+}
+
+@Composable
+private fun SteerButton(onSteer: () -> Unit) {
+    val steering by LocalAppContainer.current.steeringState.steering.collectAsStateWithLifecycle()
+    TextButton(onClick = onSteer) {
+        Icon(
+            imageVector = DriftIcons.Steer.select(!steering.isNeutral),
+            contentDescription = null,
+            modifier = Modifier.padding(end = 6.dp).size(18.dp),
+        )
+        Text("Steer")
     }
 }
 
@@ -338,7 +366,7 @@ private fun UpcomingRow(
     isDragging: Boolean,
     gestures: Set<QueueGesture>,
     showsAutoplayLabel: Boolean,
-    onSteer: () -> Unit,
+    onSteer: (() -> Unit)?,
     onJump: () -> Unit,
     onRemove: () -> Unit,
     onPlayNext: () -> Unit,
@@ -413,6 +441,27 @@ private fun liftTarget(isDragging: Boolean): Float {
         return 1f
     }
     return 0f
+}
+
+/** What replaces the toggles for a party speaker guest: the queue is the host's, but songs can still be added. */
+@Composable
+private fun HostQueueFooter(onAddSongs: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(DriftTheme.colors.surfaceRaised)
+            .padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "The host controls the queue",
+            style = MaterialTheme.typography.bodyMedium,
+            color = DriftTheme.colors.textDim,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onAddSongs) { Text("Add songs") }
+    }
 }
 
 @Composable

@@ -14,7 +14,9 @@ import dev.letsmoe.drift.core.model.RepeatMode
 import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.era.EraSeedKind
 import dev.letsmoe.drift.jam.PlayerView
+import dev.letsmoe.drift.jam.QueueView
 import dev.letsmoe.drift.jam.playerViewOf
+import dev.letsmoe.drift.jam.queueViewOf
 import dev.letsmoe.drift.playback.PlaybackEvents
 import dev.letsmoe.drift.playback.PlaybackService
 import dev.letsmoe.drift.vibe.vibeContext
@@ -61,6 +63,12 @@ class PlayerController(
         combine(queue, core.jamState, mutablePlayerVideoId) { queueState, jamState, playerVideoId ->
             playerViewOf(queueState, jamState, playerVideoId)
         }.stateIn(scope, SharingStarted.Eagerly, PlayerView(null, ""))
+
+    /** The queue the queue sheet shows: the phone's own, or the host's (read-only) for a party speaker guest. */
+    val queueView: StateFlow<QueueView> =
+        combine(queue, core.jamState) { queueState, jamState ->
+            queueViewOf(queueState, jamState)
+        }.stateIn(scope, SharingStarted.Eagerly, QueueView(QueueState.Empty, isHostQueue = false))
 
     val currentEntry: StateFlow<QueueEntry?> =
         playerView.map { view -> view.entry }.stateIn(scope, SharingStarted.Eagerly, null)

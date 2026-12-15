@@ -66,6 +66,7 @@ import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.navigation.openAlbum
 import dev.letsmoe.drift.ui.navigation.openArtist
 import dev.letsmoe.drift.ui.navigation.openRabbitHole
+import dev.letsmoe.drift.ui.navigation.openSearchForJam
 import dev.letsmoe.drift.ui.player.lyrics.NowPlayingStage
 import dev.letsmoe.drift.ui.theme.Canvas
 import dev.letsmoe.drift.ui.theme.DriftTheme
@@ -126,6 +127,7 @@ fun NowPlayingScreen(onClose: () -> Unit, sharedCover: Modifier, modifier: Modif
     val player = LocalAppContainer.current.playerController
     val playContext by player.playContext.collectAsStateWithLifecycle()
     val currentEntry by player.currentEntry.collectAsStateWithLifecycle()
+    val navController = LocalNavController.current
     val entry = currentEntry
     if (entry == null) {
         return
@@ -196,7 +198,14 @@ fun NowPlayingScreen(onClose: () -> Unit, sharedCover: Modifier, modifier: Modif
     }
 
     if (showQueue) {
-        QueueSheet(onDismiss = { showQueue = false })
+        QueueSheet(
+            onDismiss = { showQueue = false },
+            onAddSongs = {
+                showQueue = false
+                onClose()
+                navController.openSearchForJam()
+            },
+        )
     }
     if (showMore) {
         MoreSheet(entry = entry, onDismiss = { showMore = false }, onClose = onClose)
