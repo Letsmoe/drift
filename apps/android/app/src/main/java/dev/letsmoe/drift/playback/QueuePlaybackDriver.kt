@@ -54,6 +54,9 @@ class QueuePlaybackDriver(
     /** The entry the queue shows but the player does not hold; play loads it. */
     private var restingEntryId: Long? = null
 
+    /** The entry the player holds paused with no play started; the first play starts the play record. */
+    private var pausedEntryId: Long? = null
+
     /** While the jam's party speaker plays, the schedule drives the player and the queue does not. */
     private var partySuspended = false
 
@@ -103,14 +106,17 @@ class QueuePlaybackDriver(
 
     /**
      * The party speaker ended. A host's song that is playing carries on under the queue; otherwise the
-     * player is emptied and the queue is shown, not started, like after an Activity restart.
+     * queue's current entry is loaded paused at its start, so the notification stays and play works.
      */
     fun resumeAfterParty(keepPlayingEntryId: Long?) {
         partySuspended = false
         val current = core.queueState.value.currentEntry
         preparedEntryId = null
         advancingFromEntryId = null
-        if (current != null && current.id == keepPlayingEntryId) {
+        restingEntryId = null
+        pausedEntryId = null
+        val action = ResumePlanner.afterParty(current?.id, keepPlayingEntryId)
+        if (action == AfterPartyAction.KeepPlaying && current != null) {
             loadedEntryId = current.id
             playerEntryId = current.id
             syncPreparedEntry(core.queueState.value)
@@ -118,17 +124,37 @@ class QueuePlaybackDriver(
         }
         player.stop()
         player.clearMediaItems()
-        loadedEntryId = current?.id
         playerEntryId = null
+        loadedEntryId = null
+        if (action == AfterPartyAction.LoadPaused && current != null) {
+            loadEntryPaused(current)
+        }
     }
 
     /** Play from the notification, session or UI; loads the entry first when nothing is loaded yet. */
     fun play() {
         val entry = core.queueState.value.currentEntry
-        if (entry != null && needsLoad(entry)) {
-            loadEntry(entry)
+        if (entry == null) {
+            player.play()
             return
         }
+        val action = ResumePlanner.playAction(
+            entryId = entry.id,
+            loadedEntryId = loadedEntryId,
+            restingEntryId = restingEntryId,
+            pausedEntryId = pausedEntryId,
+            hasError = events.errorMessage.value.isNotEmpty(),
+        )
+        when (action) {
+            PlayAction.LoadAndPlay -> loadEntry(entry)
+            PlayAction.StartLoadedEntry -> startLoadedEntry(entry)
+            PlayAction.ResumePlayer -> player.play()
+        }
+    }
+
+    private fun startLoadedEntry(entry: QueueEntry) {
+        pausedEntryId = null
+        reporter.start(entry, core.queueState.value.context)
         player.play()
     }
 
@@ -165,10 +191,6 @@ class QueuePlaybackDriver(
         } catch (error: Exception) {
             fail(describe(error))
         }
-    }
-
-    private fun needsLoad(entry: QueueEntry): Boolean {
-        return entry.id != loadedEntryId || entry.id == restingEntryId || events.errorMessage.value.isNotEmpty()
     }
 
     private fun applyState(state: QueueState) {
@@ -210,21 +232,46 @@ class QueuePlaybackDriver(
     }
 
     private fun loadEntry(entry: QueueEntry) {
-        reportProgress(completed = false)
+        loadIntoPlayer(entry, startPlaying = true)
+    }
+
+    /** Loads the entry and leaves it paused; no play is recorded until the user presses play. */
+    private fun loadEntryPaused(entry: QueueEntry) {
+        loadIntoPlayer(entry, startPlaying = false)
+    }
+
+    private fun loadIntoPlayer(entry: QueueEntry, startPlaying: Boolean) {
+        if (startPlaying) {
+            reportProgress(completed = false)
+        } else {
+            reporter.discard()
+        }
         loadedEntryId = entry.id
         restingEntryId = null
+        pausedEntryId = null
         playerEntryId = null
         preparedEntryId = null
         events.clearError()
-        reporter.start(entry, core.queueState.value.context)
+        if (startPlaying) {
+            reporter.start(entry, core.queueState.value.context)
+        } else {
+            pausedEntryId = entry.id
+        }
         loadJob?.cancel()
         loadJob = scope.launch {
             val resumeMs = lookUpResumeMs(entry)
             // The loudness gain is known before the song is set, so it never starts at the wrong level.
             gains.get(entry.track.videoId)
+            if (!startPlaying) {
+                player.pause()
+            }
             player.setMediaItem(buildMediaItem(entry), resumeMs)
             player.prepare()
-            player.play()
+            // Play pressed while the load was running clears pausedEntryId (see startLoadedEntry).
+            val stillPaused = !startPlaying && pausedEntryId == entry.id
+            if (!stillPaused) {
+                player.play()
+            }
             playerEntryId = entry.id
             syncPreparedEntry(core.queueState.value)
         }
@@ -328,6 +375,7 @@ class QueuePlaybackDriver(
         loadJob?.cancel()
         loadedEntryId = null
         restingEntryId = null
+        pausedEntryId = null
         playerEntryId = null
         preparedEntryId = null
         events.clearError()
