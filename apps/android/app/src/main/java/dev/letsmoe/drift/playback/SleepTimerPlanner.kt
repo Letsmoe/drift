@@ -127,4 +127,15 @@ object SleepTimerPlanner {
 
     /** True when the song that just ended is the one the timer waits for, so nothing may play after it. */
     fun stopsAfterSong(state: SleepTimerState): Boolean = state is SleepTimerState.EndOfSong
+
+    /**
+     * Where the queue rests after an end-of-song stop: on the next entry when the queue moved to a
+     * different one, otherwise (end of queue, repeat one) on the song that ended.
+     */
+    fun restsOnNextEntry(endedEntryId: Long?, queueMoved: Boolean, newEntryId: Long?): Boolean {
+        if (!queueMoved || newEntryId == null) {
+            return false
+        }
+        return newEntryId != endedEntryId
+    }
 }

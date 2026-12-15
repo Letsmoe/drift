@@ -145,6 +145,22 @@ class SleepTimerPlannerTest {
     }
 
     @Test
+    fun endOfSongRestsOnTheNextEntryWhenTheQueueMoved() {
+        assertTrue(SleepTimerPlanner.restsOnNextEntry(endedEntryId = 1, queueMoved = true, newEntryId = 2))
+    }
+
+    @Test
+    fun endOfSongStaysOnTheEndedSongAtTheEndOfTheQueue() {
+        assertFalse(SleepTimerPlanner.restsOnNextEntry(endedEntryId = 1, queueMoved = false, newEntryId = 1))
+        assertFalse(SleepTimerPlanner.restsOnNextEntry(endedEntryId = 1, queueMoved = false, newEntryId = null))
+    }
+
+    @Test
+    fun endOfSongStaysOnTheEndedSongWithRepeatOne() {
+        assertFalse(SleepTimerPlanner.restsOnNextEntry(endedEntryId = 1, queueMoved = true, newEntryId = 1))
+    }
+
+    @Test
     fun offStaysOff() {
         val tick = SleepTimerPlanner.tick(SleepTimerState.Off, situation(nowMs = 0))
         assertEquals(SleepTimerState.Off, tick.state)
