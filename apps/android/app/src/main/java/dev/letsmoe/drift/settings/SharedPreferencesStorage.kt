@@ -24,6 +24,12 @@ class SharedPreferencesStorage(context: Context) : SettingsStorage {
         return preferences.getInt(key, 0)
     }
 
+    override fun readString(key: String): String? = preferences.getString(key, null)
+
+    override fun writeString(key: String, value: String) {
+        preferences.edit().putString(key, value).apply()
+    }
+
     override fun writeBoolean(key: String, value: Boolean) {
         preferences.edit().putBoolean(key, value).apply()
     }

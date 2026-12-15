@@ -1,5 +1,6 @@
 package dev.letsmoe.drift.settings
 
+import dev.letsmoe.drift.sound.EqualizerSettings
 import kotlinx.coroutines.flow.StateFlow
 
 /** Allowed crossfade lengths; the same limits and default as the desktop app. */
@@ -29,6 +30,16 @@ interface SettingsStore {
      * milliseconds, to line it up with the other phones by ear. Kept per device.
      */
     val partyOffsetMillis: StateFlow<Int>
+
+    /** Whether quiet and loud songs are brought to about the same level. On by default. */
+    val normalizeVolume: StateFlow<Boolean>
+
+    /** The equaliser: off and flat by default. */
+    val equalizer: StateFlow<EqualizerSettings>
+
+    fun setNormalizeVolume(enabled: Boolean)
+
+    fun setEqualizer(settings: EqualizerSettings)
 
     fun setCrossfadeEnabled(enabled: Boolean)
 
