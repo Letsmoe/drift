@@ -33,4 +33,12 @@ class SleepTimerLabelsTest {
         assertEquals("End of song", sleepTimerText(SleepTimerState.EndOfSong(1), 0))
         assertEquals("", sleepTimerText(SleepTimerState.Off, 0))
     }
+
+    @Test
+    fun toolLabelIsShortForEachTimerKind() {
+        assertEquals("Sleep", sleepToolLabel(SleepTimerState.Off, 0))
+        assertEquals("5:00", sleepToolLabel(SleepTimerState.Countdown(0), 300))
+        assertEquals("Fading", sleepToolLabel(SleepTimerState.Fading(0), 0))
+        assertEquals("Song end", sleepToolLabel(SleepTimerState.EndOfSong(1), 0))
+    }
 }

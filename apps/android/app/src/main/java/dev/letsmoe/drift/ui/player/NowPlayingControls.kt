@@ -160,29 +160,3 @@ private fun PlayPauseCircle(isPlaying: Boolean, isBuffering: Boolean, onClick: (
         Icon(icon.filled, contentDescription = if (isPlaying) "Pause" else "Play", tint = Color.Black, modifier = Modifier.size(34.dp))
     }
 }
-
-/** Autoplay toggle on the left, lyrics and sleep timer in the middle, queue button on the right. */
-@Composable
-internal fun NowPlayingBottomRow(isLyricsOpen: Boolean, onToggleLyrics: () -> Unit, onOpenQueue: () -> Unit) {
-    val player = LocalAppContainer.current.playerController
-    val queue by player.queue.collectAsStateWithLifecycle()
-    val autoplayTint = if (queue.autoplay) MaterialTheme.colorScheme.primary else DriftTheme.colors.textMuted
-    val lyricsTint = if (isLyricsOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = { player.setAutoplay(!queue.autoplay) }) {
-            Icon(DriftIcons.Infinity.outline, contentDescription = "Autoplay", tint = autoplayTint)
-        }
-        IconButton(onClick = onToggleLyrics) {
-            Icon(DriftIcons.Lyrics.select(isLyricsOpen), contentDescription = "Lyrics", tint = lyricsTint)
-        }
-        SleepTimerButton()
-        IconButton(onClick = onOpenQueue) {
-            Icon(DriftIcons.Queue.outline, contentDescription = "Queue")
-        }
-    }
-}

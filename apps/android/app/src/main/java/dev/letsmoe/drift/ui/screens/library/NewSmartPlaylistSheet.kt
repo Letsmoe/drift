@@ -1,7 +1,6 @@
 package dev.letsmoe.drift.ui.screens.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,43 +44,6 @@ import dev.letsmoe.drift.ui.theme.DriftTheme
 import kotlinx.coroutines.launch
 
 private const val CUSTOM_CARD_INDEX = 4
-
-/** The Library's "New smart playlist" row; opens [NewSmartPlaylistSheet]. */
-@Composable
-fun NewSmartPlaylistEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = DriftIcons.Sparkle.filled,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(26.dp),
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text("New smart playlist", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-            Text(
-                text = "Fills itself from rules",
-                style = MaterialTheme.typography.bodySmall,
-                color = DriftTheme.colors.textDim,
-                maxLines = 1,
-            )
-        }
-    }
-}
 
 /** Offers the built-in smart playlists as cards, and a card to write the rules yourself. */
 @Composable

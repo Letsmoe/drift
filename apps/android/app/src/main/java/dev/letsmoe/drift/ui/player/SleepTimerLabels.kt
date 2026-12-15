@@ -45,6 +45,20 @@ internal fun sleepTimerText(state: SleepTimerState, secondsLeft: Long): String {
     return ""
 }
 
+/** The short label under the sleep tool on Now Playing: "Sleep" while off, else the time left in a few characters. */
+internal fun sleepToolLabel(state: SleepTimerState, secondsLeft: Long): String {
+    if (state is SleepTimerState.Countdown) {
+        return formatSleepRemaining(secondsLeft)
+    }
+    if (state is SleepTimerState.Fading) {
+        return "Fading"
+    }
+    if (state is SleepTimerState.EndOfSong) {
+        return "Song end"
+    }
+    return "Sleep"
+}
+
 /** Whole seconds left on a timed timer, refreshed while it runs; 0 when there is no time to show. */
 @Composable
 internal fun rememberSleepSecondsLeft(timer: SleepTimer, state: SleepTimerState): Long {

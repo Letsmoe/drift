@@ -8,6 +8,8 @@ import com.adamglin.phosphoricons.fill.ArrowLeft as FillArrowleft
 import com.adamglin.phosphoricons.fill.ArrowUpLeft as FillArrowupleft
 import com.adamglin.phosphoricons.regular.ArrowUpLeft as RegularArrowupleft
 import com.adamglin.phosphoricons.regular.ArrowLeft as RegularArrowleft
+import com.adamglin.phosphoricons.fill.Equalizer as FillEqualizer
+import com.adamglin.phosphoricons.regular.Equalizer as RegularEqualizer
 import com.adamglin.phosphoricons.fill.BookmarkSimple as FillBookmarksimple
 import com.adamglin.phosphoricons.regular.BookmarkSimple as RegularBookmarksimple
 import com.adamglin.phosphoricons.fill.Books as FillBooks
@@ -165,5 +167,6 @@ object DriftIcons {
     val Hidden = DriftIcon(PhosphorIcons.Regular.RegularEyeslash, PhosphorIcons.Fill.FillEyeslash)
     val Sparkle = DriftIcon(PhosphorIcons.Regular.RegularSparkle, PhosphorIcons.Fill.FillSparkle)
     val Calendar = DriftIcon(PhosphorIcons.Regular.RegularCalendarblank, PhosphorIcons.Fill.FillCalendarblank)
+    val Equalizer = DriftIcon(PhosphorIcons.Regular.RegularEqualizer, PhosphorIcons.Fill.FillEqualizer)
     val Bookmark =DriftIcon(PhosphorIcons.Regular.RegularBookmarksimple, PhosphorIcons.Fill.FillBookmarksimple)
 }
