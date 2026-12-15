@@ -7,15 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -34,12 +28,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.letsmoe.drift.core.DriftCore
 import dev.letsmoe.drift.core.model.Album
 import dev.letsmoe.drift.core.model.Artist
 import dev.letsmoe.drift.core.model.ItemKind
-import dev.letsmoe.drift.core.model.PlaylistSummary
 import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.ui.LocalAppContainer
@@ -183,11 +175,6 @@ private suspend fun startRadio(core: DriftCore, player: PlayerController, seed: 
 
 @Composable
 private fun TrackSheetHeader(track: Track, kind: ItemKind, modifier: Modifier = Modifier) {
-    val library = LocalAppContainer.current.libraryState
-    val likedVideoIds by library.likedVideoIds.collectAsStateWithLifecycle()
-    LaunchedEffect(track.videoId) { library.ensureRatings(listOf(track.videoId)) }
-    val isLiked = track.videoId in likedVideoIds
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -211,13 +198,7 @@ private fun TrackSheetHeader(track: Track, kind: ItemKind, modifier: Modifier = 
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = { library.toggleLike(track, kind) }) {
-            Icon(
-                imageVector = DriftIcons.Heart.select(isLiked),
-                contentDescription = "Like",
-                tint = if (isLiked) MaterialTheme.colorScheme.primary else DriftTheme.colors.textMuted,
-            )
-        }
+        LikeButton(track = track, kind = kind, idleTint = DriftTheme.colors.textMuted)
     }
 }
 
@@ -255,87 +236,6 @@ private fun ArtistPickerDialog(artists: List<Artist>, onPick: (Artist) -> Unit, 
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
-}
-
-/** Lists the user's playlists plus "New playlist"; picking one adds [tracks] to it. */
-@Composable
-fun PlaylistPickerSheet(tracks: List<Track>, onDismiss: () -> Unit) {
-    val library = LocalAppContainer.current.libraryState
-    val playlists by library.playlists.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    // Outlives the sheet or dialog, which closes right after starting the work.
-    val scope = LocalAppContainer.current.applicationScope
-    var showNewPlaylistDialog by remember { mutableStateOf(false) }
-
-    fun addTo(playlist: PlaylistSummary, dismiss: () -> Unit) {
-        scope.launch {
-            try {
-                library.addToPlaylist(playlist.id, tracks)
-                Toast.makeText(context, "Saved to ${playlist.name}", Toast.LENGTH_SHORT).show()
-            } catch (error: Exception) {
-                Toast.makeText(context, error.message ?: "Could not save", Toast.LENGTH_SHORT).show()
-            }
-        }
-        dismiss()
-    }
-
-    FloatingSheet(onDismiss = onDismiss) { dismiss ->
-        Text(
-            text = "Save to playlist",
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-        )
-        SheetDivider()
-        ActionRow(DriftIcons.Add, "New playlist", { showNewPlaylistDialog = true })
-        LazyColumn(modifier = Modifier.height(280.dp)) {
-            items(playlists, key = { playlist -> playlist.id }) { playlist ->
-                PlaylistPickerRow(playlist = playlist, onClick = { addTo(playlist, dismiss) })
-            }
-        }
-    }
-
-    if (showNewPlaylistDialog) {
-        NewPlaylistDialog(
-            onDismiss = { showNewPlaylistDialog = false },
-            onCreate = { name ->
-                showNewPlaylistDialog = false
-                scope.launch {
-                    try {
-                        val created = library.createPlaylist(name)
-                        library.addToPlaylist(created.id, tracks)
-                        Toast.makeText(context, "Saved to $name", Toast.LENGTH_SHORT).show()
-                    } catch (error: Exception) {
-                        Toast.makeText(context, error.message ?: "Could not save", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                onDismiss()
-            },
-        )
-    }
-}
-
-@Composable
-private fun PlaylistPickerRow(playlist: PlaylistSummary, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 8.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Cover(playlist.thumbnails, size = 40.dp, shape = RoundedCornerShape(6.dp))
-        Column {
-            Text(playlist.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                text = "${playlist.trackCount} songs",
-                style = MaterialTheme.typography.bodySmall,
-                color = DriftTheme.colors.textDim,
-            )
-        }
-    }
 }
 
 /** Asks for a playlist name; [onCreate] receives the trimmed, non-empty name. */

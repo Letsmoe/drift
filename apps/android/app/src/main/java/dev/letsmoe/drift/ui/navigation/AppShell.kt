@@ -5,6 +5,10 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -30,6 +34,7 @@ import androidx.navigation.toRoute
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.LocalBottomOverlayPadding
 import dev.letsmoe.drift.ui.LocalNavController
+import dev.letsmoe.drift.ui.LocalSnackbarHostState
 import dev.letsmoe.drift.ui.player.MiniPlayer
 import dev.letsmoe.drift.ui.player.NowPlayingOverlay
 import dev.letsmoe.drift.ui.player.rememberNowPlayingArtColors
@@ -68,9 +73,11 @@ fun AppShell() {
     val density = LocalDensity.current
     val isPlayerShown = isNowPlayingOpen && currentTrack != null
     val artColors = rememberNowPlayingArtColors()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     CompositionLocalProvider(
         LocalNavController provides navController,
+        LocalSnackbarHostState provides snackbarHostState,
         LocalBottomOverlayPadding provides overlayHeight,
         LocalArtColors provides artColors,
     ) {
@@ -97,9 +104,25 @@ fun AppShell() {
                     sharedTransitionScope = this@SharedTransitionLayout,
                     onClose = { isNowPlayingOpen = false },
                 )
+                AppSnackbarHost(
+                    hostState = snackbarHostState,
+                    isPlayerShown = isPlayerShown,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
         }
     }
+}
+
+// Sits above the mini player and tab bar, or above the system bar while Now Playing covers them.
+@Composable
+private fun AppSnackbarHost(hostState: SnackbarHostState, isPlayerShown: Boolean, modifier: Modifier) {
+    // The dock height already includes the system navigation bar.
+    var placement = modifier.padding(bottom = LocalBottomOverlayPadding.current)
+    if (isPlayerShown) {
+        placement = modifier.navigationBarsPadding()
+    }
+    SnackbarHost(hostState = hostState, modifier = placement)
 }
 
 // The tab that owns the current destination; detail pages keep the tab they were opened from.
