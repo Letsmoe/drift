@@ -76,10 +76,10 @@ func (manager *Manager) RefreshKept(ctx context.Context) {
 	}
 	for _, collection := range collections {
 		ref := CollectionRef{Kind: collection.Kind, ID: collection.ID}
-		if !collection.Keep || !manager.mayRefreshOnItsOwn(ref) {
+		if !collection.Keep {
 			continue
 		}
-		err = manager.RefreshCollection(ctx, ref)
+		err = manager.refreshOnItsOwn(ctx, ref)
 		if err != nil {
 			manager.logger.Warn("download: refresh collection", "kind", ref.Kind, "id", ref.ID, "error", err)
 		}
@@ -91,7 +91,22 @@ func (manager *Manager) RefreshKept(ctx context.Context) {
 func (manager *Manager) syncCollection(ctx context.Context, ref CollectionRef, keep *bool) error {
 	manager.syncMutex.Lock()
 	defer manager.syncMutex.Unlock()
+	return manager.syncCollectionLocked(ctx, ref, keep)
+}
 
+// refreshOnItsOwn is a refresh nobody asked for (startup, interval, library edits).
+// The policy is checked under the sync lock: a refresh that waited for the lock while
+// downloads got vetoed must not queue anything.
+func (manager *Manager) refreshOnItsOwn(ctx context.Context, ref CollectionRef) error {
+	manager.syncMutex.Lock()
+	defer manager.syncMutex.Unlock()
+	if !manager.mayRefreshOnItsOwn(ref) {
+		return nil
+	}
+	return manager.syncCollectionLocked(ctx, ref, nil)
+}
+
+func (manager *Manager) syncCollectionLocked(ctx context.Context, ref CollectionRef, keep *bool) error {
 	existing, found, err := manager.Collection(ctx, ref)
 	if err != nil {
 		return err
@@ -339,10 +354,10 @@ func (manager *Manager) refreshKeptSmartPlaylists() {
 
 func (manager *Manager) refreshIfKept(ref CollectionRef) {
 	collection, found, err := manager.Collection(manager.ctx, ref)
-	if err != nil || !found || !collection.Keep || !manager.mayRefreshOnItsOwn(ref) {
+	if err != nil || !found || !collection.Keep {
 		return
 	}
-	err = manager.RefreshCollection(manager.ctx, ref)
+	err = manager.refreshOnItsOwn(manager.ctx, ref)
 	if err != nil {
 		manager.logger.Warn("download: sync collection", "kind", ref.Kind, "id", ref.ID, "error", err)
 	}

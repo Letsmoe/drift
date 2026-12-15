@@ -334,6 +334,10 @@ func TestSmartSetDoesNotGrowWhileDownloadsAreVetoedUntilTheyAreAllowed(t *testin
 	manager := fixture.startManager()
 	enableSmart(t, manager)
 	waitForSmartIDs(t, manager)
+	// Let the startup refresh finish: one already running when the veto lands may still
+	// read the library, which is harmless (nothing downloads while vetoed) but not what
+	// this test is about.
+	time.Sleep(50 * time.Millisecond)
 	manager.SetAllowDownloads(false)
 
 	like(t, fixture, fixture.track("fresh"))
