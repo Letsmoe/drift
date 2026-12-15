@@ -17,8 +17,11 @@ import dev.letsmoe.drift.downloads.DownloadNetworkPolicy
 import dev.letsmoe.drift.downloads.DownloadsState
 import dev.letsmoe.drift.downloads.platform.ConnectivityNetworkMonitor
 import dev.letsmoe.drift.jam.JamController
+import dev.letsmoe.drift.jam.JamKeepAliveWatcher
 import dev.letsmoe.drift.jam.platform.NsdJamNetwork
+import dev.letsmoe.drift.jam.platform.ServiceJamKeepAlive
 import dev.letsmoe.drift.jam.platform.SharedPreferencesJamProfile
+import dev.letsmoe.drift.notifications.NotificationPermission
 import dev.letsmoe.drift.library.ImpressionLogger
 import dev.letsmoe.drift.library.LibraryState
 import dev.letsmoe.drift.lyrics.LyricsRepository
@@ -73,7 +76,15 @@ class AppContainer(context: Context) {
         scope = applicationScope,
     )
 
+    val notificationPermission = NotificationPermission(context, SharedPreferencesStorage(context))
+    private val jamKeepAliveWatcher = JamKeepAliveWatcher(
+        state = jamController.state,
+        keepAlive = ServiceJamKeepAlive(context),
+        scope = applicationScope,
+    )
+
     init {
+        jamKeepAliveWatcher.start()
         jamController.reportPlaybackOf(
             currentEntry = playerController.currentEntry,
             isPlaying = playerController.isPlaying,

@@ -2,8 +2,6 @@ package dev.letsmoe.drift
 
 import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,14 +12,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import dev.letsmoe.drift.notifications.NotificationPermission
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.navigation.AppShell
 import dev.letsmoe.drift.ui.theme.DriftAppTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private var hasAskedForNotifications = false
-
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -75,20 +72,18 @@ class MainActivity : ComponentActivity() {
     private fun askForNotificationsOnFirstPlay(container: AppContainer) {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                container.playerController.playRequests.collect { requestNotificationPermission() }
+                container.playerController.playRequests.collect {
+                    requestNotificationPermission(container.notificationPermission)
+                }
             }
         }
     }
 
-    private fun requestNotificationPermission() {
-        if (hasAskedForNotifications || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+    private fun requestNotificationPermission(permission: NotificationPermission) {
+        if (!permission.shouldAsk()) {
             return
         }
-        hasAskedForNotifications = true
-        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-        if (!granted) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
+        permission.markAsked()
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }

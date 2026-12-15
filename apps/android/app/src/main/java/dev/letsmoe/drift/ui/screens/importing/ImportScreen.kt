@@ -1,8 +1,5 @@
 package dev.letsmoe.drift.ui.screens.importing
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,17 +11,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.letsmoe.drift.importing.ImportController
 import dev.letsmoe.drift.importing.ImportState
 import dev.letsmoe.drift.importing.ImportStep
+import dev.letsmoe.drift.notifications.NotificationReason
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.LocalBottomOverlayPadding
 import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.components.DetailTopBar
+import dev.letsmoe.drift.ui.components.rememberNotificationPermissionAsk
 import dev.letsmoe.drift.ui.navigation.openLocalPlaylist
 
 private val ExportMimeTypes = arrayOf(
@@ -48,13 +45,7 @@ fun ImportScreen() {
             controller.previewFile(uri.toString())
         }
     }
-    val startAfterNotificationChoice = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        controller.start()
-    }
-    val syncAfterNotificationChoice = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        controller.syncNow()
-    }
-    val context = LocalContext.current
+    val withNotifications = rememberNotificationPermissionAsk(NotificationReason.Import)
 
     fun leave() {
         controller.dismissFinished()
@@ -62,11 +53,7 @@ fun ImportScreen() {
     }
 
     fun startImport() {
-        if (isNotificationPermissionMissing(context)) {
-            startAfterNotificationChoice.launch(Manifest.permission.POST_NOTIFICATIONS)
-            return
-        }
-        controller.start()
+        withNotifications { controller.start() }
     }
 
     BackHandler {
@@ -79,13 +66,7 @@ fun ImportScreen() {
 
     val sourceActions = SourceActions(
         onSignIn = controller::openSignIn,
-        onSyncNow = {
-            if (isNotificationPermissionMissing(context)) {
-                syncAfterNotificationChoice.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                controller.syncNow()
-            }
-        },
+        onSyncNow = { withNotifications { controller.syncNow() } },
         onChooseAccountContent = controller::previewAccount,
         onSignOut = controller::signOut,
         onPreviewLink = controller::previewLink,
@@ -148,14 +129,4 @@ private fun ImportStepContent(
             ImportStep.SignIn -> Unit
         }
     }
-}
-
-// The foreground service runs without it, but its progress notification stays hidden.
-private fun isNotificationPermissionMissing(context: android.content.Context): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        return false
-    }
-    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-        PackageManager.PERMISSION_GRANTED
-    return !granted
 }
