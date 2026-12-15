@@ -147,6 +147,31 @@ func TestShuffleOffRestoresAddedAndPlayNext(t *testing.T) {
 	assertOrder(t, queue.SetShuffle(false), 0, "a", "n", "b", "c", "d", "x")
 }
 
+func TestInsertPutsTracksAtThePositionWithinTheUpcomingRange(t *testing.T) {
+	queue := newTestQueue()
+	queue.Play(tracksNamed("a", "b", "c"), music.ItemKindSong, 1, "")
+
+	assertOrder(t, queue.Insert(tracksNamed("x"), 3), 1, "a", "b", "c", "x")
+	assertOrder(t, queue.Insert(tracksNamed("y"), 2), 1, "a", "b", "y", "c", "x")
+	assertOrder(t, queue.Insert(tracksNamed("front"), 0), 1, "a", "b", "front", "y", "c", "x")
+	assertOrder(t, queue.Insert(tracksNamed("end"), 99), 1, "a", "b", "front", "y", "c", "x", "end")
+	assertOrder(t, queue.Insert(nil, 2), 1, "a", "b", "front", "y", "c", "x", "end")
+}
+
+func TestInsertedEntriesBelongToTheUser(t *testing.T) {
+	queue := newTestQueue()
+	queue.Play(tracksNamed("a"), music.ItemKindSong, 0, "")
+	queue.mutex.Lock()
+	queue.insertLocked(1, tracksNamed("auto"), true, queue.endOrderLocked())
+	queue.mutex.Unlock()
+
+	state := queue.Insert(tracksNamed("x"), 2)
+	assertOrder(t, state, 0, "a", "auto", "x")
+	if state.Entries[2].Autoplay {
+		t.Fatalf("inserted entry is an autoplay entry")
+	}
+}
+
 func TestAddToEmptyQueueMakesFirstCurrent(t *testing.T) {
 	queue := newTestQueue()
 	assertOrder(t, queue.Add(tracksNamed("a", "b")), 0, "a", "b")

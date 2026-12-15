@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/letsmoe/drift/core/library"
+	"github.com/letsmoe/drift/core/music"
 	"github.com/letsmoe/drift/core/queue"
 )
 
@@ -240,6 +241,33 @@ func TestQueuePlayAndStep(t *testing.T) {
 	}
 	if core.QueueState() == "" {
 		t.Fatal("empty QueueState")
+	}
+}
+
+func TestQueueInsertPutsARemovedEntryBack(t *testing.T) {
+	core, _ := openTestCore(t)
+	played, err := core.QueuePlay(twoTracksJSON, "song", 0, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := decodeInto[queue.State](t, played)
+	removed := state.Entries[1]
+	state = decodeInto[queue.State](t, core.QueueRemove(removed.ID))
+	if len(state.Entries) != 1 {
+		t.Fatalf("after remove: %+v", state.Entries)
+	}
+
+	trackJSON, err := json.Marshal([]music.Track{removed.Track})
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored, err := core.QueueInsert(string(trackJSON), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state = decodeInto[queue.State](t, restored)
+	if len(state.Entries) != 2 || state.Entries[1].Track.VideoID != removed.Track.VideoID {
+		t.Fatalf("after insert: %s", restored)
 	}
 }
 

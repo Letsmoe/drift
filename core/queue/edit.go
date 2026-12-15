@@ -25,6 +25,17 @@ func (queue *Queue) Add(tracks []music.Track) State {
 	})
 }
 
+// Insert queues tracks as the user's entries at position (clamped to the
+// upcoming range), for putting a removed entry back where it was. Into an empty
+// queue they become the queue and the first one is current. They are queued as songs.
+func (queue *Queue) Insert(tracks []music.Track, position int) State {
+	return queue.apply(func() bool {
+		queue.requestMixLocked()
+		position = min(max(position, queue.index+1), len(queue.items))
+		return queue.insertLocked(position, tracks, false, queue.frontOrderLocked(len(tracks)))
+	})
+}
+
 func (queue *Queue) autoplayTailLocked() int {
 	for position := queue.index + 1; position < len(queue.items); position++ {
 		if queue.items[position].entry.Autoplay {

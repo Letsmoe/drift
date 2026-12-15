@@ -140,6 +140,9 @@ class PlayerController(
 
     fun playNext(tracks: List<Track>) = runQueueCommand { core.queuePlayNext(tracks) }
 
+    /** Puts [track] back into the queue at [index], e.g. to undo a removal. */
+    fun insertIntoQueue(track: Track, index: Int) = runQueueCommand { core.queueInsert(listOf(track), index) }
+
     fun addToQueue(tracks: List<Track>) = runQueueCommand { core.queueAdd(tracks) }
 
     fun jump(entryId: Long) = runQueueCommand { core.queueJump(entryId) }

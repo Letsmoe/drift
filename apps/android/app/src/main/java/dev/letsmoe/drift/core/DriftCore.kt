@@ -223,6 +223,9 @@ class DriftCore(dataDirectory: String) {
     suspend fun queuePlayNext(tracks: List<Track>): QueueState =
         callQueue { core.queuePlayNext(DriftJson.encodeToString(tracks)) }
 
+    suspend fun queueInsert(tracks: List<Track>, index: Int): QueueState =
+        callQueue { core.queueInsert(DriftJson.encodeToString(tracks), index.toLong()) }
+
     suspend fun queueAdd(tracks: List<Track>): QueueState = callQueue { core.queueAdd(DriftJson.encodeToString(tracks)) }
 
     suspend fun queueRemove(entryId: Long): QueueState = callQueue { core.queueRemove(entryId) }
