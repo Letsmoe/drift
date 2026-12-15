@@ -36,6 +36,12 @@ const (
 	// SourceMood is the songs of a calm or energetic search, only used while
 	// the energy steering leans one way.
 	SourceMood = "mood:search"
+	// Sources of an era radio: albums of the seed artist, albums of related
+	// artists, radios and searches, all filtered to the decade.
+	SourceEraArtist  = "era:artist"
+	SourceEraRelated = "era:related"
+	SourceEraRadio   = "era:radio"
+	SourceEraSearch  = "era:search"
 )
 
 // Reason kinds: why an item was recommended, and what Reason.EntityID points at.
@@ -49,6 +55,7 @@ const (
 	ReasonMood       = "mood"       // "calm" or "energetic"
 	ReasonDaypart    = "daypart"    // "morning", "day", "evening" or "night"
 	ReasonDeepCuts   = "deepcuts"   // artist browse ID
+	ReasonEra        = "era"        // the seed's ID
 )
 
 // Reason explains one recommendation, e.g. "Because you listened to X".
