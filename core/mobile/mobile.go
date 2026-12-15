@@ -69,6 +69,7 @@ type Core struct {
 	account  *account.Service
 	queue    *queue.Queue
 	hole     holeSession
+	era      eraSession
 	// downloads stays nil when the library could not be opened.
 	downloads *download.Manager
 	// releases stays nil when the library could not be opened.
