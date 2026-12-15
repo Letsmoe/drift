@@ -14,16 +14,19 @@ interface SettingsStorage {
 private const val CROSSFADE_ENABLED_KEY = "crossfade_enabled"
 private const val CROSSFADE_SECONDS_KEY = "crossfade_seconds"
 private const val DOWNLOAD_ONLY_ON_WIFI_KEY = "download_only_on_wifi"
+private const val ALLOW_LRCLIB_LYRICS_KEY = "allow_lrclib_lyrics"
 
 /** [SettingsStore] that loads its values once from a [SettingsStorage] and writes every change back. */
 class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
     private val crossfadeEnabledState = MutableStateFlow(storage.readBoolean(CROSSFADE_ENABLED_KEY) == true)
     private val crossfadeSecondsState = MutableStateFlow(loadCrossfadeSeconds())
     private val downloadOnlyOnWifiState = MutableStateFlow(storage.readBoolean(DOWNLOAD_ONLY_ON_WIFI_KEY) != false)
+    private val allowLrclibLyricsState = MutableStateFlow(storage.readBoolean(ALLOW_LRCLIB_LYRICS_KEY) == true)
 
     override val crossfadeEnabled: StateFlow<Boolean> = crossfadeEnabledState
     override val crossfadeSeconds: StateFlow<Int> = crossfadeSecondsState
     override val downloadOnlyOnWifi: StateFlow<Boolean> = downloadOnlyOnWifiState
+    override val allowLrclibLyrics: StateFlow<Boolean> = allowLrclibLyricsState
 
     override fun setCrossfadeEnabled(enabled: Boolean) {
         crossfadeEnabledState.value = enabled
@@ -39,6 +42,11 @@ class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
     override fun setDownloadOnlyOnWifi(enabled: Boolean) {
         downloadOnlyOnWifiState.value = enabled
         storage.writeBoolean(DOWNLOAD_ONLY_ON_WIFI_KEY, enabled)
+    }
+
+    override fun setAllowLrclibLyrics(allowed: Boolean) {
+        allowLrclibLyricsState.value = allowed
+        storage.writeBoolean(ALLOW_LRCLIB_LYRICS_KEY, allowed)
     }
 
     private fun loadCrossfadeSeconds(): Int {

@@ -43,6 +43,16 @@ class StoredSettingsTest {
     }
 
     @Test
+    fun lrclibLyricsAreOffUntilTheUserAllowsThem() {
+        val storage = MapStorage()
+        val settings = StoredSettings(storage)
+        assertFalse(settings.allowLrclibLyrics.value)
+
+        settings.setAllowLrclibLyrics(true)
+        assertTrue(StoredSettings(storage).allowLrclibLyrics.value)
+    }
+
+    @Test
     fun clampsCrossfadeSeconds() {
         val settings = StoredSettings(MapStorage())
         settings.setCrossfadeSeconds(99)

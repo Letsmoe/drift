@@ -18,10 +18,15 @@ interface SettingsStore {
     val crossfadeSeconds: StateFlow<Int>
     val downloadOnlyOnWifi: StateFlow<Boolean>
 
+    /** Whether lyrics may be looked up on lrclib.net, which sends the track's metadata to a third party. Off by default. */
+    val allowLrclibLyrics: StateFlow<Boolean>
+
     fun setCrossfadeEnabled(enabled: Boolean)
 
     /** Values outside [CrossfadeSeconds.MIN]..[CrossfadeSeconds.MAX] are clamped. */
     fun setCrossfadeSeconds(seconds: Int)
 
     fun setDownloadOnlyOnWifi(enabled: Boolean)
+
+    fun setAllowLrclibLyrics(allowed: Boolean)
 }

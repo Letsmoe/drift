@@ -65,6 +65,7 @@ import dev.letsmoe.drift.ui.components.TrackActionSheet
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.navigation.openAlbum
 import dev.letsmoe.drift.ui.navigation.openArtist
+import dev.letsmoe.drift.ui.player.lyrics.NowPlayingStage
 import dev.letsmoe.drift.ui.theme.Canvas
 import dev.letsmoe.drift.ui.theme.DriftTheme
 import kotlinx.coroutines.launch
@@ -133,6 +134,7 @@ fun NowPlayingScreen(onClose: () -> Unit, sharedCover: Modifier, modifier: Modif
     val coverColor by rememberCoverColor(entry.track.thumbnails.bestFor(128)?.url)
     var showQueue by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
+    var showLyrics by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -168,16 +170,25 @@ fun NowPlayingScreen(onClose: () -> Unit, sharedCover: Modifier, modifier: Modif
                 onClose = onClose,
                 onMore = { showMore = true },
             )
-            Spacer(Modifier.weight(1f))
-            NowPlayingCover(entry = entry, sharedCover = sharedCover)
-            Spacer(Modifier.weight(1f))
+            NowPlayingStage(
+                track = entry.track,
+                isLyricsOpen = showLyrics,
+                tint = { coverColor },
+                modifier = Modifier.weight(1f),
+            ) {
+                NowPlayingCover(entry = entry, sharedCover = sharedCover)
+            }
             TrackInfoRow(entry = entry, onClose = onClose)
             Spacer(Modifier.height(8.dp))
             SeekBar()
             Spacer(Modifier.height(8.dp))
             TransportControls()
             Spacer(Modifier.height(12.dp))
-            NowPlayingBottomRow(onOpenQueue = { showQueue = true })
+            NowPlayingBottomRow(
+                isLyricsOpen = showLyrics,
+                onToggleLyrics = { showLyrics = !showLyrics },
+                onOpenQueue = { showQueue = true },
+            )
             Spacer(Modifier.height(8.dp))
         }
     }

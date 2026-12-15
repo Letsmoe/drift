@@ -16,6 +16,7 @@ import dev.letsmoe.drift.downloads.DownloadsState
 import dev.letsmoe.drift.downloads.platform.ConnectivityNetworkMonitor
 import dev.letsmoe.drift.library.ImpressionLogger
 import dev.letsmoe.drift.library.LibraryState
+import dev.letsmoe.drift.lyrics.LyricsRepository
 import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.playback.PlaybackEvents
 import dev.letsmoe.drift.settings.SettingsStore
@@ -35,6 +36,7 @@ class AppContainer(context: Context) {
     val playerController = PlayerController(context, core, playbackEvents, applicationScope)
     val libraryState = LibraryState(core, applicationScope)
     val impressionLogger = ImpressionLogger(core, applicationScope)
+    val lyricsRepository = LyricsRepository { track, allowLrclib -> core.trackLyrics(track, allowLrclib) }
     val importController = ImportController(
         core = core,
         fileStore = ContentResolverImportFileStore(context),

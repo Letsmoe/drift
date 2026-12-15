@@ -12,7 +12,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 
 // Material 3's emphasized easing: a quick start that settles slowly, so a page lands softly.
-private val EmphasizedEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+internal val EmphasizedEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 private const val PAGE_DURATION_MS = 380
 private const val TAB_FADE_IN_MS = 180
 private const val TAB_FADE_OUT_MS = 120
