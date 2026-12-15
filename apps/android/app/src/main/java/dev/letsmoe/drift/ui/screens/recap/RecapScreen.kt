@@ -204,8 +204,8 @@ private fun PeriodSegment(period: RecapPeriod, isSelected: Boolean, onClick: () 
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .pressScaleClickable(onClick = onClick)
-            .clip(CircleShape),
+            .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = period.title, style = MaterialTheme.typography.labelLarge, color = textColor)

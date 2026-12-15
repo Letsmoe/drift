@@ -131,8 +131,8 @@ private fun DescribeMoodChip(onClick: () -> Unit, modifier: Modifier) {
     Row(
         modifier = modifier
             .height(ChipHeight)
-            .pressScaleClickable(onClick = onClick)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick)
             .background(MaterialTheme.colorScheme.primary)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -165,8 +165,8 @@ private fun MoodChip(mood: HomeMood, onClick: () -> Unit, modifier: Modifier) {
     Box(
         modifier = modifier
             .height(ChipHeight)
-            .pressScaleClickable(onClick = onClick, pressedScale = 0.94f)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick, pressedScale = 0.94f)
             .background(brush)
             .border(width = 1.dp, color = Color.White.copy(alpha = 0.1f), shape = CircleShape)
             .padding(horizontal = 16.dp),
@@ -219,8 +219,8 @@ private fun LaunchCardView(card: LaunchCard, onClick: () -> Unit, modifier: Modi
         modifier = modifier
             .width(width)
             .height(CardHeight)
-            .pressScaleClickable(onClick = onClick)
             .clip(CardShape)
+            .pressScaleClickable(onClick = onClick)
             .background(cardBrush(colors))
             .background(Color.Black.copy(alpha = CARD_SCRIM_ALPHA))
             .emphasisBorder(isEmphasised),

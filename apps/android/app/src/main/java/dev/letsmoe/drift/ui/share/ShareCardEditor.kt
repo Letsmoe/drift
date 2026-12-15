@@ -193,8 +193,8 @@ private fun ShareButton(isSharing: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .height(40.dp)
-            .pressScaleClickable(onClick = onClick)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick)
             .background(MaterialTheme.colorScheme.primary)
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,

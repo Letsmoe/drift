@@ -123,8 +123,8 @@ private fun LyricRow(line: LyricLine, isSelected: Boolean, onClick: () -> Unit) 
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .pressScaleClickable(onClick = onClick)
             .clip(RoundedCornerShape(14.dp))
+            .pressScaleClickable(onClick = onClick)
             .background(background)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -149,8 +149,8 @@ private fun SheetPill(label: String, onClick: () -> Unit, isAccent: Boolean) {
     Box(
         modifier = Modifier
             .height(36.dp)
-            .pressScaleClickable(onClick = onClick)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick)
             .background(background)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,

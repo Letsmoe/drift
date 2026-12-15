@@ -74,8 +74,8 @@ private fun LibraryTileCard(tile: LibraryTile, enterIndex: Int, onClick: () -> U
                 translationY = (1f - enterProgress.value) * risePixels
             }
             .height(TileHeight)
-            .pressScaleClickable(onClick = onClick)
             .clip(RoundedCornerShape(16.dp))
+            .pressScaleClickable(onClick = onClick)
             .background(tint.copy(alpha = TILE_BACKGROUND_ALPHA))
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

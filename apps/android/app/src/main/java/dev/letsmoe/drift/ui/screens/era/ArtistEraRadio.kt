@@ -58,8 +58,8 @@ fun EraRadioPill(isOpen: Boolean, onToggle: () -> Unit, modifier: Modifier = Mod
     val icon by animateColorAsState(iconTarget, tween(COLOR_MS, easing = EmphasizedEasing), label = "eraPillIcon")
     Row(
         modifier = modifier
-            .pressScaleClickable(onClick = onToggle)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onToggle)
             .background(background)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

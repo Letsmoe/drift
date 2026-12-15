@@ -68,8 +68,8 @@ fun EraDecadeCard(
                 alpha = ASIDE_ALPHA + (1f - ASIDE_ALPHA) * chosen
             }
             .pulsing(isStarting)
-            .pressScaleClickable(onClick = onClick)
             .clip(CardShape)
+            .pressScaleClickable(onClick = onClick)
             .background(brush)
             .border(1.dp, Color.White.copy(alpha = BORDER_ALPHA), CardShape),
     ) {

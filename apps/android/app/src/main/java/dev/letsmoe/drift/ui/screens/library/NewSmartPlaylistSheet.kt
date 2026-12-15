@@ -122,8 +122,8 @@ private fun PresetCard(
                 translationY = (1f - appear.value) * 24.dp.toPx()
             }
             .fillMaxWidth()
-            .pressScaleClickable(onClick = onClick)
             .clip(RoundedCornerShape(16.dp))
+            .pressScaleClickable(onClick = onClick)
             .background(DriftTheme.colors.surfaceRaised)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,

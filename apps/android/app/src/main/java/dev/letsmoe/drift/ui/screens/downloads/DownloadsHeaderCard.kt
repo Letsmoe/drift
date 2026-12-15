@@ -240,7 +240,7 @@ fun DownloadsStatusPill(kind: DownloadsPillKind, label: String, onClick: (() -> 
     )
     var clickModifier = Modifier.clip(RoundedCornerShape(percent = 50))
     if (onClick != null) {
-        clickModifier = Modifier.pressScaleClickable(onClick = onClick).clip(RoundedCornerShape(percent = 50))
+        clickModifier = Modifier.clip(RoundedCornerShape(percent = 50)).pressScaleClickable(onClick = onClick)
     }
     Row(
         modifier = clickModifier

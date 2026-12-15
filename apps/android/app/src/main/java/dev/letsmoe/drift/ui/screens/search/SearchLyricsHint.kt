@@ -70,8 +70,8 @@ private fun LyricsHintCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 alpha = enterProgress.value
                 translationY = (1f - enterProgress.value) * risePixels
             }
-            .pressScaleClickable(onClick = onClick)
             .clip(RoundedCornerShape(16.dp))
+            .pressScaleClickable(onClick = onClick)
             .background(DriftTheme.colors.surfaceRaised)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
