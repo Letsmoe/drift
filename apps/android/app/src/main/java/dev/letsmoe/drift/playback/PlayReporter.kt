@@ -31,6 +31,11 @@ class PlayReporter(
         }
     }
 
+    /** Forgets the current play without reporting it, so later progress reports do not land on it. */
+    fun discard() {
+        playId = null
+    }
+
     /** Reports progress of the current play; [completed] also closes it. */
     fun report(progressSeconds: Int, completed: Boolean) {
         val pendingPlayId = playId
