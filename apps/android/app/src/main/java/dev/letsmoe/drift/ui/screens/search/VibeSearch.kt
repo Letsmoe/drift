@@ -56,7 +56,7 @@ internal fun VibeSearchRow(phrase: String, onClick: () -> Unit, modifier: Modifi
 fun LazyListScope.vibeExamples(onPick: (String) -> Unit) {
     item(key = "vibe-examples") {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-            SectionHeader(title = "Make a mix")
+            SectionHeader(title = "Make a mix from a mood")
             Text(
                 text = "Describe a mood and get a mix from your taste and YouTube Music.",
                 style = MaterialTheme.typography.bodyMedium,

@@ -25,10 +25,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.letsmoe.drift.core.model.Shelf
+import dev.letsmoe.drift.search.offersLyricsHint
+import dev.letsmoe.drift.search.offersVibeExamples
 import dev.letsmoe.drift.ui.LocalBottomOverlayPadding
 import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.appViewModel
@@ -58,6 +61,7 @@ private fun SearchPage(podcasts: Boolean, addsToJam: Boolean, modifier: Modifier
     val focusManager = LocalFocusManager.current
     val navController = LocalNavController.current
     val fieldFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
 
     // Opening search is asking to type; a query kept from before is left alone.
     LaunchedEffect(Unit) {
@@ -95,7 +99,16 @@ private fun SearchPage(podcasts: Boolean, addsToJam: Boolean, modifier: Modifier
         if (addsToJam) {
             AddToJamBanner(onDone = { navController.popBackStack() })
         }
-        SearchBody(viewModel = viewModel, query = query, submittedQuery = submittedQuery, state = state)
+        SearchBody(
+            viewModel = viewModel,
+            query = query,
+            submittedQuery = submittedQuery,
+            state = state,
+            onFocusField = {
+                fieldFocus.requestFocus()
+                keyboard?.show()
+            },
+        )
     }
 }
 
@@ -114,7 +127,13 @@ private fun emptySearchHint(podcasts: Boolean): String {
 }
 
 @Composable
-private fun SearchBody(viewModel: SearchViewModel, query: String, submittedQuery: String, state: SearchState) {
+private fun SearchBody(
+    viewModel: SearchViewModel,
+    query: String,
+    submittedQuery: String,
+    state: SearchState,
+    onFocusField: () -> Unit,
+) {
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val recentQueries by viewModel.recentQueries.collectAsStateWithLifecycle()
     val filterTitle by viewModel.filterTitle.collectAsStateWithLifecycle()
@@ -171,8 +190,11 @@ private fun SearchBody(viewModel: SearchViewModel, query: String, submittedQuery
             suggestionRows(suggestions, onSearch = submit, onFillIntoField = viewModel::fillIntoField)
             return@LazyColumn
         }
-        if (!viewModel.podcasts && !addsToJam) {
+        if (offersVibeExamples(podcasts = viewModel.podcasts, addsToJam = addsToJam)) {
             vibeExamples(onPick = navController::openVibe)
+        }
+        if (offersLyricsHint(podcasts = viewModel.podcasts)) {
+            lyricsHint(onClick = onFocusField)
         }
         recentSearches(
             recentQueries,
