@@ -18,6 +18,7 @@ import dev.letsmoe.drift.library.ImpressionLogger
 import dev.letsmoe.drift.library.LibraryState
 import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.playback.PlaybackEvents
+import dev.letsmoe.drift.recommendations.FeedbackState
 import dev.letsmoe.drift.settings.SettingsStore
 import dev.letsmoe.drift.settings.SharedPreferencesStorage
 import dev.letsmoe.drift.settings.StoredSettings
@@ -34,7 +35,8 @@ class AppContainer(context: Context) {
     val playbackEvents = PlaybackEvents()
     val playerController = PlayerController(context, core, playbackEvents, applicationScope)
     val libraryState = LibraryState(core, applicationScope)
-    val impressionLogger = ImpressionLogger(core, applicationScope)
+    val feedbackState = FeedbackState(core, applicationScope)
+    val impressionLogger =ImpressionLogger(core, applicationScope)
     val importController = ImportController(
         core = core,
         fileStore = ContentResolverImportFileStore(context),

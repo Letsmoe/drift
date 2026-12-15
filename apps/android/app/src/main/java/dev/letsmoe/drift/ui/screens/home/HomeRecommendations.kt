@@ -1,0 +1,186 @@
+package dev.letsmoe.drift.ui.screens.home
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.letsmoe.drift.core.model.RecommendedItem
+import dev.letsmoe.drift.core.model.RecommendedRow
+import dev.letsmoe.drift.ui.LocalAppContainer
+import dev.letsmoe.drift.ui.components.MediaCard
+import dev.letsmoe.drift.ui.components.MediaCardSize
+import dev.letsmoe.drift.ui.components.SectionHeader
+import dev.letsmoe.drift.ui.components.ShelfRow
+import dev.letsmoe.drift.ui.components.SongTile
+import dev.letsmoe.drift.ui.components.TrackActionSheet
+import dev.letsmoe.drift.ui.components.moreOfThisPulse
+import dev.letsmoe.drift.ui.navigation.EmphasizedEasing
+
+private const val FEED_CONTEXT = "recommend:feed"
+private const val SONGS_PER_COLUMN = 4
+private const val EXIT_MS = 320
+private const val EXIT_FADE_MS = 200
+private val FeaturedCardSize = 220.dp
+private val ColumnGap = 12.dp
+private val NextColumnPeek = 40.dp
+
+/**
+ * "Made for you" as quick-pick columns, each tile with the reason it was picked. A song the user
+ * says "less like this" about collapses out of its column; a column left empty closes too, so
+ * the others slide over without any song changing columns.
+ */
+@Composable
+fun RecommendedGrid(title: String, items: List<RecommendedItem>, viewModel: HomeViewModel) {
+    val playerController = LocalAppContainer.current.playerController
+    val dismissedVideoIds by LocalAppContainer.current.feedbackState.dismissedVideoIds.collectAsStateWithLifecycle()
+    var menuItem by remember { mutableStateOf<RecommendedItem?>(null) }
+    val tracks = items.map { item -> item.track }
+    val columns = items.withIndex().chunked(SONGS_PER_COLUMN)
+    val listState = rememberLazyListState()
+    Column {
+        SectionHeader(title = title)
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val columnWidth = maxWidth - 16.dp - NextColumnPeek - ColumnGap
+            LazyRow(
+                state = listState,
+                flingBehavior = rememberSnapFlingBehavior(listState),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+            ) {
+                itemsIndexed(columns, key = { _, column -> column.first().value.track.videoId }) { _, column ->
+                    RecommendedColumn(
+                        column = column,
+                        width = columnWidth + ColumnGap,
+                        dismissedVideoIds = dismissedVideoIds,
+                        onClick = { entry ->
+                            viewModel.click(entry.value, entry.index)
+                            playerController.playOrToggle(entry.value.track, tracks, entry.index, FEED_CONTEXT)
+                        },
+                        onLongClick = { entry -> menuItem = entry.value },
+                        onVisible = { entry -> viewModel.impress(entry.value, entry.index) },
+                    )
+                }
+            }
+        }
+    }
+    menuItem?.let { item ->
+        TrackActionSheet(track = item.track, reason = item.reason.text, onDismiss = { menuItem = null })
+    }
+}
+
+@Composable
+private fun RecommendedColumn(
+    column: List<IndexedValue<RecommendedItem>>,
+    width: Dp,
+    dismissedVideoIds: Set<String>,
+    onClick: (IndexedValue<RecommendedItem>) -> Unit,
+    onLongClick: (IndexedValue<RecommendedItem>) -> Unit,
+    onVisible: (IndexedValue<RecommendedItem>) -> Unit,
+) {
+    val isColumnShown = column.any { entry -> entry.value.track.videoId !in dismissedVideoIds }
+    AnimatedVisibility(
+        visible = isColumnShown,
+        exit = shrinkHorizontally(exitSpec()) + fadeOut(tween(EXIT_FADE_MS)),
+    ) {
+        Column(modifier = Modifier.width(width).padding(end = ColumnGap)) {
+            for (entry in column) {
+                RecommendedTile(
+                    item = entry.value,
+                    isShown = entry.value.track.videoId !in dismissedVideoIds,
+                    onClick = { onClick(entry) },
+                    onLongClick = { onLongClick(entry) },
+                    onVisible = { onVisible(entry) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecommendedTile(
+    item: RecommendedItem,
+    isShown: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onVisible: () -> Unit,
+) {
+    LaunchedEffect(item.track.videoId) { onVisible() }
+    AnimatedVisibility(
+        visible = isShown,
+        exit = shrinkVertically(exitSpec()) + fadeOut(tween(EXIT_FADE_MS)),
+    ) {
+        SongTile(track = item.track, onClick = onClick, reason = item.reason.text, onLongClick = onLongClick)
+    }
+}
+
+/**
+ * A reason row of cards ("Because you listened to X"). The first row is the most personal one,
+ * so it gets large cards to break up the page. A card the user says "less like this" about fades
+ * out and the others slide over; a row left with nothing disappears.
+ */
+@Composable
+fun RecommendedCardRow(row: RecommendedRow, viewModel: HomeViewModel, isFeatured: Boolean) {
+    val playerController = LocalAppContainer.current.playerController
+    val dismissedVideoIds by LocalAppContainer.current.feedbackState.dismissedVideoIds.collectAsStateWithLifecycle()
+    var menuItem by remember { mutableStateOf<RecommendedItem?>(null) }
+    val shownItems = row.items.filter { item -> item.track.videoId !in dismissedVideoIds }
+    if (shownItems.isEmpty()) {
+        return
+    }
+    val tracks = shownItems.map { item -> item.track }
+    val context = "recommend:${row.key}"
+    ShelfRow(title = row.title) {
+        itemsIndexed(shownItems, key = { _, item -> item.track.videoId }) { index, item ->
+            LaunchedEffect(item.track.videoId) { viewModel.impress(item, index) }
+            MediaCard(
+                title = item.track.title,
+                subtitle = item.track.artistNames,
+                thumbnails = item.track.thumbnails,
+                size = cardSizeFor(isFeatured),
+                modifier = Modifier
+                    .moreOfThisPulse(item.track.videoId)
+                    .animateItem(
+                        fadeOutSpec = tween(EXIT_FADE_MS),
+                        placementSpec = tween(EXIT_MS, easing = EmphasizedEasing),
+                    ),
+                onClick = {
+                    viewModel.click(item, index)
+                    playerController.playOrToggle(item.track, tracks, index, context)
+                },
+                onLongClick = { menuItem = item },
+            )
+        }
+    }
+    menuItem?.let { item ->
+        TrackActionSheet(track = item.track, reason = item.reason.text, onDismiss = { menuItem = null })
+    }
+}
+
+private fun cardSizeFor(isFeatured: Boolean): Dp {
+    if (isFeatured) {
+        return FeaturedCardSize
+    }
+    return MediaCardSize
+}
+
+private fun <T> exitSpec() = tween<T>(EXIT_MS, easing = EmphasizedEasing)

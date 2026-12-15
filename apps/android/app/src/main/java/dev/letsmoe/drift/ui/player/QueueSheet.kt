@@ -1,7 +1,8 @@
 package dev.letsmoe.drift.ui.player
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.components.Cover
 import dev.letsmoe.drift.ui.components.PlayingIndicator
+import dev.letsmoe.drift.ui.components.TrackActionSheet
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.theme.DriftTheme
 import sh.calvin.reorderable.ReorderableItem
@@ -110,6 +112,7 @@ private fun QueueList(queue: QueueState, player: PlayerController, modifier: Mod
     val nowPlaying = queue.currentEntry
     val userEntries = upcoming.filter { entry -> !entry.autoplay }
     val autoplayEntries = upcoming.filter { entry -> entry.autoplay }
+    RemoveDismissedAutoplay(queue, player)
 
     LazyColumn(state = lazyListState, modifier = modifier) {
         if (nowPlaying != null) {
@@ -153,6 +156,20 @@ private fun QueueList(queue: QueueState, player: PlayerController, modifier: Mod
                     ),
                 )
             }
+        }
+    }
+}
+
+/** Takes autoplay picks the user said "less like this" about out of the upcoming songs. */
+@Composable
+private fun RemoveDismissedAutoplay(queue: QueueState, player: PlayerController) {
+    val dismissedVideoIds by LocalAppContainer.current.feedbackState.dismissedVideoIds.collectAsStateWithLifecycle()
+    LaunchedEffect(dismissedVideoIds, queue.entries, queue.index) {
+        val dismissedEntries = queue.upcomingEntries.filter { entry ->
+            entry.autoplay && entry.track.videoId in dismissedVideoIds
+        }
+        for (entry in dismissedEntries) {
+            player.remove(entry.id)
         }
     }
 }
@@ -216,11 +233,12 @@ private fun NowPlayingRow(entry: QueueEntry, player: PlayerController) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun UpcomingRow(entry: QueueEntry, isDragging: Boolean, player: PlayerController, dragHandle: Modifier) {
     val dismissState = rememberSwipeToDismissBoxState()
     val haptics = LocalHapticFeedback.current
+    var showActions by remember { mutableStateOf(false) }
     LaunchedEffect(dismissState.currentValue) {
         if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -250,7 +268,13 @@ private fun UpcomingRow(entry: QueueEntry, isDragging: Boolean, player: PlayerCo
             modifier = Modifier
                 .fillMaxWidth()
                 .background(rowColor)
-                .clickable { player.jump(entry.id) }
+                .combinedClickable(
+                    onClick = { player.jump(entry.id) },
+                    onLongClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        showActions = true
+                    },
+                )
                 .padding(start = 20.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -261,6 +285,13 @@ private fun UpcomingRow(entry: QueueEntry, isDragging: Boolean, player: PlayerCo
                 Icon(DriftIcons.DragHandle.outline, contentDescription = "Reorder", tint = DriftTheme.colors.textDim)
             }
         }
+    }
+    if (showActions) {
+        TrackActionSheet(
+            track = entry.track,
+            kind = entry.kind,
+            onDismiss = { showActions = false },
+        )
     }
 }
 

@@ -1,6 +1,5 @@
 package dev.letsmoe.drift.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,11 +28,25 @@ import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
 private const val SONGS_PER_COLUMN = 4
+private const val TILE_PRESSED_SCALE = 0.98f
+private const val REASON_ALPHA = 0.85f
 private val NextColumnPeek = 40.dp
 
-/** A compact song row (cover, title, artist) for quick-pick grids; the playing track is green. */
+private val TileHeight = 64.dp
+private val TileHeightWithReason = 72.dp
+
+/**
+ * A compact song row (cover, title, artist) for quick-pick grids; the playing track is green.
+ * [reason] adds a line saying why a recommended song is here; [onLongClick] opens its menu.
+ */
 @Composable
-fun SongTile(track: Track, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SongTile(
+    track: Track,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    reason: String = "",
+    onLongClick: (() -> Unit)? = null,
+) {
     val playerController = LocalAppContainer.current.playerController
     val currentTrack by playerController.currentTrack.collectAsStateWithLifecycle()
     val isPlaying by playerController.isPlaying.collectAsStateWithLifecycle()
@@ -42,11 +55,16 @@ fun SongTile(track: Track, onClick: () -> Unit, modifier: Modifier = Modifier) {
     if (isCurrent) {
         titleColor = MaterialTheme.colorScheme.primary
     }
+    var tileHeight = TileHeight
+    if (reason.isNotEmpty()) {
+        tileHeight = TileHeightWithReason
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp)
-            .clickable(onClick = onClick)
+            .height(tileHeight)
+            .moreOfThisPulse(track.videoId)
+            .pressScaleClickable(onClick = onClick, onLongClick = onLongClick, pressedScale = TILE_PRESSED_SCALE)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -67,6 +85,15 @@ fun SongTile(track: Track, onClick: () -> Unit, modifier: Modifier = Modifier) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (reason.isNotEmpty()) {
+                Text(
+                    text = reason,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = REASON_ALPHA),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (isCurrent) {
             PlayingIndicator(isPlaying = isPlaying, color = MaterialTheme.colorScheme.primary)

@@ -72,6 +72,10 @@ import com.adamglin.phosphoricons.fill.SkipForward as FillSkipforward
 import com.adamglin.phosphoricons.regular.SkipForward as RegularSkipforward
 import com.adamglin.phosphoricons.fill.Trash as FillTrash
 import com.adamglin.phosphoricons.regular.Trash as RegularTrash
+import com.adamglin.phosphoricons.fill.ThumbsDown as FillThumbsdown
+import com.adamglin.phosphoricons.regular.ThumbsDown as RegularThumbsdown
+import com.adamglin.phosphoricons.fill.ThumbsUp as FillThumbsup
+import com.adamglin.phosphoricons.regular.ThumbsUp as RegularThumbsup
 import com.adamglin.phosphoricons.fill.User as FillUser
 import com.adamglin.phosphoricons.regular.User as RegularUser
 import com.adamglin.phosphoricons.fill.Warning as FillWarning
@@ -126,5 +130,7 @@ object DriftIcons {
     val Edit = DriftIcon(PhosphorIcons.Regular.RegularPencilsimple, PhosphorIcons.Fill.FillPencilsimple)
     val Download = DriftIcon(PhosphorIcons.Regular.RegularDownload, PhosphorIcons.Fill.FillDownload)
     val Settings = DriftIcon(PhosphorIcons.Regular.RegularGear, PhosphorIcons.Fill.FillGear)
-    val Bookmark = DriftIcon(PhosphorIcons.Regular.RegularBookmarksimple, PhosphorIcons.Fill.FillBookmarksimple)
+    val ThumbsUp = DriftIcon(PhosphorIcons.Regular.RegularThumbsup, PhosphorIcons.Fill.FillThumbsup)
+    val ThumbsDown = DriftIcon(PhosphorIcons.Regular.RegularThumbsdown, PhosphorIcons.Fill.FillThumbsdown)
+    val Bookmark =DriftIcon(PhosphorIcons.Regular.RegularBookmarksimple, PhosphorIcons.Fill.FillBookmarksimple)
 }

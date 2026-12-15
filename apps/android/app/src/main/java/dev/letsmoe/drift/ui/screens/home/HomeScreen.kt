@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.letsmoe.drift.core.model.RecommendedItem
@@ -46,8 +44,6 @@ import dev.letsmoe.drift.ui.components.Cover
 import dev.letsmoe.drift.ui.components.DriftPullToRefresh
 import dev.letsmoe.drift.ui.components.ErrorState
 import dev.letsmoe.drift.ui.components.LoadingMoreFooter
-import dev.letsmoe.drift.ui.components.MediaCard
-import dev.letsmoe.drift.ui.components.MediaCardSize
 import dev.letsmoe.drift.ui.components.OnNearEnd
 import dev.letsmoe.drift.ui.components.SearchAction
 import dev.letsmoe.drift.ui.components.SectionHeader
@@ -58,11 +54,9 @@ import dev.letsmoe.drift.ui.components.rememberItemOpener
 import dev.letsmoe.drift.ui.screens.common.LoadState
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
-private const val FEED_CONTEXT = "recommend:feed"
 private const val HOME_CONTEXT = "home"
 private const val RECENT_CONTEXT = "home:recent"
 private const val RECENT_COLUMNS = 2
-private val FeaturedCardSize = 220.dp
 private val RecentTileHeight = 56.dp
 private val RecentTileShape = RoundedCornerShape(8.dp)
 
@@ -189,54 +183,6 @@ private fun LazyListScope.recommendationSections(
             }
         }
     }
-}
-
-@Composable
-private fun RecommendedGrid(title: String, items: List<RecommendedItem>, viewModel: HomeViewModel) {
-    val playerController = LocalAppContainer.current.playerController
-    val tracks = items.map { item -> item.track }
-    Column {
-        SectionHeader(title = title)
-        SongGrid(
-            tracks = tracks,
-            onSongClick = { index, track ->
-                viewModel.click(items[index], index)
-                playerController.playOrToggle(track, tracks, index, FEED_CONTEXT)
-            },
-            onSongVisible = { index, _ -> viewModel.impress(items[index], index) },
-        )
-    }
-}
-
-// The first reason row is the most personal one, so it gets large cards to break up the page.
-@Composable
-private fun RecommendedCardRow(row: RecommendedRow, viewModel: HomeViewModel, isFeatured: Boolean) {
-    val playerController = LocalAppContainer.current.playerController
-    val tracks = row.items.map { item -> item.track }
-    val context = "recommend:${row.key}"
-    val cardSize = cardSizeFor(isFeatured)
-    ShelfRow(title = row.title) {
-        itemsIndexed(row.items, key = { _, item -> item.track.videoId }) { index, item ->
-            LaunchedEffect(item.track.videoId) { viewModel.impress(item, index) }
-            MediaCard(
-                title = item.track.title,
-                subtitle = item.track.artistNames,
-                thumbnails = item.track.thumbnails,
-                size = cardSize,
-                onClick = {
-                    viewModel.click(item, index)
-                    playerController.playOrToggle(item.track, tracks, index, context)
-                },
-            )
-        }
-    }
-}
-
-private fun cardSizeFor(isFeatured: Boolean): Dp {
-    if (isFeatured) {
-        return FeaturedCardSize
-    }
-    return MediaCardSize
 }
 
 private fun LazyListScope.shelfSections(
