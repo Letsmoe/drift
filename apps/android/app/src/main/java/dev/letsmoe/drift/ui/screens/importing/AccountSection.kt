@@ -72,7 +72,7 @@ private fun SignedOutAccount(onSignIn: () -> Unit) {
                 "podcasts. Sync again any time to pick up changes.",
         )
         SpringButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text("Sign in to YouTube Music") }
-        DimText("Coming from Spotify? Use the options below.")
+        DimText("Coming from Spotify, Apple Music, Deezer or Last.fm? See the services below.")
     }
 }
 

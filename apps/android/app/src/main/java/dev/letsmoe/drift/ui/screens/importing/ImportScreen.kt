@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.letsmoe.drift.importing.ImportController
+import dev.letsmoe.drift.importing.ImportService
 import dev.letsmoe.drift.importing.ImportState
 import dev.letsmoe.drift.importing.ImportStep
 import dev.letsmoe.drift.notifications.NotificationReason
@@ -31,6 +35,7 @@ private val ExportMimeTypes = arrayOf(
     "text/csv",
     "text/comma-separated-values",
     "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "application/octet-stream",
 )
 
@@ -40,9 +45,11 @@ fun ImportScreen() {
     val controller = LocalAppContainer.current.importController
     val navController = LocalNavController.current
     val state by controller.state.collectAsStateWithLifecycle()
+    // The picker answers with a file only, so the service it was opened for is kept here.
+    var pickingServiceName by rememberSaveable { mutableStateOf(ImportService.Spotify.name) }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            controller.previewFile(uri.toString())
+            controller.previewFile(ImportService.valueOf(pickingServiceName), uri.toString())
         }
     }
     val withNotifications = rememberNotificationPermissionAsk(NotificationReason.Import)
@@ -70,7 +77,10 @@ fun ImportScreen() {
         onChooseAccountContent = controller::previewAccount,
         onSignOut = controller::signOut,
         onPreviewLink = controller::previewLink,
-        onChooseFile = { filePicker.launch(ExportMimeTypes) },
+        onChooseFile = { service ->
+            pickingServiceName = service.name
+            filePicker.launch(ExportMimeTypes)
+        },
     )
 
     Column(modifier = Modifier.fillMaxSize()) {

@@ -1,42 +1,43 @@
 package dev.letsmoe.drift.ui.screens.importing
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.letsmoe.drift.core.model.ImportCategoryCount
 import dev.letsmoe.drift.core.model.ImportPlaylistResult
+import dev.letsmoe.drift.core.model.ImportResult
 import dev.letsmoe.drift.core.model.ImportUnmatchedItem
 import dev.letsmoe.drift.importing.ImportController
+import dev.letsmoe.drift.importing.ImportService
 import dev.letsmoe.drift.importing.ImportState
+import dev.letsmoe.drift.ui.components.DriftChip
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
-private const val SOURCE_HINT =
-    "Bring a Spotify library over. Everything is matched to YouTube Music; no Spotify account is needed."
+private val HistorySizeSpring = spring<IntSize>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
 
 /** What the Source step does; the screen wires each to the [ImportController]. */
 internal class SourceActions(
@@ -44,8 +45,8 @@ internal class SourceActions(
     val onSyncNow: () -> Unit,
     val onChooseAccountContent: () -> Unit,
     val onSignOut: () -> Unit,
-    val onPreviewLink: (String) -> Unit,
-    val onChooseFile: () -> Unit,
+    val onPreviewLink: (ImportService, String) -> Unit,
+    val onChooseFile: (ImportService) -> Unit,
 )
 
 internal fun LazyListScope.sourceStep(state: ImportState, actions: SourceActions) {
@@ -64,46 +65,7 @@ private fun SourceStep(state: ImportState, actions: SourceActions) {
             onChoose = actions.onChooseAccountContent,
             onSignOut = actions.onSignOut,
         )
-        SpotifySection(
-            errorMessage = state.errorMessage,
-            showError = !state.isAccountSource,
-            onPreviewLink = actions.onPreviewLink,
-            onChooseFile = actions.onChooseFile,
-        )
-    }
-}
-
-@Composable
-private fun SpotifySection(
-    errorMessage: String,
-    showError: Boolean,
-    onPreviewLink: (String) -> Unit,
-    onChooseFile: () -> Unit,
-) {
-    var link by rememberSaveable { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeading("Spotify")
-        BodyText(SOURCE_HINT)
-        OutlinedTextField(
-            value = link,
-            onValueChange = { link = it },
-            singleLine = true,
-            label = { Text("Playlist or album link") },
-            placeholder = { Text("https://open.spotify.com/playlist/…") },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { onPreviewLink(link) }),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        DimText("Public links show at most 100 tracks per playlist.")
-        SpringButton(onClick = { onPreviewLink(link) }, enabled = link.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-            Text("Preview link")
-        }
-        Spacer(Modifier.height(8.dp))
-        BodyText("For a whole library, pick a Spotify data export (zip or JSON) or an Exportify file (zip or CSV).")
-        SpringOutlinedButton(onClick = onChooseFile, modifier = Modifier.fillMaxWidth()) { Text("Choose a file") }
-        if (showError) {
-            ErrorText(errorMessage)
-        }
+        OtherServicesSection(state = state, actions = actions)
     }
 }
 
@@ -126,17 +88,14 @@ internal fun LazyListScope.previewStep(
     item(key = "preview-hint") {
         BodyText(previewHint(state))
     }
-    item(key = "count-liked") {
-        CountRow("Liked Songs", summary.liked, state.includeLiked, controller::setIncludeLiked)
-    }
-    item(key = "count-albums") {
-        CountRow("Albums", summary.albums, state.includeAlbums, controller::setIncludeAlbums)
-    }
-    item(key = "count-artists") {
-        CountRow("Artists", summary.artists, state.includeArtists, controller::setIncludeArtists)
-    }
-    item(key = "count-shows") {
-        CountRow("Podcasts", summary.shows, state.includeShows, controller::setIncludeShows)
+    countRowItem("liked", "Liked Songs", summary.liked, state.includeLiked, controller::setIncludeLiked)
+    countRowItem("albums", "Albums", summary.albums, state.includeAlbums, controller::setIncludeAlbums)
+    countRowItem("artists", "Artists", summary.artists, state.includeArtists, controller::setIncludeArtists)
+    countRowItem("shows", "Podcasts", summary.shows, state.includeShows, controller::setIncludeShows)
+    if (summary.plays > 0) {
+        item(key = "count-plays") {
+            ListeningHistoryRow(state = state, onInclude = controller::setIncludePlays, onLimit = controller::setPlayTrackLimit)
+        }
     }
     if (summary.playlists.isNotEmpty()) {
         item(key = "playlists-header") {
@@ -181,6 +140,80 @@ internal fun LazyListScope.previewStep(
             SpringButton(onClick = onImport, enabled = state.canStart) { Text("Import") }
         }
     }
+}
+
+/** A row for what the source holds, left out when it holds none (a Last.fm export has no albums). */
+private fun LazyListScope.countRowItem(
+    key: String,
+    label: String,
+    count: Int,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    if (count <= 0) {
+        return
+    }
+    item(key = "count-$key") {
+        CountRow(label, count, checked, onChange)
+    }
+}
+
+/** The listening history: a switch for it, and how many of the most played songs to match once there are many. */
+@Composable
+private fun ListeningHistoryRow(state: ImportState, onInclude: (Boolean) -> Unit, onLimit: (Int) -> Unit) {
+    val summary = state.summary ?: return
+    Column(modifier = Modifier.animateContentSize(HistorySizeSpring)) {
+        CheckRow(
+            label = "Listening history",
+            detail = "${summary.plays} plays",
+            checked = state.includePlays,
+            onToggle = { onInclude(!state.includePlays) },
+        )
+        AnimatedVisibility(
+            visible = state.includePlays,
+            enter = expandVertically(HistorySizeSpring) + fadeIn(),
+            exit = shrinkVertically(HistorySizeSpring) + fadeOut(),
+        ) {
+            PlayLimitPicker(state = state, onLimit = onLimit)
+        }
+    }
+}
+
+@Composable
+private fun PlayLimitPicker(state: ImportState, onLimit: (Int) -> Unit) {
+    val summary = state.summary ?: return
+    Column(modifier = Modifier.padding(start = 24.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        DimText("Plays are added with their original times. Each song is matched to YouTube Music, so this keeps the ones you played most.")
+        if (state.playLimitChoices.size > 1) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.playLimitChoices.forEach { limit ->
+                    DriftChip(
+                        label = limitLabel(limit),
+                        isSelected = state.playTrackLimit == limit,
+                        onClick = { onLimit(limit) },
+                    )
+                }
+            }
+        }
+        DimText(matchingEstimate(summary.playTracks, state))
+    }
+}
+
+private fun limitLabel(limit: Int): String {
+    if (limit <= 0) {
+        return "All songs"
+    }
+    return "Top $limit"
+}
+
+private fun matchingEstimate(totalSongs: Int, state: ImportState): String {
+    val songs = state.playSongsToMatch
+    val minutes = ImportState.estimatedMatchMinutes(songs)
+    val songText = "$songs of $totalSongs songs"
+    if (minutes < 1) {
+        return "Matches $songText, under a minute."
+    }
+    return "Matches $songText, about $minutes min."
 }
 
 private fun previewHint(state: ImportState): String {
@@ -233,6 +266,11 @@ internal fun LazyListScope.doneStep(
             (label, count) ->
         ResultRow(label = label, detail = categoryDetail(count, state.isAccountSource), onClick = null)
     }
+    if (result.plays.matched + result.plays.unmatched > 0) {
+        item(key = "result-history") {
+            ResultRow(label = "Listening history", detail = historyDetail(result), onClick = null)
+        }
+    }
     if (result.playlists.isNotEmpty()) {
         item(key = "result-playlists") { SectionTitle("Playlists") }
         items(result.playlists, key = { playlist -> "result-playlist-${playlist.key}" }) { playlist ->
@@ -271,6 +309,15 @@ private fun categoryDetail(count: ImportCategoryCount, isAccountSource: Boolean)
         return "${count.matched} $doneWord"
     }
     return "${count.matched} $doneWord, ${count.unmatched} not found"
+}
+
+private fun historyDetail(result: ImportResult): String {
+    val plays = result.plays
+    val matched = "${result.playCount} plays of ${plays.matched} songs"
+    if (plays.unmatched == 0) {
+        return matched
+    }
+    return "$matched, ${plays.unmatched} songs not found"
 }
 
 private fun playlistDetail(playlist: ImportPlaylistResult): String {

@@ -1,0 +1,20 @@
+[
+	{
+		"Container Identifier": 77,
+		"Container Type": "Playlist",
+		"Title": "Road Trip",
+		"Description": "Windows down",
+		"Playlist Item Identifiers": [1002, 1001, 9999, 1003]
+	},
+	{
+		"Container Identifier": 78,
+		"Container Type": "Playlist",
+		"Title": "Empty One",
+		"Playlist Item Identifiers": []
+	},
+	{
+		"Container Identifier": 79,
+		"Title": "Objects",
+		"Playlist Item Identifiers": [{ "Track Identifier": "5002" }]
+	}
+]

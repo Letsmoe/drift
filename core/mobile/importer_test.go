@@ -29,6 +29,28 @@ func TestSpotifyPreviewExport(t *testing.T) {
 	}
 }
 
+func TestPreviewImportReadsEveryKind(t *testing.T) {
+	core, _ := openTestCore(t)
+	cases := map[string]string{
+		importer.SourceAppleMusic: filepath.Join("..", "exports", "testdata", "applemusic"),
+		importer.SourceLastFM:     filepath.Join("..", "exports", "testdata", "lastfm"),
+	}
+	for kind, path := range cases {
+		encoded, err := core.PreviewImport(kind, path)
+		if err != nil {
+			t.Fatalf("preview %s: %v", kind, err)
+		}
+		summary := decodeInto[importer.Summary](t, encoded)
+		if summary.Plays == 0 {
+			t.Errorf("%s summary = %+v, want listening history", kind, summary)
+		}
+	}
+	_, err := core.PreviewImport("ftp", "x")
+	if err == nil {
+		t.Error("an unknown kind must fail")
+	}
+}
+
 func TestSpotifyImportReportsFailure(t *testing.T) {
 	core, _ := openTestCore(t)
 	listener := &recordingImportListener{done: make(chan string, 1)}

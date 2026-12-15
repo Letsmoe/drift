@@ -7,6 +7,10 @@ enum class ImportSourceKind(val wireName: String) {
     Export("export"),
     Url("url"),
     YouTubeAccount("youtube-account"),
+    AppleMusic("applemusic"),
+    Deezer("deezer"),
+    DeezerUrl("deezer-url"),
+    LastFm("lastfm"),
 }
 
 @Serializable
@@ -24,6 +28,9 @@ data class ImportSummary(
     val albums: Int = 0,
     val artists: Int = 0,
     val shows: Int = 0,
+    /** Listens in the source's listening history, and how many different songs they are of. */
+    val plays: Int = 0,
+    val playTracks: Int = 0,
     /** Set when the source shows at most that many tracks per playlist (public links). */
     val trackLimit: Int = 0,
 )
@@ -36,6 +43,10 @@ data class ImportOptions(
     val albums: Boolean = false,
     val artists: Boolean = false,
     val shows: Boolean = false,
+    /** Imports the listening history as plays with their own times. */
+    val plays: Boolean = false,
+    /** Keeps the history of the songs heard most; 0 keeps all songs. */
+    val playTrackLimit: Int = 0,
     val retryUnmatched: Boolean = false,
 )
 
@@ -79,6 +90,9 @@ data class ImportResult(
     val albums: ImportCategoryCount = ImportCategoryCount(),
     val artists: ImportCategoryCount = ImportCategoryCount(),
     val shows: ImportCategoryCount = ImportCategoryCount(),
+    /** The songs of the imported history, and [playCount] listens of the matched ones. */
+    val plays: ImportCategoryCount = ImportCategoryCount(),
+    val playCount: Int = 0,
     val playlists: List<ImportPlaylistResult> = emptyList(),
     val unmatched: List<ImportUnmatchedItem> = emptyList(),
 )
