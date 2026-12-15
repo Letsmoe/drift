@@ -36,6 +36,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             PlaybackSection(settings)
             LyricsSection(settings)
             DownloadsSection(settings)
+            SmartDownloadsSection()
         }
     }
 }
