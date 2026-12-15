@@ -42,5 +42,8 @@ object Routes {
     data object Downloads
 
     @Serializable
+    data object History
+
+    @Serializable
     data object Settings
 }

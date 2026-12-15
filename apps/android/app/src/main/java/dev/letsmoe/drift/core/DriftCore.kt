@@ -9,6 +9,7 @@ import dev.letsmoe.drift.core.model.DownloadItem
 import dev.letsmoe.drift.core.model.DownloadStatus
 import dev.letsmoe.drift.core.model.DownloadSummary
 import dev.letsmoe.drift.core.model.DownloadUpdate
+import dev.letsmoe.drift.core.model.HistoryPage
 import dev.letsmoe.drift.core.model.HomePage
 import dev.letsmoe.drift.core.model.ImportOptions
 import dev.letsmoe.drift.core.model.ImportProgress
@@ -188,6 +189,10 @@ class DriftCore(dataDirectory: String) {
         call { DriftJson.decodeFromString(core.resumePosition(videoId)) }
 
     suspend fun recentTracks(limit: Int): List<Track> = call { DriftJson.decodeFromString(core.recentTracks(limit.toLong())) }
+
+    /** One page of the listening history, newest first; pass the previous page's cursor, empty for the first. */
+    suspend fun history(cursor: String, limit: Int): HistoryPage =
+        call { DriftJson.decodeFromString(core.history(cursor, limit.toLong())) }
 
     suspend fun recentSearches(limit: Int): List<String> =
         call { DriftJson.decodeFromString(core.recentSearches(limit.toLong())) }
