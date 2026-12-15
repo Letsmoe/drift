@@ -420,6 +420,10 @@ export function TogetherState(): Promise<together.State> {
 	return call('TogetherState', []);
 }
 
+export function TrackGain(videoID: string): Promise<number> {
+	return call('TrackGain', [videoID]);
+}
+
 export function UnblockRecommendation(kind: string, id: string): Promise<void> {
 	return call('UnblockRecommendation', [kind, id]);
 }

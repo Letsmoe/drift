@@ -102,6 +102,7 @@ func (app *App) openLibrary() {
 		return
 	}
 	app.library = lib
+	app.resolver.UseLoudnessMemory(lib)
 	app.engine = recommend.New(lib, app.innertube, recommend.WithLogger(app.logger))
 	app.account = account.New(lib)
 	app.importer = importer.New(lib, app.innertube, app.logger, importer.WithAccount(app.account.Reader))
@@ -168,4 +169,11 @@ func (app *App) proxyHandler() http.Handler {
 // StreamURL returns the URL an <audio> element plays videoID from.
 func (app *App) StreamURL(videoID string) string {
 	return app.streamBaseURL + stream.Path(videoID)
+}
+
+// TrackGain is the gain in decibels that brings videoID to the common target
+// loudness (-14 LUFS, at most +6 dB), or 0 when YouTube gave no measurement.
+// The player applies it with audio_set_gain.
+func (app *App) TrackGain(videoID string) float64 {
+	return app.resolver.NormalizationGain(app.ctx, videoID)
 }

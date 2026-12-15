@@ -25,10 +25,18 @@ func (format Format) IsAudio() bool {
 	return strings.HasPrefix(format.MimeType, "audio/")
 }
 
+// Loudness is how loud YouTube measured a track, in LUFS (more negative is quieter).
+type Loudness struct {
+	LUFS float64
+	// Known is false when the response carried no measurement.
+	Known bool
+}
+
 // Player is the playable part of a player response.
 type Player struct {
 	Formats   []Format
 	ExpiresIn time.Duration
+	Loudness  Loudness
 }
 
 // PlayabilityError is returned when YouTube refuses to play a video for a profile,
@@ -58,6 +66,17 @@ type playerResponse struct {
 	StreamingData struct {
 		ExpiresInSeconds string
 		AdaptiveFormats  []adaptiveFormat
+	}
+	PlayerConfig struct {
+		AudioConfig struct {
+			// TrackAbsoluteLoudnessLkfs and PerceptualLoudnessDb carry the same
+			// measurement in LUFS today; the older LoudnessDb is relative to
+			// LoudnessTargetLkfs.
+			TrackAbsoluteLoudnessLkfs *float64
+			PerceptualLoudnessDb      *float64
+			LoudnessDb                *float64
+			LoudnessTargetLkfs        *float64
+		}
 	}
 }
 
@@ -95,7 +114,29 @@ func parsePlayer(profile Profile, response playerResponse) (Player, error) {
 	return Player{
 		Formats:   parseFormats(response.StreamingData.AdaptiveFormats),
 		ExpiresIn: time.Duration(expiresInSeconds) * time.Second,
+		Loudness:  parseLoudness(response),
 	}, nil
+}
+
+// defaultLoudnessTarget is YouTube's own reference when a response names none.
+const defaultLoudnessTarget = -14.0
+
+func parseLoudness(response playerResponse) Loudness {
+	audio := response.PlayerConfig.AudioConfig
+	if audio.TrackAbsoluteLoudnessLkfs != nil {
+		return Loudness{LUFS: *audio.TrackAbsoluteLoudnessLkfs, Known: true}
+	}
+	if audio.PerceptualLoudnessDb != nil {
+		return Loudness{LUFS: *audio.PerceptualLoudnessDb, Known: true}
+	}
+	if audio.LoudnessDb != nil {
+		target := defaultLoudnessTarget
+		if audio.LoudnessTargetLkfs != nil {
+			target = *audio.LoudnessTargetLkfs
+		}
+		return Loudness{LUFS: target + *audio.LoudnessDb, Known: true}
+	}
+	return Loudness{}
 }
 
 func parseFormats(adaptiveFormats []adaptiveFormat) []Format {

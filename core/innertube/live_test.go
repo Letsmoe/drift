@@ -55,6 +55,18 @@ const (
 	longPlaylistID = "RDCLAK5uy_k1Wu8QbZASiGVqr1wmie9NIYo38aBqscQ" // 100+ tracks, so it paginates
 )
 
+func TestLivePlayerLoudness(t *testing.T) {
+	player, err := NewClient().Player(t.Context(), VisionOS, liveVideoID)
+	if err != nil {
+		t.Fatalf("player: %v", err)
+	}
+	// LUFS of music masters sit between about -30 and 0; anything else is a changed field.
+	if !player.Loudness.Known || player.Loudness.LUFS > 0 || player.Loudness.LUFS < -40 {
+		t.Fatalf("loudness = %+v; the playerConfig.audioConfig layout probably changed", player.Loudness)
+	}
+	t.Logf("%s is %.2f LUFS", liveVideoID, player.Loudness.LUFS)
+}
+
 func TestLiveSearch(t *testing.T) {
 	results, err := NewClient().Search(t.Context(), "daft punk")
 	if err != nil {

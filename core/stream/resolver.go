@@ -29,6 +29,8 @@ type Stream struct {
 	ExpiresAt     time.Time
 	// Profile is the InnerTube client that produced the URL.
 	Profile string
+	// Loudness is YouTube's measurement of the track; Known is false without one.
+	Loudness innertube.Loudness
 }
 
 type playerSource interface {
@@ -42,8 +44,9 @@ type Resolver struct {
 	mimePreference []string
 	now            func() time.Time
 
-	cacheMutex sync.Mutex
-	cache      map[string]Stream
+	cacheMutex     sync.Mutex
+	cache          map[string]Stream
+	loudnessMemory LoudnessMemory
 }
 
 // ResolverOption configures a Resolver.
@@ -91,6 +94,7 @@ func (resolver *Resolver) Resolve(ctx context.Context, videoID string) (Stream, 
 		stream, err := resolver.resolveWith(ctx, profile, videoID)
 		if err == nil {
 			resolver.store(stream)
+			resolver.rememberLoudness(ctx, stream)
 			return stream, nil
 		}
 		failures = append(failures, err)
@@ -124,6 +128,7 @@ func (resolver *Resolver) resolveWith(ctx context.Context, profile innertube.Pro
 		ContentLength: format.ContentLength,
 		ExpiresAt:     resolver.now().Add(player.ExpiresIn - expiryMargin),
 		Profile:       profile.Name,
+		Loudness:      player.Loudness,
 	}, nil
 }
 
