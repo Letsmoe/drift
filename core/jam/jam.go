@@ -29,6 +29,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"net/netip"
 	"slices"
 	"strings"
@@ -94,6 +95,8 @@ type Member struct {
 	Name   string `json:"name"`
 	Host   bool   `json:"host"`
 	Online bool   `json:"online"`
+	// Sync is how well the phone follows the party speaker's schedule; set while the party speaker is on.
+	Sync *MemberSync `json:"sync,omitempty"`
 }
 
 // PendingAdd is a track a guest queued that the host has not confirmed yet.
@@ -138,6 +141,8 @@ type State struct {
 	Playback *Playback    `json:"playback"`
 	// Nearby are the jams found while browsing.
 	Nearby []Nearby `json:"nearby"`
+	// Party is the party speaker, in which every phone plays.
+	Party PartyState `json:"party"`
 }
 
 // Queue is the host's playback queue; *queue.Queue is one.
@@ -156,6 +161,12 @@ type config struct {
 	onState      func(State)
 	localAddress func() (string, error)
 	timing       timing
+
+	clock           Clock
+	audioProbe      AudioProbe
+	audioHandler    http.Handler
+	partyActionLead time.Duration
+	partyEntryLead  time.Duration
 }
 
 // timing holds the waits the tests shorten.
@@ -208,6 +219,34 @@ func WithLocalAddress(localAddress func() (string, error)) Option {
 	return func(settings *config) { settings.localAddress = localAddress }
 }
 
+// WithClock replaces the monotonic clock, which tests drive by hand and
+// platforms may want to share with their player.
+func WithClock(clock Clock) Option {
+	return func(settings *config) { settings.clock = clock }
+}
+
+// WithAudioProbe sets how the jam identifies the audio a device plays for a
+// video, which party speaker phones compare to make sure they play the same file.
+func WithAudioProbe(probe AudioProbe) Option {
+	return func(settings *config) { settings.audioProbe = probe }
+}
+
+// WithAudioHandler serves audio to guests from the host's port, at
+// GET /stream/{videoId}?token=<guest token>: a guest that cannot resolve a song
+// itself, or would pick another file, plays the host's. It is the stream proxy's handler.
+func WithAudioHandler(handler http.Handler) Option {
+	return func(settings *config) { settings.audioHandler = handler }
+}
+
+// WithPartyLeads sets how far ahead the host schedules an action (pause,
+// seek, resume) and a new song; the song needs more time to load.
+func WithPartyLeads(action, entry time.Duration) Option {
+	return func(settings *config) {
+		settings.partyActionLead = action
+		settings.partyEntryLead = entry
+	}
+}
+
 func withTiming(adjust func(*timing)) Option {
 	return func(settings *config) { adjust(&settings.timing) }
 }
@@ -217,6 +256,7 @@ type Jam struct {
 	queue    Queue
 	config   config
 	deviceID string
+	party    *partyController
 
 	notifyMutex sync.Mutex
 
@@ -237,6 +277,10 @@ func New(playbackQueue Queue, options ...Option) *Jam {
 		onState:      func(State) {},
 		localAddress: detectLocalAddress,
 		timing:       defaultTiming(),
+
+		clock:           MonotonicClock,
+		partyActionLead: defaultActionLead,
+		partyEntryLead:  defaultEntryLead,
 	}
 	for _, option := range options {
 		option(&settings)
@@ -245,6 +289,7 @@ func New(playbackQueue Queue, options ...Option) *Jam {
 		queue:    playbackQueue,
 		config:   settings,
 		deviceID: randomHex(8),
+		party:    newPartyController(settings.clock),
 		nearby:   map[string]Nearby{},
 	}
 }
@@ -294,6 +339,7 @@ func (jam *Jam) JoinNearby(nearbyID, name string) error {
 func (jam *Jam) startGuest(endpoint, secret, name string) {
 	jam.Leave()
 	guest := newGuest(jam, endpoint, secret, cleanName(name))
+	jam.party.useClock(guest.estimator)
 	jam.mutex.Lock()
 	jam.guest = guest
 	jam.mutex.Unlock()
@@ -307,6 +353,7 @@ func (jam *Jam) Leave() {
 	host, guest := jam.host, jam.guest
 	jam.host, jam.guest = nil, nil
 	jam.mutex.Unlock()
+	jam.party.reset()
 	if host != nil {
 		host.stop()
 	}
@@ -454,6 +501,7 @@ func (jam *Jam) State() State {
 	if guest != nil {
 		guest.fill(&state)
 	}
+	state.Party = jam.partyState(host, guest)
 	return state
 }
 

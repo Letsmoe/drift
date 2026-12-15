@@ -98,7 +98,7 @@ type participant struct {
 	transport *switchableTransport
 }
 
-func newParticipant(t *testing.T, network *fakeNetwork) *participant {
+func newParticipant(t *testing.T, network *fakeNetwork, extra ...Option) *participant {
 	t.Helper()
 	person := &participant{
 		transport: &switchableTransport{WebSocketTransport: WebSocketTransport{
@@ -107,7 +107,7 @@ func newParticipant(t *testing.T, network *fakeNetwork) *participant {
 		}},
 	}
 	person.queue = queue.New(queue.WithOnChange(func(state queue.State) { person.jam.QueueChanged(state) }))
-	person.jam = New(person.queue,
+	options := []Option{
 		WithTransport(person.transport),
 		WithDiscovery(network),
 		WithLogger(slog.New(slog.NewTextHandler(io.Discard, nil))),
@@ -118,7 +118,8 @@ func newParticipant(t *testing.T, network *fakeNetwork) *participant {
 			settings.dialTimeout = time.Second
 			settings.approvalTimeout = 5 * time.Second
 		}),
-	)
+	}
+	person.jam = New(person.queue, append(options, extra...)...)
 	t.Cleanup(person.jam.Close)
 	return person
 }

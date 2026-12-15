@@ -33,10 +33,12 @@ type member struct {
 	handledOrder []string
 	// unacked are applied adds the guest has not been told about yet.
 	unacked []string
+	// sync is the guest's last report about the party speaker.
+	sync *MemberSync
 }
 
 func (guest *member) view() Member {
-	return Member{ID: guest.id, Name: guest.name, Online: guest.sender != nil}
+	return Member{ID: guest.id, Name: guest.name, Online: guest.sender != nil, Sync: guest.sync}
 }
 
 // request is a guest the host's owner has to decide about.
@@ -76,6 +78,7 @@ type hostSession struct {
 	fingerprint   string
 	playback      *Playback
 	failedSecrets int
+	party         partyHost
 }
 
 func startHost(jam *Jam, name string) (*hostSession, error) {
@@ -114,6 +117,9 @@ func startHost(jam *Jam, name string) (*hostSession, error) {
 		return nil, err
 	}
 	host.advertise()
+	host.serveAudio()
+	jam.party.reset()
+	jam.party.useClock(identityClock{})
 	go host.acceptLoop()
 	return host, nil
 }
@@ -141,7 +147,7 @@ func (host *hostSession) acceptLoop() {
 
 // serve runs one guest connection from its hello to its end.
 func (host *hostSession) serve(link Link) {
-	outgoing := newSender(link)
+	outgoing := newSender(link, host.jam.config.clock)
 	defer outgoing.finish()
 	hello, ok := host.readHello(link)
 	if !ok {
@@ -278,6 +284,7 @@ func (host *hostSession) attachLocked(guest *member, outgoing *sender) {
 		Origin:   host.self.ID,
 		Playback: host.playback,
 		Acks:     guest.unacked,
+		Party:    host.partyInfoLocked(),
 	})
 	guest.unacked = nil
 	host.broadcastRosterLocked()
@@ -360,6 +367,7 @@ func (host *hostSession) decline(requestID string) {
 func (host *hostSession) readMessages(link Link, outgoing *sender) {
 	for {
 		data, err := link.Receive()
+		receivedAt := host.jam.config.clock()
 		if err != nil {
 			return
 		}
@@ -370,9 +378,24 @@ func (host *hostSession) readMessages(link Link, outgoing *sender) {
 		if message.Type == wireBye {
 			return
 		}
-		if message.Type == wireAdd {
-			host.handleAdd(outgoing, message)
-		}
+		host.handleMessage(outgoing, message, receivedAt)
+	}
+}
+
+// handleMessage answers what an admitted guest sends; anything else is ignored.
+func (host *hostSession) handleMessage(outgoing *sender, message wireMessage, receivedAt time.Duration) {
+	if !host.isMember(outgoing) {
+		return
+	}
+	switch message.Type {
+	case wireAdd:
+		host.handleAdd(outgoing, message)
+	case wireClockPing:
+		host.answerPing(outgoing, message, receivedAt)
+	case wireSyncReport:
+		host.recordSync(outgoing, message.Sync)
+	case wireTickRequest:
+		host.requestTick()
 	}
 }
 
@@ -400,6 +423,12 @@ func (host *hostSession) handleAdd(outgoing *sender, message wireMessage) {
 		host.queue.AddFrom([]music.Track{*message.Track}, name)
 	}
 	host.flushAcks(guest)
+}
+
+func (host *hostSession) isMember(outgoing *sender) bool {
+	host.mutex.Lock()
+	defer host.mutex.Unlock()
+	return host.memberOfLocked(outgoing) != nil
 }
 
 func (host *hostSession) memberOfLocked(outgoing *sender) *member {
@@ -506,7 +535,11 @@ func (host *hostSession) reportPlayback(report PlaybackReport) {
 
 func (host *hostSession) rosterLocked() []Member {
 	roster := make([]Member, 0, len(host.members)+1)
-	roster = append(roster, host.self)
+	self := host.self
+	if host.party.enabled {
+		self.Sync = &MemberSync{Synced: true, Quality: 1}
+	}
+	roster = append(roster, self)
 	for _, guest := range host.members {
 		roster = append(roster, guest.view())
 	}
