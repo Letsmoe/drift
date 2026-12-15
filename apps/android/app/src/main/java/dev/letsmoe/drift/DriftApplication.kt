@@ -21,6 +21,7 @@ import dev.letsmoe.drift.lyrics.LyricsRepository
 import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.playback.PlaybackEvents
 import dev.letsmoe.drift.playback.SleepTimer
+import dev.letsmoe.drift.recommendations.FeedbackState
 import dev.letsmoe.drift.settings.SettingsStore
 import dev.letsmoe.drift.settings.SharedPreferencesStorage
 import dev.letsmoe.drift.settings.StoredSettings
@@ -38,6 +39,7 @@ class AppContainer(context: Context) {
     val sleepTimer = SleepTimer()
     val playerController = PlayerController(context, core, playbackEvents, applicationScope)
     val libraryState = LibraryState(core, applicationScope)
+    val feedbackState = FeedbackState(core, applicationScope)
     val impressionLogger = ImpressionLogger(core, applicationScope)
     val lyricsRepository = LyricsRepository { track, allowLrclib -> core.trackLyrics(track, allowLrclib) }
     val importController = ImportController(

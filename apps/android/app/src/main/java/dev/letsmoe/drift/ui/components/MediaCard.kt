@@ -1,7 +1,10 @@
 package dev.letsmoe.drift.ui.components
 
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListScope
@@ -30,7 +33,11 @@ import dev.letsmoe.drift.ui.theme.DriftTheme
 
 val MediaCardSize = 160.dp
 
-/** A square cover with a title and subtitle underneath; the cover is a circle for artists. */
+/**
+ * A square cover with a title and subtitle underneath; the cover is a circle for artists.
+ * [onLongClick] adds a long-press with haptic feedback.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MediaCard(
     title: String,
@@ -40,14 +47,26 @@ fun MediaCard(
     modifier: Modifier = Modifier,
     circle: Boolean = false,
     size: Dp = MediaCardSize,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val haptics = LocalHapticFeedback.current
     Column(
         modifier = modifier
             .width(size)
             .pressScale(interactionSource)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick),
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
+                onLongClick = onLongClick?.let { longClick ->
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        longClick()
+                    }
+                },
+            ),
     ) {
         Cover(thumbnails = thumbnails, size = size, circle = circle, shape = RoundedCornerShape(10.dp))
         Text(

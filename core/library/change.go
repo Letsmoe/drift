@@ -15,6 +15,8 @@ const (
 	ChangeSaved ChangeKind = "saved"
 	// ChangeBlocks is any change to the recommendation blocks.
 	ChangeBlocks ChangeKind = "blocks"
+	// ChangeFeedback is a "more of this" or "less like this" on a track; Change.ID is its video ID.
+	ChangeFeedback ChangeKind = "feedback"
 	// ChangeHistory is a new play, a finished play or any change to the search history.
 	ChangeHistory ChangeKind = "history"
 )

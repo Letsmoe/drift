@@ -92,6 +92,10 @@ func (e *Engine) profileAt(ctx context.Context, now time.Time) (*Profile, map[st
 	if err != nil {
 		return nil, nil, err
 	}
+	hidden, err := e.hiddenTracks(ctx, now)
+	if err != nil {
+		return nil, nil, err
+	}
 	saved, err := e.savedTaste(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -101,7 +105,7 @@ func (e *Engine) profileAt(ctx context.Context, now time.Time) (*Profile, map[st
 		return nil, nil, err
 	}
 	profile := buildProfile(profileInput{
-		signals: signals, tracks: tracks, saved: saved, disliked: disliked, blocked: blocked, now: now,
+		signals: signals, tracks: tracks, saved: saved, disliked: disliked, hidden: hidden, blocked: blocked, now: now,
 	})
 	return profile, ignored, nil
 }

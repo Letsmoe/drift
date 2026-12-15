@@ -5,7 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,7 @@ import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.components.Cover
 import dev.letsmoe.drift.ui.components.PlayingIndicator
+import dev.letsmoe.drift.ui.components.TrackActionSheet
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.theme.DriftTheme
 import kotlinx.coroutines.launch
@@ -176,6 +178,7 @@ private fun QueueList(
         upcoming = moveToFront(upcoming, entry.id)
         player.move(entry.id, queue.index + 1)
     }
+    RemoveDismissedAutoplay(queue, player)
 
     LazyColumn(state = lazyListState, modifier = modifier) {
         if (nowPlaying != null) {
@@ -222,6 +225,20 @@ private fun LazyItemScope.ReorderableQueueItem(
         ),
         content = content,
     )
+}
+
+/** Takes autoplay picks the user said "less like this" about out of the upcoming songs. */
+@Composable
+private fun RemoveDismissedAutoplay(queue: QueueState, player: PlayerController) {
+    val dismissedVideoIds by LocalAppContainer.current.feedbackState.dismissedVideoIds.collectAsStateWithLifecycle()
+    LaunchedEffect(dismissedVideoIds, queue.entries, queue.index) {
+        val dismissedEntries = queue.upcomingEntries.filter { entry ->
+            entry.autoplay && entry.track.videoId in dismissedVideoIds
+        }
+        for (entry in dismissedEntries) {
+            player.remove(entry.id)
+        }
+    }
 }
 
 private fun ReorderableCollectionItemScope.dragHandle(haptics: HapticFeedback, onDropped: () -> Unit): Modifier =
@@ -274,6 +291,7 @@ private fun NowPlayingRow(entry: QueueEntry, player: PlayerController) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun UpcomingRow(
     entry: QueueEntry,
@@ -292,6 +310,8 @@ private fun UpcomingRow(
     )
     val surface = MaterialTheme.colorScheme.surface
     val liftedSurface = DriftTheme.colors.surfaceHover
+    val haptics = LocalHapticFeedback.current
+    var showActions by remember { mutableStateOf(false) }
     Column {
         if (showsAutoplayLabel) {
             QueueSectionTitle("Autoplay")
@@ -312,7 +332,13 @@ private fun UpcomingRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(lerp(surface, liftedSurface, lift))
-                    .clickable(onClick = onJump)
+                    .combinedClickable(
+                        onClick = onJump,
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showActions = true
+                        },
+                    )
                     .padding(start = 20.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -326,6 +352,13 @@ private fun UpcomingRow(
                 }
             }
         }
+    }
+    if (showActions) {
+        TrackActionSheet(
+            track = entry.track,
+            kind = entry.kind,
+            onDismiss = { showActions = false },
+        )
     }
 }
 

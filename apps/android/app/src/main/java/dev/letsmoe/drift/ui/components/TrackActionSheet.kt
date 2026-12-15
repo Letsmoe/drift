@@ -58,6 +58,7 @@ fun TrackActionSheet(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onOpenAlbum: ((Album) -> Unit)? = null,
     onOpenArtist: ((Artist) -> Unit)? = null,
+    reason: String = "",
 ) {
     val navController = LocalNavController.current
     var showPlaylistPicker by remember { mutableStateOf(false) }
@@ -72,6 +73,7 @@ fun TrackActionSheet(
         TrackActionRows(
             track = track,
             kind = kind,
+            reason = reason,
             onDismiss = onDismiss,
             onRemoveFromPlaylist = onRemoveFromPlaylist,
             onOpenAlbum = openAlbum,
@@ -107,6 +109,7 @@ fun TrackActionSheet(
 private fun TrackActionRows(
     track: Track,
     kind: ItemKind,
+    reason: String,
     onDismiss: () -> Unit,
     onRemoveFromPlaylist: (() -> Unit)?,
     onOpenAlbum: (Album) -> Unit,
@@ -122,7 +125,7 @@ private fun TrackActionRows(
     val linkedAlbum = track.album?.takeIf { album -> album.id.isNotEmpty() }
 
     FloatingSheet(onDismiss = onDismiss) { dismiss ->
-        TrackSheetHeader(track = track, kind = kind)
+        TrackSheetHeader(track = track, kind = kind, reason = reason)
         SheetDivider()
         ActionRow(DriftIcons.SkipForward, "Play next", {
             container.playerController.playNext(listOf(track))
@@ -140,6 +143,7 @@ private fun TrackActionRows(
             scope.launch { startRadio(container.core, container.playerController, track, context) }
             dismiss()
         })
+        FeedbackActionRows(track = track, kind = kind, dismiss = dismiss)
         if (linkedAlbum != null) {
             ActionRow(DriftIcons.Album, "Go to album", {
                 dismiss()
@@ -174,7 +178,7 @@ private suspend fun startRadio(core: DriftCore, player: PlayerController, seed: 
 }
 
 @Composable
-private fun TrackSheetHeader(track: Track, kind: ItemKind, modifier: Modifier = Modifier) {
+private fun TrackSheetHeader(track: Track, kind: ItemKind, reason: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -197,6 +201,15 @@ private fun TrackSheetHeader(track: Track, kind: ItemKind, modifier: Modifier = 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (reason.isNotEmpty()) {
+                Text(
+                    text = reason,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         LikeButton(track = track, kind = kind, idleTint = DriftTheme.colors.textMuted)
     }

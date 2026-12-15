@@ -33,6 +33,26 @@ const (
 	ignoredImpressionCap = 3
 )
 
+// Direct feedback on a recommendation ("More of this", "Less like this"). Each
+// track holds one verdict with a count of how often it was repeated, and the
+// signal is the weight times the count, capped. Both are as strong as a
+// completed play: a single "less" cancels one on that track's artist and album,
+// while a dislike (−3) is stronger and also excludes the track for good. More
+// of this is below a like (3) because it only says "show me such songs", not
+// that the song itself is loved.
+const (
+	weightMoreLikeThis = 2.0
+	weightLessLikeThis = -2.0
+	// feedbackCountCap bounds how many repeats of one verdict add up.
+	feedbackCountCap = 3
+	// lessHideWindow is how long a "less like this" keeps that track out of
+	// recommendations; a repeated verdict hides it for good.
+	lessHideWindow = AffinityHalfLife
+	// lessRepeatsToHide is how many "less" in a row hide a track with no time
+	// window, like a dislike.
+	lessRepeatsToHide = 2
+)
+
 // Entities the user saved in the library count as a standing signal, added to
 // the raw affinity before it is normalized. A follow is worth a like plus a
 // completed play; a saved album is slightly less.

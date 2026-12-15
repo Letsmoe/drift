@@ -28,8 +28,10 @@ import dev.letsmoe.drift.core.model.PodcastEpisodes
 import dev.letsmoe.drift.core.model.PodcastPage
 import dev.letsmoe.drift.core.model.QueueState
 import dev.letsmoe.drift.core.model.QueueStep
+import dev.letsmoe.drift.core.model.Feedback
 import dev.letsmoe.drift.core.model.RecommendedItem
 import dev.letsmoe.drift.core.model.RecommendedRow
+import dev.letsmoe.drift.core.model.TrackFeedback
 import dev.letsmoe.drift.core.model.RepeatMode
 import dev.letsmoe.drift.core.model.ResumePosition
 import dev.letsmoe.drift.core.model.SavedItem
@@ -255,6 +257,14 @@ class DriftCore(dataDirectory: String) {
 
     suspend fun recommendedFeed(limit: Int, offset: Int, refresh: Boolean): List<RecommendedItem> =
         call { DriftJson.decodeFromString(core.recommendedFeed(limit.toLong(), offset.toLong(), refresh)) }
+
+    /** Tells the recommender "more of this" or "less like this" about [track]; [Feedback.None] takes it back. */
+    suspend fun setRecommendationFeedback(track: Track, kind: ItemKind, feedback: Feedback) {
+        call { core.setRecommendationFeedback(DriftJson.encodeToString(track), kind.wireName, feedback.wireName) }
+    }
+
+    suspend fun recommendationFeedback(videoIds: List<String>): Map<String, TrackFeedback> =
+        call { DriftJson.decodeFromString(core.recommendationFeedback(DriftJson.encodeToString(videoIds))) }
 
     // Import
 

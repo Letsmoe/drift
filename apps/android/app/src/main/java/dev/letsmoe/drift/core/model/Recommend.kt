@@ -25,3 +25,20 @@ data class RecommendedRow(
     val reason: Reason = Reason(),
     val items: List<RecommendedItem> = emptyList(),
 )
+
+/** What the user told the recommender about a track; [None] takes an earlier verdict back. */
+enum class Feedback(val wireName: String) {
+    More("more"),
+    Less("less"),
+    None("none"),
+}
+
+/** The stored verdict on one track, as the core reports it: [kind] is "more" or "less". */
+@Serializable
+data class TrackFeedback(
+    val kind: String = "",
+    val count: Int = 0,
+) {
+    val verdict: Feedback
+        get() = Feedback.entries.firstOrNull { feedback -> feedback.wireName == kind } ?: Feedback.None
+}
