@@ -22,6 +22,8 @@ data class QueueEntry(
     val kind: ItemKind = ItemKind.Song,
     /** Added by autoplay rather than the user. */
     val autoplay: Boolean = false,
+    /** Name of the jam guest who queued the entry; empty for the queue's owner and outside a jam. */
+    val addedBy: String = "",
 )
 
 @Serializable

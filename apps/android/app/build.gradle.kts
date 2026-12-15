@@ -120,6 +120,7 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.palette)
     implementation(libs.reorderable)
+    implementation(libs.qrcodegen)
 
     implementation(libs.androidx.profileinstaller)
 

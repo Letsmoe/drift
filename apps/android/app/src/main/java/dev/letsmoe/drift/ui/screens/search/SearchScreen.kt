@@ -16,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,8 +37,16 @@ import dev.letsmoe.drift.ui.components.SearchPill
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
+/** With [addsToJam], tapping a song adds it to the jam instead of playing it. */
 @Composable
-fun SearchScreen(podcasts: Boolean, modifier: Modifier = Modifier) {
+fun SearchScreen(podcasts: Boolean, addsToJam: Boolean, modifier: Modifier = Modifier) {
+    CompositionLocalProvider(LocalSearchAddsToJam provides addsToJam) {
+        SearchPage(podcasts = podcasts, addsToJam = addsToJam, modifier = modifier)
+    }
+}
+
+@Composable
+private fun SearchPage(podcasts: Boolean, addsToJam: Boolean, modifier: Modifier) {
     val viewModel = appViewModel { container -> SearchViewModel(container.core, podcasts) }
     val query by viewModel.query.collectAsStateWithLifecycle()
     val submittedQuery by viewModel.submittedQuery.collectAsStateWithLifecycle()
@@ -78,6 +87,9 @@ fun SearchScreen(podcasts: Boolean, modifier: Modifier = Modifier) {
                 modifier = Modifier.weight(1f),
                 fieldModifier = Modifier.focusRequester(fieldFocus),
             )
+        }
+        if (addsToJam) {
+            AddToJamBanner(onDone = { navController.popBackStack() })
         }
         SearchBody(viewModel = viewModel, query = query, submittedQuery = submittedQuery, state = state)
     }

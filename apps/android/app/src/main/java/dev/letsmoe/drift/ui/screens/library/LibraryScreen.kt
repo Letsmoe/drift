@@ -28,6 +28,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.letsmoe.drift.core.model.DownloadSummary
+import dev.letsmoe.drift.core.model.JamState
+import dev.letsmoe.drift.ui.navigation.openJam
+import dev.letsmoe.drift.ui.screens.jam.JamLibraryEntry
 import dev.letsmoe.drift.importing.ImportState
 import dev.letsmoe.drift.ui.screens.downloads.DownloadsLibraryEntry
 import dev.letsmoe.drift.ui.navigation.openDownloads
@@ -71,6 +74,7 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
     val likedCount by viewModel.likedCount.collectAsStateWithLifecycle()
     val importState by LocalAppContainer.current.importController.state.collectAsStateWithLifecycle()
     val downloadSummary by LocalAppContainer.current.downloadsState.summary.collectAsStateWithLifecycle()
+    val jamState by LocalAppContainer.current.jamController.state.collectAsStateWithLifecycle()
     var showNewPlaylistDialog by remember { mutableStateOf(false) }
     var sheetEntry by remember { mutableStateOf<LibraryEntry?>(null) }
 
@@ -92,10 +96,12 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
                 likedCount = likedCount,
                 importState = importState,
                 downloadSummary = downloadSummary,
+                jamState = jamState,
                 onOpenLikedSongs = navController::openLikedSongs,
                 onOpenHistory = navController::openHistory,
                 onOpenDownloads = navController::openDownloads,
                 onOpenImport = navController::openImport,
+                onOpenJam = navController::openJam,
             )
             items(entries, key = { entry -> entry.key }) { entry ->
                 LibraryRow(
@@ -183,16 +189,18 @@ private fun SortRow(sort: LibrarySort, onToggle: () -> Unit) {
     }
 }
 
-/** Rows pinned above the list: Liked Songs, then History, Downloads and the import entry (always visible, whatever the filter). */
+/** Rows pinned above the list: Liked Songs, then History, Downloads, Jam and the import entry (always visible, whatever the filter). */
 private fun LazyListScope.pinnedEntries(
     filter: LibraryFilter?,
     likedCount: Int,
     importState: ImportState,
     downloadSummary: DownloadSummary,
+    jamState: JamState,
     onOpenLikedSongs: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenImport: () -> Unit,
+    onOpenJam: () -> Unit,
 ) {
     val showsLikedSongs = filter == null || filter == LibraryFilter.Playlists
     if (showsLikedSongs) {
@@ -211,6 +219,9 @@ private fun LazyListScope.pinnedEntries(
     }
     item(key = "pinned-downloads") {
         DownloadsLibraryEntry(summary = downloadSummary, onClick = onOpenDownloads)
+    }
+    item(key = "pinned-jam") {
+        JamLibraryEntry(state = jamState, onClick = onOpenJam)
     }
     item(key = "pinned-import") {
         ImportLibraryEntry(state = importState, onClick = onOpenImport)

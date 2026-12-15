@@ -114,6 +114,10 @@ private fun TrackResultRow(item: Item, index: Int, tracks: List<Track>, query: S
     val playerController = LocalAppContainer.current.playerController
     val track = tracks[index]
     EnsureRatings(listOf(track))
+    if (LocalSearchAddsToJam.current) {
+        JamTrackResultRow(track = track, kind = item.kind)
+        return
+    }
     TrackRow(
         track = track,
         kind = item.kind,

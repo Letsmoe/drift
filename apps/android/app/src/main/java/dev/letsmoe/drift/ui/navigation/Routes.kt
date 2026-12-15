@@ -7,9 +7,12 @@ object Routes {
     @Serializable
     data object Home
 
-    /** Search as a page; [podcasts] searches shows and episodes instead of music. */
+    /**
+     * Search as a page; [podcasts] searches shows and episodes instead of music. With [jam], tapping
+     * a song adds it to the jam instead of playing it.
+     */
     @Serializable
-    data class Search(val podcasts: Boolean = false)
+    data class Search(val podcasts: Boolean = false, val jam: Boolean = false)
 
     @Serializable
     data object Podcasts
@@ -46,4 +49,7 @@ object Routes {
 
     @Serializable
     data object Settings
+
+    @Serializable
+    data object Jam
 }
