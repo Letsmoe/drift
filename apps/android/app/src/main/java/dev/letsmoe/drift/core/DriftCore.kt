@@ -24,6 +24,7 @@ import dev.letsmoe.drift.core.model.Item
 import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.JamState
 import dev.letsmoe.drift.core.model.LibraryPlaylist
+import dev.letsmoe.drift.core.model.NewRelease
 import dev.letsmoe.drift.core.model.Lyrics
 import dev.letsmoe.drift.core.model.PlaylistPage
 import dev.letsmoe.drift.core.model.PreviewSegment
@@ -63,6 +64,7 @@ import dev.letsmoe.drift.mobile.JamNearbySink
 import dev.letsmoe.drift.mobile.JamPlatform
 import dev.letsmoe.drift.mobile.Listener
 import dev.letsmoe.drift.mobile.Mobile
+import dev.letsmoe.drift.mobile.ReleaseListener
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -462,6 +464,34 @@ class DriftCore(dataDirectory: String) {
     fun listenToDownloads(onUpdate: (DownloadUpdate) -> Unit) {
         core.setDownloadListener(
             DownloadListener { updateJson -> onUpdate(DriftJson.decodeFromString<DownloadUpdate>(updateJson)) },
+        )
+    }
+
+    // New releases
+
+    /** Albums and singles of followed and loved artists that Drift first saw in the last 60 days, newest first. */
+    suspend fun newReleases(): List<NewRelease> = call { DriftJson.decodeFromString(core.releases()) }
+
+    /** Reads the artists' pages now; returns the releases seen for the first time. Fails when offline. */
+    suspend fun refreshNewReleases(): List<NewRelease> =
+        call { DriftJson.decodeFromString(core.refreshReleases()) }
+
+    suspend fun markNewReleasesSeen(ids: List<String>) {
+        call { core.markReleasesSeen(DriftJson.encodeToString(ids)) }
+    }
+
+    suspend fun markAllNewReleasesSeen() {
+        call { core.markAllReleasesSeen() }
+    }
+
+    /** The unseen releases no notification announced yet; each release is returned once. */
+    suspend fun takeReleaseAnnouncements(): List<NewRelease> =
+        call { DriftJson.decodeFromString(core.takeReleaseAnnouncements()) }
+
+    /** [onFound] hears the releases the core's own refresh finds, on a core thread; a later call replaces the listener. */
+    fun listenToNewReleases(onFound: (List<NewRelease>) -> Unit) {
+        core.setReleaseListener(
+            ReleaseListener { releasesJson -> onFound(DriftJson.decodeFromString<List<NewRelease>>(releasesJson)) },
         )
     }
 

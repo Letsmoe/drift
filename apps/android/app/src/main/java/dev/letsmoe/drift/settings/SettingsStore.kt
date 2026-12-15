@@ -21,6 +21,9 @@ interface SettingsStore {
     /** Whether lyrics may be looked up on lrclib.net, which sends the track's metadata to a third party. Off by default. */
     val allowLrclibLyrics: StateFlow<Boolean>
 
+    /** Whether a notification announces new releases from followed artists. Off by default. */
+    val newReleaseNotifications: StateFlow<Boolean>
+
     fun setCrossfadeEnabled(enabled: Boolean)
 
     /** Values outside [CrossfadeSeconds.MIN]..[CrossfadeSeconds.MAX] are clamped. */
@@ -29,4 +32,6 @@ interface SettingsStore {
     fun setDownloadOnlyOnWifi(enabled: Boolean)
 
     fun setAllowLrclibLyrics(allowed: Boolean)
+
+    fun setNewReleaseNotifications(enabled: Boolean)
 }

@@ -33,7 +33,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.letsmoe.drift.core.model.NewRelease
 import dev.letsmoe.drift.core.model.RecommendedItem
+import dev.letsmoe.drift.releases.HomeRowPlacement
+import dev.letsmoe.drift.releases.homeRowPlacement
+import dev.letsmoe.drift.releases.homeRowReleases
+import dev.letsmoe.drift.ui.screens.releases.NewReleasesRow
 import dev.letsmoe.drift.core.model.RecommendedRow
 import dev.letsmoe.drift.core.model.Shelf
 import dev.letsmoe.drift.core.model.Track
@@ -82,6 +87,9 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     val hasMoreShelves by viewModel.shelfPager.hasMore.collectAsStateWithLifecycle()
     val isLoadingMoreShelves by viewModel.shelfPager.isLoadingMore.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val newReleases by LocalAppContainer.current.releasesState.releases.collectAsStateWithLifecycle()
+    val newReleasesRow = remember(newReleases) { homeRowReleases(newReleases) }
+    val newReleasesPlacement = homeRowPlacement(newReleases)
     val listState = rememberLazyListState()
     var showSteer by remember { mutableStateOf(false) }
     val navController = LocalNavController.current
@@ -107,7 +115,13 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 if (recentTracks.size >= RECENT_COLUMNS) {
                     item(key = "recent") { Box(modifier = Modifier.animateItem()) { RecentGrid(recentTracks) } }
                 }
+                if (newReleasesPlacement == HomeRowPlacement.Top) {
+                    newReleasesItem(newReleasesRow)
+                }
                 recommendationSections(viewModel, feed, rows)
+                if (newReleasesPlacement == HomeRowPlacement.Lower) {
+                    newReleasesItem(newReleasesRow)
+                }
                 shelfSections(viewModel, shelvesState, homeShelves)
                 if (isLoadingMoreShelves) {
                     item { LoadingMoreFooter() }
@@ -117,6 +131,15 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     }
     if (showSteer) {
         SteerSheet(onDismiss = { showSteer = false })
+    }
+}
+
+private fun LazyListScope.newReleasesItem(releases: List<NewRelease>) {
+    if (releases.isEmpty()) {
+        return
+    }
+    item(key = "new-releases") {
+        NewReleasesRow(releases = releases, modifier = Modifier.animateItem())
     }
 }
 

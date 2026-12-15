@@ -31,12 +31,15 @@ import dev.letsmoe.drift.playback.SleepTimer
 import dev.letsmoe.drift.recommendations.FeedbackState
 import dev.letsmoe.drift.recommendations.HiddenState
 import dev.letsmoe.drift.recommendations.SteeringState
+import dev.letsmoe.drift.releases.ReleasesState
+import dev.letsmoe.drift.releases.platform.NewReleasesSchedule
 import dev.letsmoe.drift.settings.SettingsStore
 import dev.letsmoe.drift.settings.SharedPreferencesStorage
 import dev.letsmoe.drift.settings.StoredSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 private const val IMAGE_MEMORY_CACHE_PERCENT = 0.25
 
@@ -79,6 +82,8 @@ class AppContainer(context: Context) {
     )
 
     val notificationPermission = NotificationPermission(context, SharedPreferencesStorage(context))
+    val releasesState = ReleasesState(core, applicationScope)
+    private val newReleasesSchedule = NewReleasesSchedule(context)
     private val jamKeepAliveWatcher = JamKeepAliveWatcher(
         state = jamController.state,
         keepAlive = ServiceJamKeepAlive(context),
@@ -87,11 +92,25 @@ class AppContainer(context: Context) {
 
     init {
         jamKeepAliveWatcher.start()
+        scheduleNewReleaseChecks()
         jamController.reportPlaybackOf(
             currentEntry = playerController.currentEntry,
             isPlaying = playerController.isPlaying,
             positionMs = playerController.positionMs,
         )
+    }
+
+    // The background check runs only while the setting is on; turning it off cancels the schedule.
+    private fun scheduleNewReleaseChecks() {
+        applicationScope.launch {
+            settings.newReleaseNotifications.collect { isEnabled ->
+                if (isEnabled) {
+                    newReleasesSchedule.start()
+                } else {
+                    newReleasesSchedule.stop()
+                }
+            }
+        }
     }
 }
 
@@ -115,5 +134,6 @@ class DriftApplication : Application(), SingletonImageLoader.Factory {
         container.hiddenState.load()
         container.downloadNetworkPolicy.start()
         container.downloadsState.start()
+        container.releasesState.start()
     }
 }

@@ -53,6 +53,16 @@ class StoredSettingsTest {
     }
 
     @Test
+    fun newReleaseNotificationsAreOffUntilTheUserTurnsThemOn() {
+        val storage = MapStorage()
+        val settings = StoredSettings(storage)
+        assertFalse(settings.newReleaseNotifications.value)
+
+        settings.setNewReleaseNotifications(true)
+        assertTrue(StoredSettings(storage).newReleaseNotifications.value)
+    }
+
+    @Test
     fun clampsCrossfadeSeconds() {
         val settings = StoredSettings(MapStorage())
         settings.setCrossfadeSeconds(99)

@@ -78,6 +78,10 @@ fun NavController.openRecap() {
     navigate(Routes.Recap)
 }
 
+fun NavController.openNewReleases() {
+    navigate(Routes.NewReleases) { launchSingleTop = true }
+}
+
 fun NavController.openSettings() {
     navigate(Routes.Settings)
 }

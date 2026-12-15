@@ -10,7 +10,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.letsmoe.drift.notifications.NotificationReason
 import dev.letsmoe.drift.recommendations.describeHidden
+import dev.letsmoe.drift.ui.components.rememberNotificationPermissionAsk
 import dev.letsmoe.drift.settings.CrossfadeSeconds
 import dev.letsmoe.drift.settings.SettingsStore
 import dev.letsmoe.drift.ui.LocalAppContainer
@@ -41,6 +43,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             DownloadsSection(settings)
             SmartDownloadsSection()
             RecommendationsSection(onOpenHidden = navController::openHidden)
+            NotificationsSection(settings)
         }
     }
 }
@@ -54,6 +57,31 @@ private fun RecommendationsSection(onOpenHidden: () -> Unit) {
             title = "Hidden",
             description = describeHidden(hiddenItems),
             onClick = onOpenHidden,
+        )
+    }
+}
+
+@Composable
+private fun NotificationsSection(settings: SettingsStore) {
+    val isEnabled by settings.newReleaseNotifications.collectAsStateWithLifecycle()
+    val releasesState = LocalAppContainer.current.releasesState
+    val askForPermission = rememberNotificationPermissionAsk(NotificationReason.NewReleases)
+
+    SettingsSection(title = "Notifications") {
+        SettingsSwitchRow(
+            title = "New releases from artists you follow",
+            description = "One notification when a followed or favourite artist puts out something new.",
+            isChecked = isEnabled,
+            onCheckedChange = { shouldEnable ->
+                if (shouldEnable) {
+                    askForPermission {
+                        releasesState.holdBackExistingAnnouncements()
+                        settings.setNewReleaseNotifications(true)
+                    }
+                } else {
+                    settings.setNewReleaseNotifications(false)
+                }
+            },
         )
     }
 }

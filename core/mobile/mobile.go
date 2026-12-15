@@ -29,6 +29,7 @@ import (
 	"github.com/letsmoe/drift/core/preview"
 	"github.com/letsmoe/drift/core/queue"
 	"github.com/letsmoe/drift/core/recommend"
+	"github.com/letsmoe/drift/core/releases"
 	"github.com/letsmoe/drift/core/stream"
 )
 
@@ -70,6 +71,9 @@ type Core struct {
 	hole     holeSession
 	// downloads stays nil when the library could not be opened.
 	downloads *download.Manager
+	// releases stays nil when the library could not be opened.
+	releases        *releases.Service
+	releaseListener atomic.Pointer[ReleaseListener]
 
 	// jamSession is created by the first jam call, with the platform set by then.
 	jamMutex    sync.Mutex
@@ -110,6 +114,7 @@ func Open(dataDir string, listener Listener) (*Core, error) {
 		return nil, err
 	}
 	core.startDownloads(dataDir)
+	core.startReleases()
 	return core, nil
 }
 

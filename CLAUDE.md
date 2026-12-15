@@ -105,6 +105,7 @@ core/               Go module github.com/letsmoe/drift/core: the shared, UI-free
   download/         offline downloads: persistent resumable queue, collections kept in sync, local files served by the stream proxy
   together/         Listen Together: signed identity + friends, Nostr signaling, WebRTC rooms with join approval, queue/playback sync, friends' presence
   jam/              local jam sessions: one host plays, guests on the same network queue songs (mDNS discovery, WebSocket link, join code or QR, host approval, adds that survive going offline)
+  releases/         new releases feed: albums and singles of followed and loved artists, first-seen times kept in the library
   mobile/           gomobile adapter: the whole core behind one `Core` object, complex values as JSON strings (Android AAR)
 apps/desktop/       desktop backend (Go module …/apps/desktop): core behind a loopback server (stream proxy, RPC WebSocket)
   shell/            Rust shell on svelte-gpui: starts the backend, plays audio (GStreamer), MPRIS player, opens links; runs the UI bundle
@@ -198,6 +199,16 @@ Optional sign-in whose only job is reading the user's own library for import and
 - **Presets** (`SmartPresets`, `AddSmartPreset`): Forgotten favourites, On repeat, Fresh likes, Deep cuts you love.
 - **Downloads**: collection kind `smartplaylist` (id = playlist ID), always kept. It refreshes on likes, any playlist edit and its own rule changes (`ChangeSmartPlaylist`), at startup, every 6 h and when its page opens, but not on plays: refreshing on a play would drop the playing song from "not played for 30 days" under the listener. Deleting the playlist removes the collection.
 - **Android**: mobile `SmartPlaylists`, `SmartPlaylist`, `CreateSmartPlaylist`, `UpdateSmartPlaylist`, `DeleteSmartPlaylist`, `EvaluateSmartRules`, `CountSmartRules`, `SmartPlaylistPresets`, `AddSmartPlaylistPreset`. Smart playlists are listed in the Library with a sparkle on the cover (`ui/screens/smartplaylist`: page, rule editor, `describeRules` for the one-line summary, `SmartRulesDraft` for editing), but not in the playlist picker, as their songs cannot be picked. Play context `smartplaylist:<id>`.
+
+## New releases
+
+`core/releases`, migration 020 (`release`: browse ID, kind album or single, artist, year, cover, `first_seen_at`, `seen_at`, `notified_at`). `Service.Refresh` reads the artist pages of the followed artists (saved items) plus the taste profile's strongest 30 (affinity of at least 0.35, blocked artists left out), 4 at a time, and parses the `Albums` and `Singles & EPs` shelves (`parse.go`; cards carry only a year, "2024" or "Single • 2024", no exact date). Each artist's parsed releases are cached in the library for 11 h, a failing artist is skipped and when all fail the error is `ErrNoArtistReachable`.
+
+- **What is new**: a release is new for 60 days after Drift first saw it (`SaveReleases` returns the ones it did not know) and only when its year is not older than the year 60 days ago, so an artist's back catalogue does not flood the feed the first time they are read. Releases without a year pass the year check. New to Drift is not the release day: a release from last month of an artist followed today counts as new today.
+- **Seen and announced**: `MarkSeen`, `MarkAllSeen` set `seen_at`. `TakeAnnouncements` returns the unseen new releases once and marks them announced, so a notification never repeats and a release the user already opened is never announced.
+- **Refresh**: `Run` refreshes 20 s after startup and every 12 h while the core lives (the mobile `Core` starts it); mobile `SetReleaseListener` hears what each of those found. Also mobile `Releases`, `UnseenReleaseCount`, `RefreshReleases`, `MarkReleasesSeen`, `MarkAllReleasesSeen`, `TakeReleaseAnnouncements`.
+- **Android**: `ReleasesState` (app-wide list, reloads on the listener) feeds a "New releases" row on Home (unseen first, under the recent songs while something is unseen, below the recommendations otherwise), the `NewReleases` page (grouped This week, This month and Earlier by `groupReleases`, pull to refresh, a check to mark all seen) and a Library row. Unseen releases carry an accent dot (`UnseenDot`) that shrinks away when the release is opened. Pure logic is in `releases/` (`ReleaseGroups.kt`, `ReleaseNotificationContent.kt`).
+- **Notification**: the Settings switch "New releases from artists you follow" (off by default, asks for the notification permission first) schedules `NewReleasesWorker` with WorkManager every 12 h on any network. The worker refreshes, takes the announcements and posts one grouped inbox-style notification (`NewReleaseNotifier`) only while the permission is granted; tapping it opens the page. Turning the switch on first marks what is unseen as announced, so only later finds notify.
 
 ## Listen Together
 
