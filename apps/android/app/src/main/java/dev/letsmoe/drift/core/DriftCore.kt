@@ -37,6 +37,7 @@ import dev.letsmoe.drift.core.model.ResumePosition
 import dev.letsmoe.drift.core.model.SavedItem
 import dev.letsmoe.drift.core.model.SearchResults
 import dev.letsmoe.drift.core.model.StorageUsage
+import dev.letsmoe.drift.core.model.Steering
 import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.core.model.YouTubeAccountStatus
 import dev.letsmoe.drift.mobile.DownloadListener
@@ -265,6 +266,17 @@ class DriftCore(dataDirectory: String) {
 
     suspend fun recommendationFeedback(videoIds: List<String>): Map<String, TrackFeedback> =
         call { DriftJson.decodeFromString(core.recommendationFeedback(DriftJson.encodeToString(videoIds))) }
+
+    suspend fun recommendationSteering(): Steering =
+        call { DriftJson.decodeFromString(core.recommendationSteering()) }
+
+    /**
+     * Stores the steering. The core drops its memoized feed and replaces the upcoming autoplay and
+     * magic shuffle entries of the queue, so the feed has to be loaded again afterwards.
+     */
+    suspend fun setRecommendationSteering(steering: Steering) {
+        call { core.setRecommendationSteering(steering.novelty, steering.energy) }
+    }
 
     // Import
 

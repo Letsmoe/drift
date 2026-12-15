@@ -1,10 +1,13 @@
 package dev.letsmoe.drift.ui.screens.home
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -51,14 +54,19 @@ private val NextColumnPeek = 40.dp
  * the others slide over without any song changing columns.
  */
 @Composable
-fun RecommendedGrid(title: String, items: List<RecommendedItem>, viewModel: HomeViewModel) {
+fun RecommendedGrid(
+    title: String,
+    items: List<RecommendedItem>,
+    viewModel: HomeViewModel,
+    modifier: Modifier = Modifier,
+) {
     val playerController = LocalAppContainer.current.playerController
     val dismissedVideoIds by LocalAppContainer.current.feedbackState.dismissedVideoIds.collectAsStateWithLifecycle()
     var menuItem by remember { mutableStateOf<RecommendedItem?>(null) }
     val tracks = items.map { item -> item.track }
     val columns = items.withIndex().chunked(SONGS_PER_COLUMN)
     val listState = rememberLazyListState()
-    Column {
+    Column(modifier = modifier) {
         SectionHeader(title = title)
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val columnWidth = maxWidth - 16.dp - NextColumnPeek - ColumnGap
@@ -70,6 +78,11 @@ fun RecommendedGrid(title: String, items: List<RecommendedItem>, viewModel: Home
                 itemsIndexed(columns, key = { _, column -> column.first().value.track.videoId }) { _, column ->
                     RecommendedColumn(
                         column = column,
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = tween(EXIT_MS),
+                            fadeOutSpec = tween(EXIT_FADE_MS),
+                            placementSpec = tween(EXIT_MS, easing = EmphasizedEasing),
+                        ),
                         width = columnWidth + ColumnGap,
                         dismissedVideoIds = dismissedVideoIds,
                         onClick = { entry ->
@@ -96,9 +109,11 @@ private fun RecommendedColumn(
     onClick: (IndexedValue<RecommendedItem>) -> Unit,
     onLongClick: (IndexedValue<RecommendedItem>) -> Unit,
     onVisible: (IndexedValue<RecommendedItem>) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val isColumnShown = column.any { entry -> entry.value.track.videoId !in dismissedVideoIds }
     AnimatedVisibility(
+        modifier = modifier,
         visible = isColumnShown,
         exit = shrinkHorizontally(exitSpec()) + fadeOut(tween(EXIT_FADE_MS)),
     ) {
@@ -129,7 +144,15 @@ private fun RecommendedTile(
         visible = isShown,
         exit = shrinkVertically(exitSpec()) + fadeOut(tween(EXIT_FADE_MS)),
     ) {
-        SongTile(track = item.track, onClick = onClick, reason = item.reason.text, onLongClick = onLongClick)
+        // A new ranking puts other songs into the same slot: they cross-fade instead of jumping.
+        AnimatedContent(
+            targetState = item,
+            contentKey = { shown -> shown.track.videoId },
+            transitionSpec = { fadeIn(tween(EXIT_MS)) togetherWith fadeOut(tween(EXIT_FADE_MS)) },
+            label = "recommendedTile",
+        ) { shown ->
+            SongTile(track = shown.track, onClick = onClick, reason = shown.reason.text, onLongClick = onLongClick)
+        }
     }
 }
 
@@ -139,7 +162,12 @@ private fun RecommendedTile(
  * out and the others slide over; a row left with nothing disappears.
  */
 @Composable
-fun RecommendedCardRow(row: RecommendedRow, viewModel: HomeViewModel, isFeatured: Boolean) {
+fun RecommendedCardRow(
+    row: RecommendedRow,
+    viewModel: HomeViewModel,
+    isFeatured: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val playerController = LocalAppContainer.current.playerController
     val dismissedVideoIds by LocalAppContainer.current.feedbackState.dismissedVideoIds.collectAsStateWithLifecycle()
     var menuItem by remember { mutableStateOf<RecommendedItem?>(null) }
@@ -149,7 +177,7 @@ fun RecommendedCardRow(row: RecommendedRow, viewModel: HomeViewModel, isFeatured
     }
     val tracks = shownItems.map { item -> item.track }
     val context = "recommend:${row.key}"
-    ShelfRow(title = row.title) {
+    ShelfRow(title = row.title, modifier = modifier) {
         itemsIndexed(shownItems, key = { _, item -> item.track.videoId }) { index, item ->
             LaunchedEffect(item.track.videoId) { viewModel.impress(item, index) }
             MediaCard(

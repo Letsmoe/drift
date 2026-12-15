@@ -23,7 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +52,8 @@ import dev.letsmoe.drift.ui.components.SectionHeader
 import dev.letsmoe.drift.ui.components.ShelfRow
 import dev.letsmoe.drift.ui.components.Skeleton
 import dev.letsmoe.drift.ui.components.SongGrid
+import dev.letsmoe.drift.ui.components.SteerAction
+import dev.letsmoe.drift.ui.components.SteerSheet
 import dev.letsmoe.drift.ui.components.rememberItemOpener
 import dev.letsmoe.drift.ui.screens.common.LoadState
 import dev.letsmoe.drift.ui.theme.DriftTheme
@@ -67,7 +71,9 @@ private val RecentTileShape = RoundedCornerShape(8.dp)
  */
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
-    val viewModel = appViewModel { container -> HomeViewModel(container.core, container.impressionLogger) }
+    val viewModel = appViewModel { container ->
+        HomeViewModel(container.core, container.impressionLogger, container.steeringState)
+    }
     val feed by viewModel.feed.collectAsStateWithLifecycle()
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val recentTracks by viewModel.recentTracks.collectAsStateWithLifecycle()
@@ -77,6 +83,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     val isLoadingMoreShelves by viewModel.shelfPager.isLoadingMore.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    var showSteer by remember { mutableStateOf(false) }
     val navController = LocalNavController.current
     listState.OnNearEnd(isEnabled = hasMoreShelves, onNearEnd = viewModel.shelfPager::loadMore)
     val shownVideoIds = remember(recentTracks, feed) { shownVideoIdsOf(recentTracks, feed) }
@@ -87,6 +94,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.End,
         ) {
+            SteerAction(onClick = { showSteer = true })
             SearchAction(onClick = { navController.openSearch() })
         }
         DriftPullToRefresh(isRefreshing = isRefreshing, onRefresh = viewModel::refresh) {
@@ -97,7 +105,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
                 if (recentTracks.size >= RECENT_COLUMNS) {
-                    item(key = "recent") { RecentGrid(recentTracks) }
+                    item(key = "recent") { Box(modifier = Modifier.animateItem()) { RecentGrid(recentTracks) } }
                 }
                 recommendationSections(viewModel, feed, rows)
                 shelfSections(viewModel, shelvesState, homeShelves)
@@ -106,6 +114,9 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+    if (showSteer) {
+        SteerSheet(onDismiss = { showSteer = false })
     }
 }
 
@@ -171,7 +182,14 @@ private fun LazyListScope.recommendationSections(
         LoadState.Loading -> item(key = "feed-loading") { SongGridSkeleton(title = "Made for you") }
         is LoadState.Error -> item(key = "feed-error") { SectionNote("Recommendations are unavailable: ${feed.message}") }
         is LoadState.Content -> if (feed.data.isNotEmpty()) {
-            item(key = "feed") { RecommendedGrid(title = "Made for you", items = feed.data, viewModel = viewModel) }
+            item(key = "feed") {
+                RecommendedGrid(
+                    title = "Made for you",
+                    items = feed.data,
+                    viewModel = viewModel,
+                    modifier = Modifier.animateItem(),
+                )
+            }
         }
     }
     when (rows) {
@@ -179,7 +197,12 @@ private fun LazyListScope.recommendationSections(
         is LoadState.Error -> Unit
         is LoadState.Content -> rows.data.forEachIndexed { index, row ->
             item(key = "row-${row.key}") {
-                RecommendedCardRow(row = row, viewModel = viewModel, isFeatured = index == 0)
+                RecommendedCardRow(
+                    row = row,
+                    viewModel = viewModel,
+                    isFeatured = index == 0,
+                    modifier = Modifier.animateItem(),
+                )
             }
         }
     }
@@ -201,7 +224,9 @@ private fun LazyListScope.shelfSections(
             }
         }
         is LoadState.Content -> shelves.forEachIndexed { index, shelf ->
-            item(key = "shelf-$index-${shelf.title}") { HomeShelf(shelf) }
+            item(key = "shelf-$index-${shelf.title}") {
+                Box(modifier = Modifier.animateItem()) { HomeShelf(shelf) }
+            }
         }
     }
 }

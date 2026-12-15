@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -58,6 +59,7 @@ import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.components.Cover
 import dev.letsmoe.drift.ui.components.PlayingIndicator
+import dev.letsmoe.drift.ui.components.SteerSheet
 import dev.letsmoe.drift.ui.components.TrackActionSheet
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.theme.DriftTheme
@@ -87,6 +89,8 @@ fun QueueSheet(onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    // Kept here, not in a row: steering replaces the autoplay entries, rows included.
+    var showSteer by remember { mutableStateOf(false) }
 
     fun offerUndo(removed: Track, queueIndex: Int) {
         scope.launch {
@@ -113,14 +117,23 @@ fun QueueSheet(onDismiss: () -> Unit) {
                     player.clearQueue()
                     onDismiss()
                 })
-                QueueList(queue = queue, player = player, onRemoved = ::offerUndo, modifier = Modifier.weight(1f))
-                QueueFooter(queue = queue, player = player)
+                QueueList(
+                    queue = queue,
+                    player = player,
+                    onRemoved = ::offerUndo,
+                    onSteer = { showSteer = true },
+                    modifier = Modifier.weight(1f),
+                )
+                QueueFooter(queue = queue, player = player, onSteer = { showSteer = true })
             }
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = FooterHeight),
             )
         }
+    }
+    if (showSteer) {
+        SteerSheet(onDismiss = { showSteer = false })
     }
 }
 
@@ -143,6 +156,7 @@ private fun QueueList(
     queue: QueueState,
     player: PlayerController,
     onRemoved: (Track, Int) -> Unit,
+    onSteer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val lazyListState = rememberLazyListState()
@@ -197,6 +211,7 @@ private fun QueueList(
                     isDragging = isDragging,
                     gestures = gestures,
                     showsAutoplayLabel = startsAutoplaySection(upcoming, position),
+                    onSteer = onSteer,
                     onJump = { player.jump(entry.id) },
                     onRemove = { remove(entry) },
                     onPlayNext = { playNext(entry) },
@@ -259,6 +274,27 @@ private fun QueueSectionTitle(title: String) {
     )
 }
 
+/** "Autoplay" with a Steer button that bends what the next picks look like. */
+@Composable
+private fun AutoplaySectionTitle(onSteer: () -> Unit) {
+    val steering by LocalAppContainer.current.steeringState.steering.collectAsStateWithLifecycle()
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text("Autoplay", style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = onSteer) {
+            Icon(
+                imageVector = DriftIcons.Steer.select(!steering.isNeutral),
+                contentDescription = null,
+                modifier = Modifier.padding(end = 6.dp).size(18.dp),
+            )
+            Text("Steer")
+        }
+    }
+}
+
 @Composable
 private fun EntryText(entry: QueueEntry, titleColor: Color, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
@@ -298,6 +334,7 @@ private fun UpcomingRow(
     isDragging: Boolean,
     gestures: Set<QueueGesture>,
     showsAutoplayLabel: Boolean,
+    onSteer: () -> Unit,
     onJump: () -> Unit,
     onRemove: () -> Unit,
     onPlayNext: () -> Unit,
@@ -314,7 +351,7 @@ private fun UpcomingRow(
     var showActions by remember { mutableStateOf(false) }
     Column {
         if (showsAutoplayLabel) {
-            QueueSectionTitle("Autoplay")
+            AutoplaySectionTitle(onSteer = onSteer)
         }
         SwipeActionRow(
             canRemove = QueueGesture.Remove in gestures,
@@ -370,7 +407,7 @@ private fun liftTarget(isDragging: Boolean): Float {
 }
 
 @Composable
-private fun QueueFooter(queue: QueueState, player: PlayerController) {
+private fun QueueFooter(queue: QueueState, player: PlayerController, onSteer: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     val idle = MaterialTheme.colorScheme.onSurface
     Row(
@@ -391,6 +428,9 @@ private fun QueueFooter(queue: QueueState, player: PlayerController) {
         }
         IconButton(onClick = { player.setAutoplay(!queue.autoplay) }) {
             Icon(DriftIcons.Infinity.outline, contentDescription = "Autoplay", tint = if (queue.autoplay) accent else idle)
+        }
+        IconButton(onClick = onSteer) {
+            Icon(DriftIcons.Steer.outline, contentDescription = "Steer recommendations", tint = idle)
         }
     }
 }
