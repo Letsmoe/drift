@@ -41,6 +41,8 @@ import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.navigation.openAlbum
 import dev.letsmoe.drift.ui.navigation.openArtist
 import dev.letsmoe.drift.ui.navigation.openRabbitHole
+import dev.letsmoe.drift.ui.share.LocalOpenShareCard
+import dev.letsmoe.drift.ui.share.ShareCardRequest
 import dev.letsmoe.drift.ui.theme.DriftTheme
 import kotlinx.coroutines.launch
 
@@ -173,6 +175,7 @@ private fun TrackActionRows(
 ) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
+    val openShareCard = LocalOpenShareCard.current
     val hideActions = rememberHideActions()
     val hiddenItems by container.hiddenState.items.collectAsStateWithLifecycle()
     val isSongHidden = hiddenItems.songs.any { song -> song.track.videoId == track.videoId }
@@ -198,6 +201,10 @@ private fun TrackActionRows(
         DownloadActionRow(track = track, kind = kind, dismiss = dismiss)
         ActionRow(DriftIcons.Radio, "Start radio", {
             scope.launch { startRadio(container.core, container.playerController, track, context) }
+            dismiss()
+        })
+        ActionRow(DriftIcons.Share, "Share", {
+            openShareCard(ShareCardRequest(track = track))
             dismiss()
         })
         FeedbackActionRows(track = track, kind = kind, dismiss = dismiss)

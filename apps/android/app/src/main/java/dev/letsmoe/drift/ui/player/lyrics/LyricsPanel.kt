@@ -30,6 +30,8 @@ import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.lyrics.LyricsState
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.components.SettingsSwitchRow
+import dev.letsmoe.drift.ui.share.LocalOpenShareCard
+import dev.letsmoe.drift.ui.share.ShareCardRequest
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
 private const val STATE_FADE_MS = 300
@@ -38,6 +40,7 @@ private const val STATE_FADE_MS = 300
 @Composable
 fun LyricsPanel(track: Track, tint: () -> Color, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
+    val openShareCard = LocalOpenShareCard.current
     val repository = container.lyricsRepository
     val allowLrclib by container.settings.allowLrclibLyrics.collectAsStateWithLifecycle()
     var retryCount by remember { mutableIntStateOf(0) }
@@ -59,7 +62,13 @@ fun LyricsPanel(track: Track, tint: () -> Color, modifier: Modifier = Modifier) 
     Crossfade(targetState = state, animationSpec = tween(STATE_FADE_MS), modifier = modifier, label = "lyricsState") { shown ->
         when (shown) {
             LyricsState.Loading -> LyricsLoading()
-            is LyricsState.Found -> LyricsContent(shown.lyrics, tint())
+            is LyricsState.Found -> LyricsContent(
+                lyrics = shown.lyrics,
+                tint = tint(),
+                onShareLine = { lineIndex ->
+                    openShareCard(ShareCardRequest(track = track, lyrics = shown.lyrics, firstLineIndex = lineIndex))
+                },
+            )
             LyricsState.Missing -> LyricsMissing(
                 allowLrclib = allowLrclib,
                 onAllowLrclibChange = container.settings::setAllowLrclibLyrics,
@@ -70,9 +79,9 @@ fun LyricsPanel(track: Track, tint: () -> Color, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun LyricsContent(lyrics: Lyrics, tint: Color) {
+private fun LyricsContent(lyrics: Lyrics, tint: Color, onShareLine: (Int) -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
-        LyricsLines(lyrics = lyrics, tint = tint, modifier = Modifier.weight(1f))
+        LyricsLines(lyrics = lyrics, tint = tint, onShareLine = onShareLine, modifier = Modifier.weight(1f))
         if (lyrics.source.isNotEmpty()) {
             Text(
                 text = "Source: ${lyrics.source}",
