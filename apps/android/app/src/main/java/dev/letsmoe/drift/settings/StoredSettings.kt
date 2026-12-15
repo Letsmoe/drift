@@ -28,6 +28,7 @@ private const val NORMALIZE_VOLUME_KEY = "normalize_volume"
 private const val EQUALIZER_ENABLED_KEY = "equalizer_enabled"
 private const val EQUALIZER_PRESET_KEY = "equalizer_preset"
 private const val EQUALIZER_CUSTOM_GAINS_KEY = "equalizer_custom_gains"
+private const val DATA_SAVER_KEY = "data_saver"
 private const val SEEN_COACH_MARKS_KEY = "seen_coach_marks"
 
 /** [SettingsStore] that loads its values once from a [SettingsStorage] and writes every change back. */
@@ -48,6 +49,9 @@ class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
 
     private val normalizeVolumeState = MutableStateFlow(storage.readBoolean(NORMALIZE_VOLUME_KEY) != false)
     private val equalizerState = MutableStateFlow(loadEqualizer())
+    private val dataSaverState = MutableStateFlow(storage.readBoolean(DATA_SAVER_KEY) == true)
+
+    override val dataSaver: StateFlow<Boolean> = dataSaverState
 
     private val seenCoachMarksState = MutableStateFlow(decodeSeenCoachMarks(storage.readString(SEEN_COACH_MARKS_KEY)))
 
@@ -100,6 +104,11 @@ class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
     override fun setNormalizeVolume(enabled: Boolean) {
         normalizeVolumeState.value = enabled
         storage.writeBoolean(NORMALIZE_VOLUME_KEY, enabled)
+    }
+
+    override fun setDataSaver(enabled: Boolean) {
+        dataSaverState.value = enabled
+        storage.writeBoolean(DATA_SAVER_KEY, enabled)
     }
 
     override fun setEqualizer(settings: EqualizerSettings) {

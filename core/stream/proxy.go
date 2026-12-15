@@ -43,22 +43,45 @@ func Path(videoID string) string {
 	return "/stream/" + url.PathEscape(videoID)
 }
 
-// Handler returns the proxy's routes.
+// BestPath returns the proxy path that plays videoID in the best quality
+// whatever the data saver setting, for the party speaker.
+func BestPath(videoID string) string {
+	return Path(videoID) + "?quality=best"
+}
+
+// Handler returns the proxy's routes. Streams follow the resolver's data saver
+// setting unless the request carries [BestPath]'s query.
 func (proxy *Proxy) Handler() http.Handler {
+	return proxy.routes(false)
+}
+
+// BestHandler returns the proxy's routes with every stream in the best
+// quality, which is what the party speaker host serves its guests.
+func (proxy *Proxy) BestHandler() http.Handler {
+	return proxy.routes(true)
+}
+
+func (proxy *Proxy) routes(alwaysBest bool) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /stream/{videoId}", proxy.serveStream)
+	mux.HandleFunc("GET /stream/{videoId}", func(writer http.ResponseWriter, request *http.Request) {
+		proxy.serveStream(writer, request, alwaysBest)
+	})
 	mux.HandleFunc("GET /cover/{videoId}", proxy.serveCover)
 	return mux
 }
 
-func (proxy *Proxy) serveStream(writer http.ResponseWriter, request *http.Request) {
+func (proxy *Proxy) serveStream(writer http.ResponseWriter, request *http.Request, alwaysBest bool) {
 	videoID := request.PathValue("videoId")
 	if proxy.serveLocalAudio(writer, request, videoID) {
 		return
 	}
 	clientRange := request.Header.Get("Range")
 
-	upstream, err := proxy.openUpstream(request.Context(), videoID, upstreamRange(clientRange))
+	resolve := proxy.resolver.Resolve
+	if alwaysBest || request.URL.Query().Get("quality") == "best" {
+		resolve = proxy.resolver.ResolveBest
+	}
+	upstream, err := proxy.openUpstream(request.Context(), resolve, videoID, upstreamRange(clientRange))
 	if err != nil {
 		proxy.logger.Error("stream failed", "videoId", videoID, "error", err)
 		http.Error(writer, "stream unavailable", http.StatusBadGateway)
@@ -82,20 +105,23 @@ func (proxy *Proxy) serveStream(writer http.ResponseWriter, request *http.Reques
 }
 
 // openUpstream fetches the stream, re-resolving once if the CDN rejects a cached URL.
-func (proxy *Proxy) openUpstream(ctx context.Context, videoID, rangeHeader string) (*http.Response, error) {
-	upstream, err := proxy.fetch(ctx, videoID, rangeHeader)
+func (proxy *Proxy) openUpstream(ctx context.Context, resolve resolveFunc, videoID, rangeHeader string) (*http.Response, error) {
+	upstream, err := proxy.fetch(ctx, resolve, videoID, rangeHeader)
 	if !errors.Is(err, errURLRejected) {
 		return upstream, err
 	}
 
 	proxy.resolver.Invalidate(videoID)
-	return proxy.fetch(ctx, videoID, rangeHeader)
+	return proxy.fetch(ctx, resolve, videoID, rangeHeader)
 }
 
 var errURLRejected = errors.New("CDN rejected the stream URL")
 
-func (proxy *Proxy) fetch(ctx context.Context, videoID, rangeHeader string) (*http.Response, error) {
-	stream, err := proxy.resolver.Resolve(ctx, videoID)
+// resolveFunc is [Resolver.Resolve] or [Resolver.ResolveBest].
+type resolveFunc func(ctx context.Context, videoID string) (Stream, error)
+
+func (proxy *Proxy) fetch(ctx context.Context, resolve resolveFunc, videoID, rangeHeader string) (*http.Response, error) {
+	stream, err := resolve(ctx, videoID)
 	if err != nil {
 		return nil, err
 	}

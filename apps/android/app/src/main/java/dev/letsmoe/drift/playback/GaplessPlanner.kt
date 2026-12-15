@@ -37,6 +37,18 @@ object GaplessPlanner {
         return next
     }
 
+    /**
+     * The entry the player should already hold behind the current one: the album's next song, so it
+     * buffers ahead and switches without a gap. With data saver on nothing is loaded early, so the
+     * next song is only fetched when it starts.
+     */
+    fun entryToPrepare(state: QueueState, dataSaver: Boolean): QueueEntry? {
+        if (dataSaver) {
+            return null
+        }
+        return nextAlbumEntry(state)
+    }
+
     /** Tracks the catalog gave no album for never count as sharing one. */
     fun isSameAlbum(first: Track, second: Track): Boolean {
         val firstAlbumId = first.album?.id

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -60,6 +61,7 @@ import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.components.AddToPlaylistButton
 import dev.letsmoe.drift.ui.components.CoverFill
+import dev.letsmoe.drift.ui.components.DataSaverButton
 import dev.letsmoe.drift.ui.components.LikeButton
 import dev.letsmoe.drift.ui.components.TrackActionSheet
 import dev.letsmoe.drift.ui.icons.DriftIcons
@@ -262,6 +264,8 @@ private fun NowPlayingTopBar(playContext: String, onClose: () -> Unit, onMore: (
         IconButton(onClick = onClose) {
             Icon(DriftIcons.ChevronDown.outline, contentDescription = "Close player")
         }
+        // Balances the data saver button on the right, so the title stays centred.
+        Spacer(Modifier.size(48.dp))
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "PLAYING FROM",
@@ -276,6 +280,7 @@ private fun NowPlayingTopBar(playContext: String, onClose: () -> Unit, onMore: (
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        DataSaverButton()
         IconButton(onClick = onMore) {
             Icon(DriftIcons.More.outline, contentDescription = "More")
         }

@@ -53,6 +53,43 @@ func TestLiveSearchResolveAndDownload(t *testing.T) {
 	}
 }
 
+func TestLiveDataSaverPicksASmallerPlayableFormat(t *testing.T) {
+	client := innertube.NewClient()
+	tracks, err := client.SearchSongs(t.Context(), "daft punk around the world")
+	if err != nil || len(tracks) == 0 {
+		t.Fatalf("search: %v (%d songs)", err, len(tracks))
+	}
+	resolver := NewResolver(client)
+	resolver.SetDataSaver(true)
+
+	saver, err := resolver.Resolve(t.Context(), tracks[0].VideoID)
+	if err != nil {
+		t.Fatalf("resolve with data saver: %v", err)
+	}
+	best, err := resolver.ResolveBest(t.Context(), tracks[0].VideoID)
+	if err != nil {
+		t.Fatalf("resolve best: %v", err)
+	}
+	t.Logf("data saver %s %d bit/s, best %s %d bit/s", saver.MimeType, saver.Bitrate, best.MimeType, best.Bitrate)
+	if saver.Bitrate >= best.Bitrate || saver.Bitrate < lowQualityFloor {
+		t.Errorf("data saver bitrate %d, best %d: want a format below the best and at least %d", saver.Bitrate, best.Bitrate, lowQualityFloor)
+	}
+
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, saver.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Range", "bytes=0-65535")
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatalf("fetch the data saver stream: %v", err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != http.StatusPartialContent && response.StatusCode != http.StatusOK {
+		t.Fatalf("data saver stream: status %d", response.StatusCode)
+	}
+}
+
 func expectedDownload(contentLength int64) int64 {
 	if contentLength > 0 && contentLength < liveDownloadBytes {
 		return contentLength

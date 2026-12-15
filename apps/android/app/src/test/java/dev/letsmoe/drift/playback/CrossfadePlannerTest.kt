@@ -17,7 +17,14 @@ class CrossfadePlannerTest {
         isPlaying: Boolean = true,
         hasNextEntry: Boolean = true,
         continuesAlbum: Boolean = false,
-    ) = CrossfadeSituation(enabled, fadeSeconds, positionMs, durationMs, isPlaying, hasNextEntry, continuesAlbum)
+        dataSaver: Boolean = false,
+    ) = CrossfadeSituation(enabled, fadeSeconds, positionMs, durationMs, isPlaying, hasNextEntry, continuesAlbum, dataSaver)
+
+    @Test
+    fun doesNotCrossfadeWhileDataSaverIsOn() {
+        assertTrue(CrossfadePlanner.shouldStart(situation(dataSaver = false)))
+        assertFalse(CrossfadePlanner.shouldStart(situation(dataSaver = true)))
+    }
 
     @Test
     fun startsWithinTheFadeLengthOfTheEnd() {

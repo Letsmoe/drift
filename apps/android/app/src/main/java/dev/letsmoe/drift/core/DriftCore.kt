@@ -148,6 +148,11 @@ class DriftCore(dataDirectory: String) {
     /** Synchronous: only builds a loopback URL string. */
     fun streamUrl(videoId: String): String = core.streamURL(videoId)
 
+    /** Synchronous: a flag. The next stream that is resolved follows it; downloads and the party speaker keep the best quality. */
+    fun setDataSaver(enabled: Boolean) {
+        core.setDataSaver(enabled)
+    }
+
     /**
      * Decibels that bring [videoId] to the common loudness (at most +6, 0 when YouTube has no
      * measurement). Resolves the stream when the loudness is not remembered, which the player needs

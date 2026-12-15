@@ -55,7 +55,7 @@ class AppContainer(context: Context) {
     val sleepTimer = SleepTimer()
     val playerController = PlayerController(context, core, playbackEvents, applicationScope)
     // Discover's previews have their own players, so they never touch the queue or the play history.
-    val previewPlayer = PreviewPlayer(context, core::streamUrl, applicationScope)
+    val previewPlayer = PreviewPlayer(context, core::streamUrl, applicationScope, isDataSaver = { settings.dataSaver.value })
     val libraryState = LibraryState(core, applicationScope)
     val feedbackState = FeedbackState(core, applicationScope)
     val hiddenState = HiddenState(core, applicationScope)
@@ -74,6 +74,7 @@ class AppContainer(context: Context) {
     private val lyricsPrefetcher = LyricsPrefetcher(
         queue = playerController.queue,
         allowLrclib = settings.allowLrclibLyrics,
+        dataSaver = settings.dataSaver,
         repository = lyricsRepository,
         scope = applicationScope,
     )
@@ -107,6 +108,7 @@ class AppContainer(context: Context) {
         jamKeepAliveWatcher.start()
         lyricsPrefetcher.start()
         keepDownloadLyricsInLineWithSetting()
+        keepCoreInLineWithDataSaver()
         scheduleNewReleaseChecks()
         jamController.reportPlaybackOf(
             currentEntry = playerController.currentEntry,
@@ -127,6 +129,13 @@ class AppContainer(context: Context) {
                     // The core without downloads has nothing to tell.
                 }
             }
+        }
+    }
+
+    // The core owns no setting: it hears the saved value at startup (a collect starts with it) and every change.
+    private fun keepCoreInLineWithDataSaver() {
+        applicationScope.launch {
+            settings.dataSaver.collect { isOn -> core.setDataSaver(isOn) }
         }
     }
 

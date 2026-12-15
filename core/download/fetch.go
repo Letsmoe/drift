@@ -56,7 +56,7 @@ func (manager *Manager) fetchAudio(ctx context.Context, videoID string) (audioFi
 }
 
 func (manager *Manager) transferAudio(ctx context.Context, videoID string) (audioFile, error) {
-	resolved, err := manager.resolver.Resolve(ctx, videoID)
+	resolved, err := manager.resolver.ResolveBest(ctx, videoID)
 	if err != nil {
 		return audioFile{}, err
 	}

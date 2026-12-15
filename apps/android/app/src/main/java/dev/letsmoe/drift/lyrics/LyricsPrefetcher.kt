@@ -9,15 +9,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
  * The songs whose lyrics are worth having ready: the playing one and the next one that will play.
- * A hidden entry is stepped over by the queue, and an episode has no lyrics.
+ * A hidden entry is stepped over by the queue, and an episode has no lyrics. With data saver on
+ * only the playing song counts: the next one is read when it starts, if its lyrics are opened.
  */
-fun tracksToPrefetch(state: QueueState): List<Track> {
-    val nextEntry = state.upcomingEntries.firstOrNull { entry -> !entry.hidden }
+fun tracksToPrefetch(state: QueueState, dataSaver: Boolean = false): List<Track> {
+    var nextEntry = state.upcomingEntries.firstOrNull { entry -> !entry.hidden }
+    if (dataSaver) {
+        nextEntry = null
+    }
     return listOfNotNull(state.currentEntry, nextEntry)
         .filter { entry -> entry.kind == ItemKind.Song }
         .map { entry -> entry.track }
@@ -32,12 +35,15 @@ fun tracksToPrefetch(state: QueueState): List<Track> {
 class LyricsPrefetcher(
     private val queue: Flow<QueueState>,
     private val allowLrclib: StateFlow<Boolean>,
+    private val dataSaver: StateFlow<Boolean>,
     private val repository: LyricsRepository,
     private val scope: CoroutineScope,
 ) {
     fun start() {
         scope.launch {
-            combine(queue.map(::tracksToPrefetch), allowLrclib) { tracks, allowed -> PrefetchPlan(tracks, allowed) }
+            combine(queue, allowLrclib, dataSaver) { state, allowed, saving ->
+                PrefetchPlan(tracksToPrefetch(state, saving), allowed)
+            }
                 .distinctUntilChanged { before, after -> before.sameWorkAs(after) }
                 .collectLatest { plan -> prefetch(plan) }
         }

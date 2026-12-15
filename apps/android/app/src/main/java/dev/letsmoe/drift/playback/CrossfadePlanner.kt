@@ -19,6 +19,8 @@ data class CrossfadeSituation(
     val hasNextEntry: Boolean,
     /** The next entry is on the same album, so the songs run into each other without a fade. */
     val continuesAlbum: Boolean = false,
+    /** Data saver is on: a crossfade streams the ending song twice and loads the next early, so it is skipped. */
+    val dataSaver: Boolean = false,
 )
 
 /** The crossfade timing decisions, with no player types so they can be unit tested. */
@@ -29,7 +31,7 @@ object CrossfadePlanner {
         if (!situation.enabled || !situation.isPlaying || !situation.hasNextEntry || durationMs == null) {
             return false
         }
-        if (situation.continuesAlbum) {
+        if (situation.continuesAlbum || situation.dataSaver) {
             return false
         }
         val fadeMs = situation.fadeSeconds * 1000L

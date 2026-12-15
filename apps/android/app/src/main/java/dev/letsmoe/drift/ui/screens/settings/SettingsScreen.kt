@@ -109,7 +109,15 @@ private fun PlaybackSection(settings: SettingsStore, onOpenEqualizer: () -> Unit
     val normalizeVolume by settings.normalizeVolume.collectAsStateWithLifecycle()
     val equalizer by settings.equalizer.collectAsStateWithLifecycle()
 
+    val dataSaver by settings.dataSaver.collectAsStateWithLifecycle()
+
     SettingsSection(title = "Playback") {
+        SettingsSwitchRow(
+            title = "Data saver",
+            description = "Lower audio quality, no previews' extra lookups, less buffering. For mobile data.",
+            isChecked = dataSaver,
+            onCheckedChange = settings::setDataSaver,
+        )
         SettingsSwitchRow(
             title = "Even out volume",
             description = "Quiet and loud songs play at about the same level. Songs YouTube has no loudness for are left as they are.",

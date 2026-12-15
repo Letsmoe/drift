@@ -13,7 +13,9 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import dev.letsmoe.drift.core.model.PreviewSegment
 import dev.letsmoe.drift.core.model.Track
+import androidx.media3.common.util.UnstableApi
 import dev.letsmoe.drift.playback.CrossfadePlanner
+import dev.letsmoe.drift.playback.DataSaverLoadControl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -52,6 +54,8 @@ class PreviewPlayer(
     context: Context,
     private val streamUrl: (videoId: String) -> String,
     private val scope: CoroutineScope,
+    /** While true the next preview is not buffered ahead and the players read ahead less. */
+    private val isDataSaver: () -> Boolean = { false },
 ) {
     private class Slot(val player: ExoPlayer) {
         var videoId: String? = null
@@ -112,7 +116,7 @@ class PreviewPlayer(
 
     /** Buffers [track] on the idle slot, paused at the start of [segment], so [play] can start it at once. */
     fun prepare(track: Track, segment: PreviewSegment) {
-        if (slots.isEmpty() || slotHolding(track.videoId) != null) {
+        if (slots.isEmpty() || slotHolding(track.videoId) != null || isDataSaver()) {
             return
         }
         val slot = idleSlot()
@@ -177,8 +181,10 @@ class PreviewPlayer(
         }
     }
 
+    @androidx.annotation.OptIn(UnstableApi::class)
     private fun buildSlot(): Slot {
         val player = ExoPlayer.Builder(appContext)
+            .setLoadControl(DataSaverLoadControl(isDataSaver))
             .setAudioAttributes(musicAttributes(), false)
             .setHandleAudioBecomingNoisy(true)
             .build()
