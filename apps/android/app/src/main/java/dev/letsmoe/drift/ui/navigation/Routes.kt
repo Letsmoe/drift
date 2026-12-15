@@ -82,6 +82,10 @@ object Routes {
     @Serializable
     data object Equalizer
 
+    /** A mix made from a free-text mood such as "rainy sunday". */
+    @Serializable
+    data class Vibe(val phrase: String)
+
     /** Era radio for a genre: pick a genre and a decade. */
     @Serializable
     data object EraRadio

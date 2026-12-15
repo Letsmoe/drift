@@ -15,6 +15,7 @@ import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.era.EraSeedKind
 import dev.letsmoe.drift.playback.PlaybackEvents
 import dev.letsmoe.drift.playback.PlaybackService
+import dev.letsmoe.drift.vibe.vibeContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -160,6 +161,34 @@ class PlayerController(
         } catch (error: Exception) {
             playbackEvents.reportError(error.message ?: error.javaClass.simpleName)
             return false
+        }
+    }
+
+    /**
+     * Plays a vibe mix from [startIndex]; autoplay then keeps adding songs for [phrase]. The mix
+     * that is already playing is paused or resumed instead when [track] is its current song.
+     */
+    fun playVibe(phrase: String, tracks: List<Track>, startIndex: Int = 0, track: Track? = null) {
+        if (tracks.isEmpty()) {
+            return
+        }
+        if (track != null && isCurrent(track) && isContextCurrent(vibeContext(phrase))) {
+            toggle()
+            return
+        }
+        mutablePlayRequests.tryEmit(Unit)
+        runQueueCommand { core.vibePlay(phrase, tracks, startIndex) }
+    }
+
+    /** Plays a vibe mix from a random song with shuffle on. */
+    fun shuffleVibe(phrase: String, tracks: List<Track>) {
+        if (tracks.isEmpty()) {
+            return
+        }
+        mutablePlayRequests.tryEmit(Unit)
+        runQueueCommand {
+            core.queueSetShuffle(true)
+            core.vibePlay(phrase, tracks, tracks.indices.random())
         }
     }
 

@@ -1,12 +1,17 @@
 package dev.letsmoe.drift.ui.player
 
 import dev.letsmoe.drift.era.eraContextLabel
+import dev.letsmoe.drift.vibe.vibeContextLabel
 
 /** Human readable name of the context a queue was started from (`album:<id>`, `radio`, ...). */
 fun contextLabel(context: String): String {
     val eraLabel = eraContextLabel(context)
     if (eraLabel != null) {
         return eraLabel
+    }
+    val vibeLabel = vibeContextLabel(context)
+    if (vibeLabel != null) {
+        return vibeLabel
     }
     val kind = context.substringBefore(':')
     return when (kind) {

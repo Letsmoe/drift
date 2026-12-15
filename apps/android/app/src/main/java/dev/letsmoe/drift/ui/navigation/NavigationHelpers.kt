@@ -94,6 +94,10 @@ fun NavController.openEqualizer() {
     navigate(Routes.Equalizer)
 }
 
+fun NavController.openVibe(phrase: String) {
+    navigate(Routes.Vibe(phrase.trim()))
+}
+
 fun NavController.openEraRadio() {
     navigate(Routes.EraRadio)
 }

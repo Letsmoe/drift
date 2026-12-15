@@ -57,6 +57,8 @@ import dev.letsmoe.drift.core.model.SmartRules
 import dev.letsmoe.drift.core.model.StorageUsage
 import dev.letsmoe.drift.core.model.Steering
 import dev.letsmoe.drift.core.model.Track
+import dev.letsmoe.drift.core.model.Vibe
+import dev.letsmoe.drift.core.model.VibeMix
 import dev.letsmoe.drift.core.model.YouTubeAccountStatus
 import dev.letsmoe.drift.mobile.DownloadListener
 import dev.letsmoe.drift.mobile.ImportListener
@@ -447,6 +449,22 @@ class DriftCore(dataDirectory: String) {
      */
     suspend fun eraStart(seedKind: EraSeedKind, seedId: String, seedName: String, decade: Int): QueueState =
         callQueue { core.eraStart(seedKind.wireName, seedId, seedName, decade.toLong()) }
+
+    // Vibe mix
+
+    /** Reads a phrase such as "rainy sunday": its name, colour themes and known words. Needs no network. */
+    suspend fun vibeInterpret(phrase: String): Vibe =
+        call { DriftJson.decodeFromString(core.vibeInterpret(phrase)) }
+
+    /** Builds a mix for [phrase] from searches, matching playlists, the user's songs and their taste. */
+    suspend fun vibeMix(phrase: String): VibeMix = call { DriftJson.decodeFromString(core.vibeMix(phrase)) }
+
+    /**
+     * Replaces the queue with the [tracks] of the mix built for [phrase] and starts at [startIndex].
+     * The queue context is `vibe:<phrase>`, and autoplay then keeps adding songs for the phrase.
+     */
+    suspend fun vibePlay(phrase: String, tracks: List<Track>, startIndex: Int): QueueState =
+        callQueue { core.vibePlay(phrase, DriftJson.encodeToString(tracks), startIndex.toLong()) }
 
     // Import
 
