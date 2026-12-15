@@ -4,22 +4,28 @@ import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import dev.letsmoe.drift.AppContainer
 import dev.letsmoe.drift.DriftApplication
+import dev.letsmoe.drift.auto.AutoLibraryCallback
+import dev.letsmoe.drift.auto.AutoPlayerActions
+import dev.letsmoe.drift.auto.BrowseTree
+import dev.letsmoe.drift.auto.LibraryBrowser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 
 /** Background playback: owns the ExoPlayer, the media session and the media notification. */
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var driver: QueuePlaybackDriver
     private lateinit var crossfader: Crossfader
     private lateinit var sleepTimerRunner: SleepTimerRunner
-    private var mediaSession: MediaSession? = null
+    private var mediaSession: MediaLibrarySession? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -41,7 +47,17 @@ class PlaybackService : MediaSessionService() {
         driver.start()
         crossfader.start()
         sleepTimerRunner.start()
-        mediaSession = MediaSession.Builder(this, QueuePlayer(exoPlayer, driver, crossfader)).build()
+        mediaSession = buildLibrarySession(container)
+    }
+
+    // The session is also the media library Android Auto browses; see AutoLibraryCallback.
+    private fun buildLibrarySession(container: AppContainer): MediaLibrarySession {
+        val tree = BrowseTree()
+        val actions = AutoPlayerActions(container.core, container.libraryState, serviceScope)
+        val callback = AutoLibraryCallback(container.core, LibraryBrowser(container.core, tree), tree, actions, serviceScope)
+        val session = MediaLibrarySession.Builder(this, QueuePlayer(exoPlayer, driver, crossfader), callback).build()
+        actions.start(session)
+        return session
     }
 
     private fun buildExoPlayer(): ExoPlayer {
@@ -67,7 +83,7 @@ class PlaybackService : MediaSessionService() {
             .build()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (!exoPlayer.playWhenReady) {
