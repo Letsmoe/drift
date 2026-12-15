@@ -8,6 +8,7 @@ import {
 	startAudioCrossfade,
 	stopAudio
 } from '#lib/player/audioEngine.ts';
+import type { QueueEntry } from '#lib/api/queue.ts';
 import type { Player } from '#lib/player/player.svelte.ts';
 import { playbackSettings } from '#lib/player/playbackSettings.svelte.ts';
 
@@ -88,15 +89,36 @@ export class Crossfade {
 		if (player.duration < fadeSeconds * minimumLengthInFades) {
 			return false;
 		}
-		return player.duration - player.currentTime <= fadeSeconds && this.#hasNextEntry();
-	}
-
-	#hasNextEntry(): boolean {
-		const queue = this.#player.queue;
-		if (queue.repeat === 'one') {
+		if (player.duration - player.currentTime > fadeSeconds) {
 			return false;
 		}
-		return queue.index < queue.entries.length - 1 || queue.repeat === 'all';
+		const nextEntry = this.#nextEntry();
+		return nextEntry !== undefined && !this.#continuesAlbum(nextEntry);
+	}
+
+	/** The entry advancing the queue lands on (repeat all wraps to the first), if it is another one. */
+	#nextEntry(): QueueEntry | undefined {
+		const { entries, index, repeat } = this.#player.queue;
+		if (repeat === 'one' || entries.length < 2 || index < 0) {
+			return undefined;
+		}
+		if (index < entries.length - 1) {
+			return entries[index + 1];
+		}
+		if (repeat === 'all') {
+			return entries[0];
+		}
+		return undefined;
+	}
+
+	// Songs of one album run into each other, so they get no fade.
+	#continuesAlbum(nextEntry: QueueEntry): boolean {
+		const currentAlbumId = this.#player.entry?.track.album?.id;
+		const nextAlbumId = nextEntry.track.album?.id;
+		if (!currentAlbumId || !nextAlbumId) {
+			return false;
+		}
+		return currentAlbumId === nextAlbumId;
 	}
 
 	async #start(): Promise<void> {
