@@ -140,6 +140,56 @@ func TestLikeRoundTrip(t *testing.T) {
 	}
 }
 
+func TestHistoryPages(t *testing.T) {
+	core, _ := openTestCore(t)
+	empty, err := core.History("", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if empty != `{"entries":[],"cursor":""}` {
+		t.Fatalf("empty history = %s", empty)
+	}
+	for _, videoID := range []string{"vid1", "vid2", "vid2", "vid3"} {
+		playID, err := core.StartPlay(`{"videoId":"`+videoID+`","title":"T"}`, "song", "queue")
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = core.UpdatePlay(playID, 42, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	type historyPage struct {
+		Entries []struct {
+			Track           struct{ VideoID string }
+			ProgressSeconds int
+			Completed       bool
+			PlayCount       int
+		}
+		Cursor string
+	}
+	encoded, err := core.History("", 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := decodeInto[historyPage](t, encoded)
+	if len(first.Entries) != 2 || first.Entries[0].Track.VideoID != "vid3" || first.Entries[1].PlayCount != 2 {
+		t.Fatalf("first page = %s", encoded)
+	}
+	if first.Entries[1].ProgressSeconds != 42 || !first.Entries[1].Completed || first.Cursor == "" {
+		t.Fatalf("first page = %s", encoded)
+	}
+	encoded, err = core.History(first.Cursor, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second := decodeInto[historyPage](t, encoded)
+	if len(second.Entries) != 1 || second.Entries[0].Track.VideoID != "vid1" || second.Cursor != "" {
+		t.Fatalf("second page = %s", encoded)
+	}
+}
+
 func TestSavedItems(t *testing.T) {
 	core, _ := openTestCore(t)
 	err := core.Save(`{"kind":"album","id":"MPREb_1","title":"Album"}`)
