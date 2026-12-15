@@ -56,6 +56,8 @@ import com.adamglin.phosphoricons.fill.Plus as FillPlus
 import com.adamglin.phosphoricons.regular.Plus as RegularPlus
 import com.adamglin.phosphoricons.fill.Queue as FillQueue
 import com.adamglin.phosphoricons.regular.Queue as RegularQueue
+import com.adamglin.phosphoricons.fill.MicrophoneStage as FillMicrophonestage
+import com.adamglin.phosphoricons.regular.MicrophoneStage as RegularMicrophonestage
 import com.adamglin.phosphoricons.fill.Radio as FillRadio
 import com.adamglin.phosphoricons.regular.Radio as RegularRadio
 import com.adamglin.phosphoricons.fill.Repeat as FillRepeat
@@ -104,6 +106,7 @@ object DriftIcons {
     val RepeatOnce = DriftIcon(PhosphorIcons.Regular.RegularRepeatonce, PhosphorIcons.Fill.FillRepeatonce)
     val Infinity = DriftIcon(PhosphorIcons.Regular.RegularInfinity, PhosphorIcons.Fill.FillInfinity)
     val Queue = DriftIcon(PhosphorIcons.Regular.RegularQueue, PhosphorIcons.Fill.FillQueue)
+    val Lyrics = DriftIcon(PhosphorIcons.Regular.RegularMicrophonestage, PhosphorIcons.Fill.FillMicrophonestage)
     val More = DriftIcon(PhosphorIcons.Regular.RegularDotsthreevertical, PhosphorIcons.Fill.FillDotsthreevertical)
     val ChevronDown = DriftIcon(PhosphorIcons.Regular.RegularCaretdown, PhosphorIcons.Fill.FillCaretdown)
     val FillIntoField = DriftIcon(PhosphorIcons.Regular.RegularArrowupleft, PhosphorIcons.Fill.FillArrowupleft)
