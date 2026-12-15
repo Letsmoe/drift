@@ -304,6 +304,7 @@ export namespace queue {
 		magic: boolean;
 		addedBy?: string;
 		played: boolean;
+		hidden?: boolean;
 	}
 
 	export interface State {
