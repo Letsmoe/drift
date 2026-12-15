@@ -144,6 +144,7 @@ func (core *Core) openLibrary(dataDir string) {
 	}
 	core.library = lib
 	core.resolver.UseLoudnessMemory(lib)
+	core.lyrics.UseStore(lib)
 	core.engine = recommend.New(lib, core.innertube, recommend.WithLogger(core.logger))
 	core.previews = preview.NewLocator(lib, core.innertube, core.logger)
 	core.account = account.New(lib)

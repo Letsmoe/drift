@@ -203,7 +203,7 @@ func (library *Library) purgeExpired(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("library: purge impressions: %w", err)
 	}
-	return nil
+	return library.purgeExpiredLyrics(ctx)
 }
 
 // inTransaction runs change in a write transaction and commits it, or rolls

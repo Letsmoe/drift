@@ -616,6 +616,11 @@ class DriftCore(dataDirectory: String) {
         call { core.setAllowDownloads(allowed) }
     }
 
+    /** Lets downloads ask lrclib.net for lyrics too; YouTube's lyrics are always kept for offline use. */
+    suspend fun setAllowLrclibForDownloads(allowed: Boolean) {
+        call { core.setAllowLRCLIBForDownloads(allowed) }
+    }
+
     /** The states of [videoIds]; videos that were never queued are absent. */
     suspend fun downloadStates(videoIds: List<String>): Map<String, DownloadStatus> =
         call { DriftJson.decodeFromString(core.downloadStates(DriftJson.encodeToString(videoIds))) }

@@ -30,12 +30,13 @@ type audioFile struct {
 	size     int64
 }
 
-// fetchTrack downloads the audio and, best effort, the cover.
+// fetchTrack downloads the audio and, best effort, the cover and the lyrics.
 func (manager *Manager) fetchTrack(ctx context.Context, videoID string) (finishedFiles, error) {
 	audio, err := manager.fetchAudio(ctx, videoID)
 	if err != nil {
 		return finishedFiles{}, err
 	}
+	manager.fetchLyricsQuietly(ctx, videoID)
 	return finishedFiles{
 		audioPath: audio.path,
 		mimeType:  audio.mimeType,

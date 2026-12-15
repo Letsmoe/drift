@@ -24,6 +24,7 @@ import dev.letsmoe.drift.jam.platform.SharedPreferencesJamProfile
 import dev.letsmoe.drift.notifications.NotificationPermission
 import dev.letsmoe.drift.library.ImpressionLogger
 import dev.letsmoe.drift.library.LibraryState
+import dev.letsmoe.drift.lyrics.LyricsPrefetcher
 import dev.letsmoe.drift.lyrics.LyricsRepository
 import dev.letsmoe.drift.player.PlayerController
 import dev.letsmoe.drift.playback.PlaybackEvents
@@ -38,6 +39,7 @@ import dev.letsmoe.drift.settings.SharedPreferencesStorage
 import dev.letsmoe.drift.settings.StoredSettings
 import dev.letsmoe.drift.sound.SharedEqualizer
 import dev.letsmoe.drift.sound.TrackGains
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -59,7 +61,7 @@ class AppContainer(context: Context) {
     val hiddenState = HiddenState(core, applicationScope)
     val steeringState = SteeringState(core, applicationScope)
     val impressionLogger = ImpressionLogger(core, applicationScope)
-    val lyricsRepository = LyricsRepository { track, allowLrclib -> core.trackLyrics(track, allowLrclib) }
+    val lyricsRepository = LyricsRepository(fetch = { track, allowLrclib -> core.trackLyrics(track, allowLrclib) })
     val importController = ImportController(
         core = core,
         fileStore = ContentResolverImportFileStore(context),
@@ -69,6 +71,12 @@ class AppContainer(context: Context) {
         onLibraryChanged = { libraryState.refreshAfterImport() },
     )
     val settings: SettingsStore = StoredSettings(SharedPreferencesStorage(context))
+    private val lyricsPrefetcher = LyricsPrefetcher(
+        queue = playerController.queue,
+        allowLrclib = settings.allowLrclibLyrics,
+        repository = lyricsRepository,
+        scope = applicationScope,
+    )
     val trackGains = TrackGains(core)
     val sharedEqualizer = SharedEqualizer()
     val downloadsState = DownloadsState(core, applicationScope)
@@ -97,12 +105,29 @@ class AppContainer(context: Context) {
 
     init {
         jamKeepAliveWatcher.start()
+        lyricsPrefetcher.start()
+        keepDownloadLyricsInLineWithSetting()
         scheduleNewReleaseChecks()
         jamController.reportPlaybackOf(
             currentEntry = playerController.currentEntry,
             isPlaying = playerController.isPlaying,
             positionMs = playerController.positionMs,
         )
+    }
+
+    // Downloads read lyrics too, and ask LRCLIB only while the setting allows it.
+    private fun keepDownloadLyricsInLineWithSetting() {
+        applicationScope.launch {
+            settings.allowLrclibLyrics.collect { isAllowed ->
+                try {
+                    core.setAllowLrclibForDownloads(isAllowed)
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (_: Exception) {
+                    // The core without downloads has nothing to tell.
+                }
+            }
+        }
     }
 
     // The background check runs only while the setting is on; turning it off cancels the schedule.
