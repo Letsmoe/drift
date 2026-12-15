@@ -50,6 +50,7 @@ import dev.letsmoe.drift.ui.screens.localplaylist.LocalPlaylistScreen
 import dev.letsmoe.drift.ui.screens.playlist.PlaylistScreen
 import dev.letsmoe.drift.ui.screens.podcast.PodcastScreen
 import dev.letsmoe.drift.ui.screens.podcasts.PodcastsScreen
+import dev.letsmoe.drift.ui.screens.recap.RecapScreen
 import dev.letsmoe.drift.ui.screens.search.SearchScreen
 import dev.letsmoe.drift.ui.screens.settings.SettingsScreen
 import dev.letsmoe.drift.ui.theme.Canvas
@@ -152,6 +153,7 @@ private fun tabOwning(destination: androidx.navigation.NavDestination): Tab? {
             Routes.Import::class,
             Routes.Downloads::class,
             Routes.History::class,
+            Routes.Recap::class,
             Routes.Settings::class,
         ),
     )
@@ -186,6 +188,7 @@ private fun AppNavHost(navController: androidx.navigation.NavHostController) {
         screen<Routes.Import> { ImportScreen() }
         screen<Routes.Downloads> { DownloadsScreen() }
         screen<Routes.History> { HistoryScreen() }
+        screen<Routes.Recap> { RecapScreen() }
         screen<Routes.Settings> { SettingsScreen() }
         screen<Routes.LocalPlaylist> { entry ->
             LocalPlaylistScreen(playlistId = entry.toRoute<Routes.LocalPlaylist>().id)

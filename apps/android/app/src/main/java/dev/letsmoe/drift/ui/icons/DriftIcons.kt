@@ -40,6 +40,12 @@ import com.adamglin.phosphoricons.fill.ListPlus as FillListplus
 import com.adamglin.phosphoricons.regular.ListPlus as RegularListplus
 import com.adamglin.phosphoricons.fill.MagnifyingGlass as FillMagnifyingglass
 import com.adamglin.phosphoricons.regular.MagnifyingGlass as RegularMagnifyingglass
+import com.adamglin.phosphoricons.fill.ChartBar as FillChartbar
+import com.adamglin.phosphoricons.regular.ChartBar as RegularChartbar
+import com.adamglin.phosphoricons.fill.TrendDown as FillTrenddown
+import com.adamglin.phosphoricons.regular.TrendDown as RegularTrenddown
+import com.adamglin.phosphoricons.fill.TrendUp as FillTrendup
+import com.adamglin.phosphoricons.regular.TrendUp as RegularTrendup
 import com.adamglin.phosphoricons.fill.Moon as FillMoon
 import com.adamglin.phosphoricons.regular.Moon as RegularMoon
 import com.adamglin.phosphoricons.fill.Minus as FillMinus
@@ -130,6 +136,9 @@ object DriftIcons {
     val Warning = DriftIcon(PhosphorIcons.Regular.RegularWarning, PhosphorIcons.Fill.FillWarning)
     val DragHandle = DriftIcon(PhosphorIcons.Regular.RegularDotssixvertical, PhosphorIcons.Fill.FillDotssixvertical)
     val Clock = DriftIcon(PhosphorIcons.Regular.RegularClock, PhosphorIcons.Fill.FillClock)
+    val Chart = DriftIcon(PhosphorIcons.Regular.RegularChartbar, PhosphorIcons.Fill.FillChartbar)
+    val TrendUp = DriftIcon(PhosphorIcons.Regular.RegularTrendup, PhosphorIcons.Fill.FillTrendup)
+    val TrendDown = DriftIcon(PhosphorIcons.Regular.RegularTrenddown, PhosphorIcons.Fill.FillTrenddown)
     val Moon = DriftIcon(PhosphorIcons.Regular.RegularMoon, PhosphorIcons.Fill.FillMoon)
     val AddToPlaylist = DriftIcon(PhosphorIcons.Regular.RegularListplus, PhosphorIcons.Fill.FillListplus)
     val Remove = DriftIcon(PhosphorIcons.Regular.RegularMinus, PhosphorIcons.Fill.FillMinus)

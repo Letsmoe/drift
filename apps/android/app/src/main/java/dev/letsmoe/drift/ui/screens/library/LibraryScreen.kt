@@ -32,7 +32,9 @@ import dev.letsmoe.drift.importing.ImportState
 import dev.letsmoe.drift.ui.screens.downloads.DownloadsLibraryEntry
 import dev.letsmoe.drift.ui.navigation.openDownloads
 import dev.letsmoe.drift.ui.navigation.openHistory
+import dev.letsmoe.drift.ui.navigation.openRecap
 import dev.letsmoe.drift.ui.screens.history.HistoryLibraryEntry
+import dev.letsmoe.drift.ui.screens.recap.RecapLibraryEntry
 import dev.letsmoe.drift.ui.LocalBottomOverlayPadding
 import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.appViewModel
@@ -94,6 +96,7 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
                 downloadSummary = downloadSummary,
                 onOpenLikedSongs = navController::openLikedSongs,
                 onOpenHistory = navController::openHistory,
+                onOpenRecap = navController::openRecap,
                 onOpenDownloads = navController::openDownloads,
                 onOpenImport = navController::openImport,
             )
@@ -191,6 +194,7 @@ private fun LazyListScope.pinnedEntries(
     downloadSummary: DownloadSummary,
     onOpenLikedSongs: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenRecap: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenImport: () -> Unit,
 ) {
@@ -208,6 +212,9 @@ private fun LazyListScope.pinnedEntries(
     }
     item(key = "pinned-history") {
         HistoryLibraryEntry(onClick = onOpenHistory)
+    }
+    item(key = "pinned-recap") {
+        RecapLibraryEntry(onClick = onOpenRecap)
     }
     item(key = "pinned-downloads") {
         DownloadsLibraryEntry(summary = downloadSummary, onClick = onOpenDownloads)
