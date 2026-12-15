@@ -37,14 +37,22 @@ func withoutRepeats(scored []Item, excluded map[string]bool) []Item {
 }
 
 // capRelatedRows keeps the strongest maxRelatedRows "Because you listened to"
-// rows; rows must be sorted strongest first.
+// rows and maxDeepCutRows "Deep cuts from" rows; rows must be sorted strongest
+// first.
 func capRelatedRows(rows []Row) []Row {
 	kept := make([]Row, 0, len(rows))
-	relatedCount := 0
+	related := 0
+	deepCuts := 0
 	for _, row := range rows {
-		if row.Reason.Kind == ReasonRelated {
-			relatedCount++
-			if relatedCount > maxRelatedRows {
+		switch row.Reason.Kind {
+		case ReasonRelated:
+			related++
+			if related > maxRelatedRows {
+				continue
+			}
+		case ReasonDeepCuts:
+			deepCuts++
+			if deepCuts > maxDeepCutRows {
 				continue
 			}
 		}

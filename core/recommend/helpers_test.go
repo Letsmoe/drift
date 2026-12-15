@@ -41,6 +41,7 @@ type fakeCatalog struct {
 	mutex    sync.Mutex
 	radios   map[string][]music.Track
 	artists  map[string]music.ArtistPage
+	albums   map[string]music.AlbumPage
 	searches map[string][]music.Track
 	home     music.HomePage
 	failing  map[string]bool
@@ -52,6 +53,7 @@ func newFakeCatalog() *fakeCatalog {
 	return &fakeCatalog{
 		radios:   map[string][]music.Track{},
 		artists:  map[string]music.ArtistPage{},
+		albums:   map[string]music.AlbumPage{},
 		searches: map[string][]music.Track{},
 		failing:  map[string]bool{},
 		calls:    map[string]int{},
@@ -84,6 +86,11 @@ func (catalog *fakeCatalog) Radio(_ context.Context, videoID string) ([]music.Tr
 // Artist implements Catalog.
 func (catalog *fakeCatalog) Artist(_ context.Context, browseID string) (music.ArtistPage, error) {
 	return catalog.artists[browseID], catalog.record("artist")
+}
+
+// Album implements Catalog.
+func (catalog *fakeCatalog) Album(_ context.Context, browseID string) (music.AlbumPage, error) {
+	return catalog.albums[browseID], catalog.record("album")
 }
 
 // SearchSongs implements Catalog.

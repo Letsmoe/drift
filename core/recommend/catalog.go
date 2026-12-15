@@ -35,6 +35,13 @@ func (catalog *cachedCatalog) artist(ctx context.Context, browseID string) (musi
 	})
 }
 
+// album returns an album page, cached for a day.
+func (catalog *cachedCatalog) album(ctx context.Context, browseID string) (music.AlbumPage, error) {
+	return cached(ctx, catalog, "recommend:album:"+browseID, albumCacheTTL, func(fetchCtx context.Context) (music.AlbumPage, error) {
+		return catalog.source.Album(fetchCtx, browseID)
+	})
+}
+
 // searchSongs returns the songs a query finds, cached for a day.
 func (catalog *cachedCatalog) searchSongs(ctx context.Context, query string) ([]music.Track, error) {
 	return cached(ctx, catalog, "recommend:search:"+query, searchCacheTTL, func(fetchCtx context.Context) ([]music.Track, error) {

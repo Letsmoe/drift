@@ -126,6 +126,20 @@ const (
 	homeTrackLimit   = 40
 )
 
+// Deep cuts: never played tracks from the albums of the strongest artists.
+const (
+	// deepCutArtistLimit is how many of the top artists are mined, those with
+	// at least deepCutMinimumAffinity.
+	deepCutArtistLimit     = 6
+	deepCutMinimumAffinity = 0.4
+	deepCutAlbumsPerArtist = 2
+	// deepCutAlbumFetchLimit bounds the album pages one ranking pass fetches;
+	// the albums are dealt out one artist at a time, strongest artist first.
+	deepCutAlbumFetchLimit = 8
+	deepCutTracksPerAlbum  = 4
+	deepCutTracksPerArtist = 8
+)
+
 // Network access to the catalog.
 const (
 	// fetchConcurrency is how many catalog requests run at once.
@@ -135,6 +149,7 @@ const (
 	// Cached catalog responses live this long in the library cache.
 	radioCacheTTL  = 24 * time.Hour
 	artistCacheTTL = 24 * time.Hour
+	albumCacheTTL  = 24 * time.Hour
 	searchCacheTTL = 24 * time.Hour
 	homeCacheTTL   = time.Hour
 )
@@ -150,6 +165,8 @@ var sourcePriors = map[string]float64{
 	SourceRediscover: 0.35,
 	SourceExplore:    0.3,
 	SourceYouTube:    0.3,
+	// SourceDeepCuts is scaled by the artist's affinity, like SourceArtist.
+	SourceDeepCuts: 0.5,
 }
 
 // Prior shaping.
@@ -208,6 +225,10 @@ const (
 	// by this share per unit of novelty: at +1 artist is 0.4x and explore 1.8x.
 	steerFamiliarSourceShift = 0.6
 	steerExploreSourceShift  = 0.8
+	// steerDeepCutSourceShift raises the deep cuts prior by this share per unit
+	// of novelty (never lowers it): unplayed songs are new music, even from a
+	// loved artist.
+	steerDeepCutSourceShift = 0.4
 	// steerExtraTopArtists and steerExtraExploreArtists are how many more
 	// artist pages are fetched at the end of the familiar or new side.
 	steerExtraTopArtists     = 3
@@ -286,6 +307,8 @@ const (
 	// maxRelatedRows caps the "Because you listened to" rows per page, keeping
 	// the strongest seeds, so the page is not five rows of the same kind.
 	maxRelatedRows = 2
+	// maxDeepCutRows likewise caps the "Deep cuts from" rows.
+	maxDeepCutRows = 2
 	// madeForYouSize is the size of the "Made for you" feed block the home page
 	// shows above the rows (the desktop requests Feed(20, 0)); rows leave out
 	// those tracks.
