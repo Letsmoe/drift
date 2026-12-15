@@ -24,6 +24,12 @@ interface SettingsStore {
     /** Whether a notification announces new releases from followed artists. Off by default. */
     val newReleaseNotifications: StateFlow<Boolean>
 
+    /**
+     * How much earlier (positive) or later (negative) this phone plays in a jam's party speaker, in
+     * milliseconds, to line it up with the other phones by ear. Kept per device.
+     */
+    val partyOffsetMillis: StateFlow<Int>
+
     fun setCrossfadeEnabled(enabled: Boolean)
 
     /** Values outside [CrossfadeSeconds.MIN]..[CrossfadeSeconds.MAX] are clamped. */
@@ -34,4 +40,6 @@ interface SettingsStore {
     fun setAllowLrclibLyrics(allowed: Boolean)
 
     fun setNewReleaseNotifications(enabled: Boolean)
+
+    fun setPartyOffsetMillis(millis: Int)
 }

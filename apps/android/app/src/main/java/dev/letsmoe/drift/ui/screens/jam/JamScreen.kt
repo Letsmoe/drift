@@ -54,9 +54,15 @@ fun JamScreen() {
     val state by controller.state.collectAsStateWithLifecycle()
     val name by controller.name.collectAsStateWithLifecycle()
     val hostQueue by container.playerController.queue.collectAsStateWithLifecycle()
+    val offsetMillis by controller.partyOffsetMillis.collectAsStateWithLifecycle()
     val withLocalNetwork = rememberLocalNetworkGate()
     val withNotifications = rememberNotificationPermissionAsk(NotificationReason.Jam)
     val beforeOpeningJam: (() -> Unit) -> Unit = { action -> withLocalNetwork { withNotifications(action) } }
+    val partyActions = PartyActions(
+        onPartyChange = controller::setParty,
+        onTick = controller::requestTick,
+        onOffsetChange = controller::setPartyOffset,
+    )
 
     ShowJamErrors(controller)
     BrowseWhileIdle(controller, isIdle = state.role == JamRole.None, withLocalNetwork = withLocalNetwork)
@@ -87,19 +93,23 @@ fun JamScreen() {
                 JamRole.Host -> JamHostContent(
                     state = state,
                     hostQueue = hostQueue,
+                    offsetMillis = offsetMillis,
                     actions = JamHostActions(
                         onApprove = controller::approve,
                         onDecline = controller::decline,
                         onShare = { shareInvite(context, state) },
                         onEnd = controller::leave,
                     ),
+                    partyActions = partyActions,
                 )
                 JamRole.Guest -> JamGuestContent(
                     state = state,
+                    offsetMillis = offsetMillis,
                     actions = JamGuestActions(
                         onAddSongs = { navController.openSearchForJam() },
                         onLeave = controller::leave,
                     ),
+                    partyActions = partyActions,
                 )
             }
         }

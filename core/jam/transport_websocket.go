@@ -56,9 +56,9 @@ func (transport WebSocketTransport) Listen() (Listener, error) {
 		accepted:     make(chan Link, acceptedLinksBuffering),
 		done:         make(chan struct{}),
 	}
-	mux := http.NewServeMux()
-	mux.HandleFunc(webSocketPath, listener.handle)
-	listener.server = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	listener.mux = http.NewServeMux()
+	listener.mux.HandleFunc(webSocketPath, listener.handle)
+	listener.server = &http.Server{Handler: listener.mux, ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = listener.server.Serve(tcpListener) }()
 	return listener, nil
 }
@@ -76,8 +76,14 @@ func (transport WebSocketTransport) Dial(ctx context.Context, endpoint string) (
 	return newWebSocketLink(connection, transport.pingInterval()), nil
 }
 
+// Mount serves more on the port guests dial, e.g. the host's audio.
+func (listener *webSocketListener) Mount(pattern string, handler http.Handler) {
+	listener.mux.Handle(pattern, handler)
+}
+
 type webSocketListener struct {
 	tcp          net.Listener
+	mux          *http.ServeMux
 	server       *http.Server
 	pingInterval time.Duration
 	accepted     chan Link

@@ -137,6 +137,9 @@ func (resolver *Resolver) bestAudioFormat(formats []innertube.Format) (innertube
 	return innertube.Format{}, false
 }
 
+// highestBitrate picks the same format whatever order YouTube lists them in:
+// the party speaker needs every phone to decode the same file, so ties on the
+// bitrate are broken by size, then by the lowest itag.
 func highestBitrate(formats []innertube.Format, mimeTypePrefix string) (innertube.Format, bool) {
 	var best innertube.Format
 	found := false
@@ -144,12 +147,22 @@ func highestBitrate(formats []innertube.Format, mimeTypePrefix string) (innertub
 		if !strings.HasPrefix(format.MimeType, mimeTypePrefix) {
 			continue
 		}
-		if !found || format.Bitrate > best.Bitrate {
+		if !found || betterFormat(format, best) {
 			best = format
 			found = true
 		}
 	}
 	return best, found
+}
+
+func betterFormat(candidate, best innertube.Format) bool {
+	if candidate.Bitrate != best.Bitrate {
+		return candidate.Bitrate > best.Bitrate
+	}
+	if candidate.ContentLength != best.ContentLength {
+		return candidate.ContentLength > best.ContentLength
+	}
+	return candidate.Itag < best.Itag
 }
 
 func (resolver *Resolver) cached(videoID string) (Stream, bool) {

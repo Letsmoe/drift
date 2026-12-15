@@ -11,9 +11,9 @@ import (
 // protocolVersion changes when messages stop being understood by older apps.
 const protocolVersion = 1
 
-// Message types. A receiver ignores types it does not know, so later features
-// (the party speaker's clock sync, #62) can add their own without breaking
-// apps that predate them.
+// Message types. A receiver ignores types it does not know, so the party
+// speaker's clock sync and schedules (#62) could join without breaking apps
+// that predate them.
 const (
 	// Guest to host: who is knocking, with a secret or token when it has one.
 	wireHello = "hello"
@@ -37,6 +37,19 @@ const (
 	wireAck = "ack"
 	// Either side: the session or the connection ends on purpose.
 	wireBye = "bye"
+
+	// Guest to host: a request for the host's clock, stamped when written.
+	wireClockPing = "clockPing"
+	// Host to guest: the answer, with the host's clock when it read and wrote it.
+	wireClockPong = "clockPong"
+	// Guest to host: how well the guest follows the schedule.
+	wireSyncReport = "syncReport"
+	// Host to guests: the party speaker is on or off, and the newest schedule.
+	wireParty = "party"
+	// Host to guests: a tick test at a host time.
+	wireTick = "tick"
+	// Guest to host: please start a tick test.
+	wireTickRequest = "tickRequest"
 )
 
 type wireMessage struct {
@@ -65,6 +78,20 @@ type wireMessage struct {
 	Acks      []string     `json:"acks,omitempty"`
 
 	Reason string `json:"reason,omitempty"`
+
+	// clockPing and clockPong; times are clock readings in nanoseconds.
+	Sequence          uint64 `json:"sequence,omitempty"`
+	ClockSent         int64  `json:"clockSent,omitempty"`
+	ClockHostReceived int64  `json:"clockHostReceived,omitempty"`
+	ClockHostSent     int64  `json:"clockHostSent,omitempty"`
+
+	// syncReport
+	Sync *MemberSync `json:"sync,omitempty"`
+
+	// welcome and party
+	Party *PartyInfo `json:"party,omitempty"`
+	// tick
+	Tick *PartyTick `json:"tick,omitempty"`
 }
 
 func encodeWire(message wireMessage) ([]byte, error) {

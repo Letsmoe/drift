@@ -44,6 +44,7 @@ import dev.letsmoe.drift.core.model.JamMember
 import dev.letsmoe.drift.jam.ConnectionLabel
 import dev.letsmoe.drift.jam.ConnectionTone
 import dev.letsmoe.drift.jam.JamQueueRow
+import dev.letsmoe.drift.jam.syncSummary
 import dev.letsmoe.drift.ui.components.Cover
 import dev.letsmoe.drift.ui.components.JamAvatar
 import dev.letsmoe.drift.ui.components.popIn
@@ -213,6 +214,9 @@ internal fun JamMemberRow(member: JamMember, isSelf: Boolean, modifier: Modifier
             Text(memberTitle(member, isSelf), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(memberDetail(member), style = MaterialTheme.typography.bodySmall, color = DriftTheme.colors.textDim)
         }
+        if (member.sync != null) {
+            SyncDot(sync = member.sync)
+        }
     }
 }
 
@@ -227,8 +231,11 @@ private fun memberDetail(member: JamMember): String {
     if (member.host) {
         return "Host"
     }
-    if (member.online) {
-        return "Connected"
+    if (!member.online) {
+        return "Offline for now"
     }
-    return "Offline for now"
+    if (member.sync != null) {
+        return syncSummary(member.sync)
+    }
+    return "Connected"
 }

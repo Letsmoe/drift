@@ -35,12 +35,20 @@ internal class JamGuestActions(
 )
 
 @Composable
-internal fun JamGuestContent(state: JamState, actions: JamGuestActions) {
+internal fun JamGuestContent(
+    state: JamState,
+    offsetMillis: Int,
+    actions: JamGuestActions,
+    partyActions: PartyActions,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = LocalBottomOverlayPadding.current + 16.dp),
     ) {
         item(key = "banner") { ConnectionBanner(label = connectionLabel(state)) }
+        item(key = "party") {
+            PartySection(party = state.party, offsetMillis = offsetMillis, isHost = false, actions = partyActions)
+        }
         peopleRow(state)
         item(key = "add") {
             SpringButton(

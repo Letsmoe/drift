@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/letsmoe/drift/core/music"
@@ -46,6 +47,16 @@ type guestSession struct {
 	outgoing *sender
 	// joined is true once the host let the guest in at least once.
 	joined bool
+	// connection ends with the live connection; the clock sync loops run in it.
+	connection context.Context
+
+	estimator *ClockEstimator
+	pingCount atomic.Uint64
+	pongs     chan pongArrival
+	// clockWake makes the clock loop measure at once, e.g. when the party speaker turns on.
+	clockWake chan struct{}
+	// audio is what the host said it plays for a video.
+	audio map[string]AudioIdentity
 }
 
 func newGuest(jam *Jam, endpoint, secret, name string) *guestSession {
@@ -62,6 +73,10 @@ func newGuest(jam *Jam, endpoint, secret, name string) *guestSession {
 		ctx:       ctx,
 		cancel:    cancel,
 		status:    StatusConnecting,
+		estimator: NewClockEstimator(),
+		pongs:     make(chan pongArrival, 32),
+		clockWake: make(chan struct{}, 1),
+		audio:     map[string]AudioIdentity{},
 	}
 }
 
@@ -132,10 +147,12 @@ func (guest *guestSession) connectOnce() bool {
 		guest.logger.Debug("jam: dial", "error", err)
 		return false
 	}
-	outgoing := newSender(link)
+	outgoing := newSender(link, guest.jam.config.clock)
 	defer outgoing.finish()
-	guest.setOutgoing(outgoing)
-	defer guest.setOutgoing(nil)
+	connection, endConnection := context.WithCancel(guest.ctx)
+	defer endConnection()
+	guest.setOutgoing(outgoing, connection)
+	defer guest.setOutgoing(nil, nil)
 	outgoing.send(guest.helloMessage())
 	return guest.readMessages(link)
 }
@@ -153,9 +170,10 @@ func (guest *guestSession) helloMessage() wireMessage {
 	}
 }
 
-func (guest *guestSession) setOutgoing(outgoing *sender) {
+func (guest *guestSession) setOutgoing(outgoing *sender, connection context.Context) {
 	guest.mutex.Lock()
 	guest.outgoing = outgoing
+	guest.connection = connection
 	guest.mutex.Unlock()
 }
 
@@ -165,6 +183,7 @@ func (guest *guestSession) readMessages(link Link) bool {
 	answered := false
 	for {
 		data, err := link.Receive()
+		receivedAt := guest.jam.config.clock()
 		if err != nil {
 			return answered
 		}
@@ -173,7 +192,7 @@ func (guest *guestSession) readMessages(link Link) bool {
 			continue
 		}
 		answered = true
-		if guest.apply(message) {
+		if guest.apply(message, receivedAt) {
 			_ = link.Close()
 			return answered
 		}
@@ -181,8 +200,15 @@ func (guest *guestSession) readMessages(link Link) bool {
 }
 
 // apply handles one message and reports whether the jam is over for this guest.
-func (guest *guestSession) apply(message wireMessage) bool {
+func (guest *guestSession) apply(message wireMessage, receivedAt time.Duration) bool {
 	switch message.Type {
+	case wireClockPong:
+		guest.receivePong(message, receivedAt)
+		return false
+	case wireParty:
+		guest.receiveParty(message.Party)
+	case wireTick:
+		guest.receiveTick(message.Tick)
 	case wireWaiting:
 		guest.setStatus(StatusAwaiting)
 	case wireWelcome:
@@ -230,6 +256,7 @@ func (guest *guestSession) end(status Status, reason string) bool {
 	guest.status = status
 	guest.failure = reason
 	guest.mutex.Unlock()
+	guest.jam.party.reset()
 	guest.cancel()
 	guest.jam.notify()
 	return true
@@ -239,11 +266,13 @@ func (guest *guestSession) end(status Status, reason string) bool {
 // waiting for a connection.
 func (guest *guestSession) welcomed(message wireMessage) {
 	guest.mutex.Lock()
-	if message.Session != guest.session {
+	newSession := message.Session != guest.session
+	if newSession {
 		guest.queue = nil
 		guest.version = 0
 		guest.origin = ""
 		guest.session = message.Session
+		guest.audio = map[string]AudioIdentity{}
 	}
 	guest.token = message.Token
 	guest.memberID = message.MemberID
@@ -256,6 +285,12 @@ func (guest *guestSession) welcomed(message wireMessage) {
 	resend := slices.Clone(guest.pending)
 	outgoing := guest.outgoing
 	guest.mutex.Unlock()
+	if newSession {
+		guest.estimator.Forget()
+		guest.jam.party.reset()
+	}
+	guest.receiveParty(message.Party)
+	guest.startClockSync()
 	for _, pending := range resend {
 		outgoing.send(addMessage(pending))
 	}

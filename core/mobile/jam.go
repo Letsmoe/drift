@@ -102,6 +102,8 @@ func (core *Core) requireJam() *jam.Jam {
 	options := []jam.Option{
 		jam.WithLogger(core.logger),
 		jam.WithOnState(core.emitJamState),
+		jam.WithAudioProbe(core.jamAudioProbe),
+		jam.WithAudioHandler(core.proxy.Handler()),
 	}
 	if core.jamPlatform != nil {
 		options = append(options,
