@@ -311,7 +311,7 @@ private fun TrackSheetHeader(track: Track, kind: ItemKind, reason: String, modif
                 Text(
                     text = reason,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = DriftTheme.colors.textDim,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
