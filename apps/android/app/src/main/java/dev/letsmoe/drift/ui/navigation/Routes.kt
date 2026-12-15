@@ -67,6 +67,10 @@ object Routes {
     @Serializable
     data object Settings
 
+    /** Every new album and single of followed and loved artists, grouped by how recently Drift saw them. */
+    @Serializable
+    data object NewReleases
+
     @Serializable
     data object Jam
 }

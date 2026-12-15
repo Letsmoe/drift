@@ -15,6 +15,7 @@ enum class NotificationReason(val rationale: String) {
     Import("Drift shows the progress of your import in a notification, and lets you cancel it from there."),
     Jam("Drift shows your jam in a notification while it is open, so you can let people in or end it without opening the app."),
     Playback("Drift shows what is playing in a notification, with controls for the lock screen."),
+    NewReleases("Drift tells you in a notification when an artist you follow puts out a new album or single."),
 }
 
 /**

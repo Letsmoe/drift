@@ -52,6 +52,7 @@ import dev.letsmoe.drift.ui.screens.library.LibraryScreen
 import dev.letsmoe.drift.ui.screens.likedsongs.LikedSongsScreen
 import dev.letsmoe.drift.ui.screens.localplaylist.LocalPlaylistScreen
 import dev.letsmoe.drift.ui.screens.playlist.PlaylistScreen
+import dev.letsmoe.drift.ui.screens.releases.NewReleasesScreen
 import dev.letsmoe.drift.ui.screens.podcast.PodcastScreen
 import dev.letsmoe.drift.ui.screens.podcasts.PodcastsScreen
 import dev.letsmoe.drift.ui.screens.hole.RabbitHoleScreen
@@ -87,6 +88,7 @@ fun AppShell() {
     // Discover plays its own previews, so the queue's mini player would only get in the way there.
     val isMiniPlayerHidden = isPlayerShown || selectedTab == Tab.Discover
     OpenJamForInvites(navController)
+    OpenNewReleasesFromNotification(navController)
 
     CompositionLocalProvider(
         LocalNavController provides navController,
@@ -136,6 +138,19 @@ private fun OpenJamForInvites(navController: androidx.navigation.NavController) 
     LaunchedEffect(invite) {
         if (invite != null) {
             navController.openJam()
+        }
+    }
+}
+
+// Tapping the new releases notification opens the page with all of them.
+@Composable
+private fun OpenNewReleasesFromNotification(navController: androidx.navigation.NavController) {
+    val releasesState = LocalAppContainer.current.releasesState
+    val isRequested by releasesState.openPageRequested.collectAsStateWithLifecycle()
+    LaunchedEffect(isRequested) {
+        if (isRequested) {
+            navController.openNewReleases()
+            releasesState.pageOpened()
         }
     }
 }
@@ -224,6 +239,7 @@ private fun AppNavHost(navController: androidx.navigation.NavHostController) {
         screen<Routes.History> { HistoryScreen() }
         screen<Routes.Recap> { RecapScreen() }
         screen<Routes.Settings> { SettingsScreen() }
+        screen<Routes.NewReleases> { NewReleasesScreen() }
         screen<Routes.LocalPlaylist> { entry ->
             LocalPlaylistScreen(playlistId = entry.toRoute<Routes.LocalPlaylist>().id)
         }

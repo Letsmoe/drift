@@ -36,6 +36,9 @@ import dev.letsmoe.drift.importing.ImportState
 import dev.letsmoe.drift.ui.screens.downloads.DownloadsLibraryEntry
 import dev.letsmoe.drift.ui.navigation.openDownloads
 import dev.letsmoe.drift.ui.navigation.openHistory
+import dev.letsmoe.drift.ui.navigation.openNewReleases
+import dev.letsmoe.drift.ui.screens.releases.NewReleasesLibraryEntry
+import dev.letsmoe.drift.releases.unseenCountOf
 import dev.letsmoe.drift.ui.navigation.openRecap
 import dev.letsmoe.drift.ui.screens.history.HistoryLibraryEntry
 import dev.letsmoe.drift.ui.screens.recap.RecapLibraryEntry
@@ -79,6 +82,8 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
     val importState by LocalAppContainer.current.importController.state.collectAsStateWithLifecycle()
     val downloadSummary by LocalAppContainer.current.downloadsState.summary.collectAsStateWithLifecycle()
     val jamState by LocalAppContainer.current.jamController.state.collectAsStateWithLifecycle()
+    val releases by LocalAppContainer.current.releasesState.releases.collectAsStateWithLifecycle()
+    val unseenReleaseCount = unseenCountOf(releases)
     var showNewPlaylistDialog by remember { mutableStateOf(false) }
     var showNewSmartPlaylistSheet by remember { mutableStateOf(false) }
     var sheetEntry by remember { mutableStateOf<LibraryEntry?>(null) }
@@ -103,8 +108,10 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
                 importState = importState,
                 downloadSummary = downloadSummary,
                 jamState = jamState,
+                unseenReleaseCount = unseenReleaseCount,
                 onNewSmartPlaylist = { showNewSmartPlaylistSheet = true },
                 onOpenLikedSongs = navController::openLikedSongs,
+                onOpenNewReleases = navController::openNewReleases,
                 onOpenHistory = navController::openHistory,
                 onOpenRecap = navController::openRecap,
                 onOpenDownloads = navController::openDownloads,
@@ -213,8 +220,10 @@ private fun LazyListScope.pinnedEntries(
     importState: ImportState,
     downloadSummary: DownloadSummary,
     jamState: JamState,
+    unseenReleaseCount: Int,
     onNewSmartPlaylist: () -> Unit,
     onOpenLikedSongs: () -> Unit,
+    onOpenNewReleases: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenRecap: () -> Unit,
     onOpenDownloads: () -> Unit,
@@ -235,6 +244,9 @@ private fun LazyListScope.pinnedEntries(
         item(key = "pinned-new-smart-playlist") {
             NewSmartPlaylistEntry(onClick = onNewSmartPlaylist)
         }
+    }
+    item(key = "pinned-new-releases") {
+        NewReleasesLibraryEntry(unseenCount = unseenReleaseCount, onClick = onOpenNewReleases)
     }
     item(key = "pinned-history") {
         HistoryLibraryEntry(onClick = onOpenHistory)

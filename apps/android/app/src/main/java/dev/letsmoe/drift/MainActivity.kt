@@ -13,6 +13,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.letsmoe.drift.notifications.NotificationPermission
+import dev.letsmoe.drift.releases.platform.EXTRA_OPEN_NEW_RELEASES
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.navigation.AppShell
 import dev.letsmoe.drift.ui.theme.DriftAppTheme
@@ -36,12 +37,23 @@ class MainActivity : ComponentActivity() {
         }
         askForNotificationsOnFirstPlay(container)
         offerJamInvite(intent, container)
+        openNewReleasesFromNotification(intent, container)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        offerJamInvite(intent, (application as DriftApplication).container)
+        val container = (application as DriftApplication).container
+        offerJamInvite(intent, container)
+        openNewReleasesFromNotification(intent, container)
+    }
+
+    // The new releases notification opens the page with all of them.
+    private fun openNewReleasesFromNotification(intent: Intent?, container: AppContainer) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_NEW_RELEASES, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_NEW_RELEASES)
+            container.releasesState.requestPage()
+        }
     }
 
     // A camera app that scanned a jam's QR code opens us with its drift-jam:// link.
