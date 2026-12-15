@@ -1,6 +1,8 @@
 package dev.letsmoe.drift.ui
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import dev.letsmoe.drift.AppContainer
@@ -10,6 +12,9 @@ val LocalAppContainer = compositionLocalOf<AppContainer> { error("AppContainer n
 
 /** The app's NavController, so shared components can navigate without callbacks threaded through. */
 val LocalNavController = compositionLocalOf<NavController> { error("NavController not provided") }
+
+/** The app-wide snackbar, shown above the player and tab bar; outlives sheets and dialogs. */
+val LocalSnackbarHostState = staticCompositionLocalOf<SnackbarHostState> { error("SnackbarHostState not provided") }
 
 /**
  * Height of the floating mini player + tab bar stack (including the system navigation bar).

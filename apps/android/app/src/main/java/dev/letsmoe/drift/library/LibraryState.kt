@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private const val LIKED = 1
 private const val NOT_RATED = 0
@@ -38,6 +40,13 @@ class LibraryState(
     private val mutablePlaylists = MutableStateFlow<List<PlaylistSummary>>(emptyList())
     val playlists: StateFlow<List<PlaylistSummary>> = mutablePlaylists.asStateFlow()
 
+    private val mutableMembership = MutableStateFlow(PlaylistMembership())
+    private val membershipLock = Mutex()
+    private var isMembershipLoaded = false
+
+    /** Which songs each playlist holds; empty until [preloadMembership] has finished. */
+    val membership: StateFlow<PlaylistMembership> = mutableMembership.asStateFlow()
+
     private val mutableSavedItems = MutableStateFlow<List<SavedItem>>(emptyList())
     val savedItems: StateFlow<List<SavedItem>> = mutableSavedItems.asStateFlow()
 
@@ -54,6 +63,7 @@ class LibraryState(
     suspend fun refreshAfterImport() {
         refreshPlaylists()
         refreshSavedItems()
+        invalidateMembership()
         try {
             val likedIds = core.likedTracks().map { track -> track.videoId }
             mutableRatings.value = mutableRatings.value + likedIds.associateWith { LIKED }
@@ -131,6 +141,45 @@ class LibraryState(
         }
     }
 
+    /** Loads which songs each playlist holds, once; later changes keep it current. Errors are reported, not thrown. */
+    fun preloadMembership() {
+        scope.launch {
+            try {
+                ensureMembership()
+            } catch (error: Exception) {
+                reportError(error)
+            }
+        }
+    }
+
+    private suspend fun ensureMembership() {
+        membershipLock.withLock {
+            if (isMembershipLoaded) {
+                return
+            }
+            mutableMembership.value = readMembership()
+            isMembershipLoaded = true
+        }
+    }
+
+    private suspend fun readMembership(): PlaylistMembership {
+        val videoIdsByPlaylist = mutableMapOf<String, Set<String>>()
+        for (summary in core.playlists()) {
+            val playlist = core.libraryPlaylist(summary.id)
+            videoIdsByPlaylist[summary.id] = playlist.entries.map { entry -> entry.track.videoId }.toSet()
+        }
+        return PlaylistMembership(videoIdsByPlaylist)
+    }
+
+    // The playlist changed in a way that does not say which songs: read it all again, if it was ever read.
+    private fun invalidateMembership() {
+        if (!isMembershipLoaded) {
+            return
+        }
+        isMembershipLoaded = false
+        preloadMembership()
+    }
+
     suspend fun createPlaylist(name: String): LibraryPlaylist {
         val created = core.createPlaylist(name)
         refreshPlaylists()
@@ -139,11 +188,52 @@ class LibraryState(
 
     suspend fun addToPlaylist(playlistId: String, tracks: List<Track>) {
         core.addToPlaylist(playlistId, tracks)
+        mutableMembership.value = mutableMembership.value.withAdded(playlistId, tracks.map { track -> track.videoId })
+        refreshPlaylists()
+    }
+
+    /**
+     * Adds the [tracks] the playlist does not hold yet and returns them. The membership changes
+     * before the core answers and is put back if the core fails.
+     */
+    suspend fun addMissingTracks(playlistId: String, tracks: List<Track>): List<Track> {
+        ensureMembership()
+        val missingIds = mutableMembership.value.missingFrom(playlistId, tracks.map { track -> track.videoId })
+        val missing = tracks.distinctBy { track -> track.videoId }.filter { track -> track.videoId in missingIds }
+        if (missing.isEmpty()) {
+            return missing
+        }
+        mutableMembership.value = mutableMembership.value.withAdded(playlistId, missingIds)
+        try {
+            core.addToPlaylist(playlistId, missing)
+        } catch (error: Exception) {
+            mutableMembership.value = mutableMembership.value.withRemoved(playlistId, missingIds)
+            throw error
+        }
+        refreshPlaylists()
+        return missing
+    }
+
+    /** Removes every entry of [tracks] from the playlist; the membership changes first and is restored on failure. */
+    suspend fun removeTracks(playlistId: String, tracks: List<Track>) {
+        ensureMembership()
+        val videoIds = tracks.map { track -> track.videoId }.toSet()
+        mutableMembership.value = mutableMembership.value.withRemoved(playlistId, videoIds)
+        try {
+            val playlist = core.libraryPlaylist(playlistId)
+            for (entry in playlist.entries.filter { entry -> entry.track.videoId in videoIds }) {
+                core.removeFromPlaylist(playlistId, entry.id)
+            }
+        } catch (error: Exception) {
+            mutableMembership.value = mutableMembership.value.withAdded(playlistId, videoIds)
+            throw error
+        }
         refreshPlaylists()
     }
 
     suspend fun removeFromPlaylist(playlistId: String, entryId: Long) {
         core.removeFromPlaylist(playlistId, entryId)
+        invalidateMembership()
         refreshPlaylists()
     }
 
@@ -156,6 +246,7 @@ class LibraryState(
 
     suspend fun deletePlaylist(playlistId: String) {
         core.deletePlaylist(playlistId)
+        mutableMembership.value = mutableMembership.value.withoutPlaylist(playlistId)
         refreshPlaylists()
     }
 

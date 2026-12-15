@@ -7,9 +7,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -60,7 +58,9 @@ import dev.letsmoe.drift.core.model.QueueEntry
 import dev.letsmoe.drift.core.model.bestFor
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.LocalNavController
+import dev.letsmoe.drift.ui.components.AddToPlaylistButton
 import dev.letsmoe.drift.ui.components.CoverFill
+import dev.letsmoe.drift.ui.components.LikeButton
 import dev.letsmoe.drift.ui.components.TrackActionSheet
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.navigation.openAlbum
@@ -283,12 +283,7 @@ private fun NowPlayingCover(entry: QueueEntry, sharedCover: Modifier) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TrackInfoRow(entry: QueueEntry, onClose: () -> Unit) {
-    val container = LocalAppContainer.current
     val navController = LocalNavController.current
-    val likedVideoIds by container.libraryState.likedVideoIds.collectAsStateWithLifecycle()
-    LaunchedEffect(entry.track.videoId) { container.libraryState.ensureRatings(listOf(entry.track.videoId)) }
-    val isLiked = entry.track.videoId in likedVideoIds
-    val haptics = LocalHapticFeedback.current
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
@@ -306,13 +301,8 @@ private fun TrackInfoRow(entry: QueueEntry, onClose: () -> Unit) {
                 },
             )
         }
-        LikeButton(
-            isLiked = isLiked,
-            onToggle = {
-                haptics.performHapticFeedback(if (isLiked) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
-                container.libraryState.toggleLike(entry.track, entry.kind)
-            },
-        )
+        AddToPlaylistButton(track = entry.track)
+        LikeButton(track = entry.track, kind = entry.kind)
     }
 }
 
@@ -331,28 +321,5 @@ private fun ArtistLinks(artists: List<Artist>, onOpenArtist: (Artist) -> Unit) {
                 modifier = Modifier.clickable(enabled = canOpen) { onOpenArtist(artist) },
             )
         }
-    }
-}
-
-/** Heart that pops with a springy overshoot when it turns on. */
-@Composable
-private fun LikeButton(isLiked: Boolean, onToggle: () -> Unit) {
-    val popScale = remember { Animatable(1f) }
-    LaunchedEffect(isLiked) {
-        if (isLiked) {
-            popScale.snapTo(0.7f)
-            popScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
-        }
-    }
-    IconButton(onClick = onToggle) {
-        Icon(
-            imageVector = DriftIcons.Heart.select(isLiked),
-            contentDescription = if (isLiked) "Unlike" else "Like",
-            tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.graphicsLayer {
-                scaleX = popScale.value
-                scaleY = popScale.value
-            },
-        )
     }
 }
