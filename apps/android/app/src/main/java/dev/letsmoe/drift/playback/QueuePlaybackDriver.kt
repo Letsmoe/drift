@@ -10,6 +10,7 @@ import dev.letsmoe.drift.core.DriftCore
 import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.QueueEntry
 import dev.letsmoe.drift.core.model.QueueState
+import dev.letsmoe.drift.core.model.QueueStep
 import dev.letsmoe.drift.core.model.bestFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -37,10 +38,25 @@ class QueuePlaybackDriver(
 ) {
     private val reporter = PlayReporter(core, scope)
     private var loadedEntryId: Long? = null
+
+    /** The entry whose media item is the player's current one; null until a load has reached the player. */
+    private var playerEntryId: Long? = null
+
+    /** The entry queued behind the current media item so the player can run into it gaplessly. */
+    private var preparedEntryId: Long? = null
+
+    /** The ended entry while the queue still has to follow a gapless transition; its state is not loaded again. */
+    private var advancingFromEntryId: Long? = null
     private var loadJob: Job? = null
     private var hasInitialState = false
 
     private val playerListener = object : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                handleGaplessTransition()
+            }
+        }
+
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) {
                 scope.launch { trackEnded() }
@@ -61,6 +77,8 @@ class QueuePlaybackDriver(
     fun start() {
         player.addListener(playerListener)
         scope.launch { core.queueState.collect { state -> applyState(state) } }
+        // A timer that waits for the song to end needs the player to end, so it takes the prepared song away.
+        scope.launch { sleepTimer.state.collect { syncPreparedEntry(core.queueState.value) } }
         scope.launch { reportWhilePlaying() }
     }
 
@@ -129,14 +147,21 @@ class QueuePlaybackDriver(
             unload()
             return
         }
+        if (entry.id == advancingFromEntryId) {
+            return
+        }
         if (entry.id != loadedEntryId) {
             loadEntry(entry)
+            return
         }
+        syncPreparedEntry(state)
     }
 
     private fun loadEntry(entry: QueueEntry) {
         reportProgress(completed = false)
         loadedEntryId = entry.id
+        playerEntryId = null
+        preparedEntryId = null
         events.clearError()
         reporter.start(entry, core.queueState.value.context)
         loadJob?.cancel()
@@ -145,7 +170,83 @@ class QueuePlaybackDriver(
             player.setMediaItem(buildMediaItem(entry), resumeMs)
             player.prepare()
             player.play()
+            playerEntryId = entry.id
+            syncPreparedEntry(core.queueState.value)
         }
+    }
+
+    /**
+     * Keeps the media item behind the current one in step with the queue: the next entry when it
+     * continues the album, otherwise nothing. With the next song already queued, ExoPlayer buffers it
+     * ahead and switches without a gap, which loading it after the song ended cannot.
+     */
+    private fun syncPreparedEntry(state: QueueState) {
+        val current = state.currentEntry
+        if (current == null || current.id != playerEntryId) {
+            return
+        }
+        var wanted: QueueEntry? = null
+        if (!sleepTimer.isWaitingForSongEnd()) {
+            wanted = GaplessPlanner.nextAlbumEntry(state)
+        }
+        if (wanted?.id == preparedEntryId) {
+            return
+        }
+        if (player.mediaItemCount > 1) {
+            player.removeMediaItems(1, player.mediaItemCount)
+        }
+        preparedEntryId = null
+        if (wanted != null) {
+            player.addMediaItem(buildMediaItem(wanted))
+            preparedEntryId = wanted.id
+        }
+    }
+
+    /**
+     * The player moved on into the prepared song by itself. Closes the ended play, advances the
+     * queue to match (the entry is already playing, so it is not loaded again) and starts the next play.
+     */
+    private fun handleGaplessTransition() {
+        val enteredEntryId = preparedEntryId
+        val endedEntry = core.queueState.value.currentEntry
+        if (enteredEntryId == null || endedEntry == null) {
+            return
+        }
+        preparedEntryId = null
+        loadedEntryId = enteredEntryId
+        playerEntryId = enteredEntryId
+        advancingFromEntryId = endedEntry.id
+        if (player.currentMediaItemIndex > 0) {
+            player.removeMediaItems(0, player.currentMediaItemIndex)
+        }
+        reporter.report(endedEntry.track.durationSeconds, completed = true)
+        scope.launch { advanceQueueIntoPreparedEntry(enteredEntryId) }
+    }
+
+    private suspend fun advanceQueueIntoPreparedEntry(enteredEntryId: Long) {
+        try {
+            val step = core.queueAdvance()
+            advancingFromEntryId = null
+            followGaplessStep(step, enteredEntryId)
+        } catch (error: Exception) {
+            advancingFromEntryId = null
+            fail(describe(error))
+        }
+    }
+
+    private fun followGaplessStep(step: QueueStep, enteredEntryId: Long) {
+        val entry = step.state.currentEntry
+        if (entry == null) {
+            unload()
+            return
+        }
+        if (!step.moved || entry.id != enteredEntryId) {
+            // The queue went somewhere else in the meantime; follow it.
+            loadEntry(entry)
+            return
+        }
+        reporter.start(entry, step.state.context)
+        syncPreparedEntry(step.state)
     }
 
     private suspend fun lookUpResumeMs(entry: QueueEntry): Long {
@@ -186,6 +287,8 @@ class QueuePlaybackDriver(
         reportProgress(completed = false)
         loadJob?.cancel()
         loadedEntryId = null
+        playerEntryId = null
+        preparedEntryId = null
         events.clearError()
         player.stop()
         player.clearMediaItems()
