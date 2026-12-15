@@ -23,19 +23,19 @@ import dev.letsmoe.drift.ui.icons.DriftIcons
 @Composable
 fun rememberIsContextPlaying(context: String): Boolean {
     val playerController = LocalAppContainer.current.playerController
-    val queue by playerController.queue.collectAsStateWithLifecycle()
+    val playContext by playerController.playContext.collectAsStateWithLifecycle()
     val currentTrack by playerController.currentTrack.collectAsStateWithLifecycle()
     val isPlaying by playerController.isPlaying.collectAsStateWithLifecycle()
-    return queue.context == context && currentTrack != null && isPlaying
+    return playContext == context && currentTrack != null && isPlaying
 }
 
 /** True while the queue was started from [context] and has a current track, playing or paused. */
 @Composable
 fun rememberIsContextCurrent(context: String): Boolean {
     val playerController = LocalAppContainer.current.playerController
-    val queue by playerController.queue.collectAsStateWithLifecycle()
+    val playContext by playerController.playContext.collectAsStateWithLifecycle()
     val currentTrack by playerController.currentTrack.collectAsStateWithLifecycle()
-    return queue.context == context && currentTrack != null
+    return playContext == context && currentTrack != null
 }
 
 /** A round green play / pause button; the only filled accent control besides Play pills. */

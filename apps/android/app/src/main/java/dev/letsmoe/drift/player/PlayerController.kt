@@ -13,6 +13,8 @@ import dev.letsmoe.drift.core.model.QueueState
 import dev.letsmoe.drift.core.model.RepeatMode
 import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.era.EraSeedKind
+import dev.letsmoe.drift.jam.PlayerView
+import dev.letsmoe.drift.jam.playerViewOf
 import dev.letsmoe.drift.playback.PlaybackEvents
 import dev.letsmoe.drift.playback.PlaybackService
 import dev.letsmoe.drift.vibe.vibeContext
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.guava.await
@@ -50,8 +53,21 @@ class PlayerController(
 
     val queue: StateFlow<QueueState> = core.queueState
 
+    // The song the player holds, by video ID: tells a party speaker guest which of the host's entries plays.
+    private val mutablePlayerVideoId = MutableStateFlow<String?>(null)
+
+    // The queue's own current entry, except for a party speaker guest, whose player plays the host's song.
+    private val playerView: StateFlow<PlayerView> =
+        combine(queue, core.jamState, mutablePlayerVideoId) { queueState, jamState, playerVideoId ->
+            playerViewOf(queueState, jamState, playerVideoId)
+        }.stateIn(scope, SharingStarted.Eagerly, PlayerView(null, ""))
+
     val currentEntry: StateFlow<QueueEntry?> =
-        queue.map { state -> state.currentEntry }.stateIn(scope, SharingStarted.Eagerly, null)
+        playerView.map { view -> view.entry }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** Where the current song was started from: the queue's context, or the host's in a party speaker guest. */
+    val playContext: StateFlow<String> =
+        playerView.map { view -> view.context }.stateIn(scope, SharingStarted.Eagerly, "")
 
     val currentTrack: StateFlow<Track?> =
         currentEntry.map { entry -> entry?.track }.stateIn(scope, SharingStarted.Eagerly, null)
@@ -115,6 +131,7 @@ class PlayerController(
         mutableIsPlaying.value = wantsToPlay && (state == Player.STATE_READY || state == Player.STATE_BUFFERING)
         mutableIsBuffering.value = wantsToPlay && state == Player.STATE_BUFFERING
         mutablePositionMs.value = player.currentPosition
+        mutablePlayerVideoId.value = player.currentMediaItem?.mediaId
         if (player.duration != C.TIME_UNSET) {
             mutableDurationMs.value = player.duration
             return

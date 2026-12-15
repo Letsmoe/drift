@@ -124,8 +124,9 @@ fun NowPlayingOverlay(isOpen: Boolean, sharedTransitionScope: SharedTransitionSc
 @Composable
 fun NowPlayingScreen(onClose: () -> Unit, sharedCover: Modifier, modifier: Modifier = Modifier) {
     val player = LocalAppContainer.current.playerController
-    val queue by player.queue.collectAsStateWithLifecycle()
-    val entry = queue.currentEntry
+    val playContext by player.playContext.collectAsStateWithLifecycle()
+    val currentEntry by player.currentEntry.collectAsStateWithLifecycle()
+    val entry = currentEntry
     if (entry == null) {
         return
     }
@@ -167,7 +168,7 @@ fun NowPlayingScreen(onClose: () -> Unit, sharedCover: Modifier, modifier: Modif
                 .padding(horizontal = 24.dp),
         ) {
             NowPlayingTopBar(
-                playContext = queue.context,
+                playContext = playContext,
                 onClose = onClose,
                 onMore = { showMore = true },
             )
