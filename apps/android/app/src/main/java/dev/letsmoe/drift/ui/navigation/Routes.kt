@@ -81,4 +81,8 @@ object Routes {
     /** The equaliser: presets, five band sliders and the curve they make. */
     @Serializable
     data object Equalizer
+
+    /** Era radio for a genre: pick a genre and a decade. */
+    @Serializable
+    data object EraRadio
 }

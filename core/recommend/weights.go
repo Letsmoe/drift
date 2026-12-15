@@ -293,6 +293,36 @@ const (
 	holePositionPenalty = 0.05
 )
 
+// Era radio (songs of one decade, see EraTracks).
+const (
+	// eraStartLimit and eraExtendLimit are how many songs a new era radio and
+	// each autoplay extension return.
+	eraStartLimit  = 25
+	eraExtendLimit = 15
+	// eraRelatedArtists is how many related artists' pages are read for albums
+	// of the decade; eraRadioSeeds how many of the seed artist's top songs
+	// have their radio read.
+	eraRelatedArtists = 4
+	eraRadioSeeds     = 2
+	// eraMinedAlbums caps the album pages read for their tracks, and
+	// eraLookupAlbums the album pages read only to learn the year of a radio
+	// or search result. Together with the artist pages, radios and searches
+	// this bounds one call; every response is cached for a day.
+	eraMinedAlbums  = 6
+	eraLookupAlbums = 16
+	// eraSeedArtistPerCall and eraOtherArtistPerCall cap the songs of one
+	// artist in one call (the seed artist may lead), eraAlbumPerCall those of
+	// one album.
+	eraSeedArtistPerCall  = 6
+	eraOtherArtistPerCall = 2
+	eraAlbumPerCall       = 3
+	// Source priors, before the rank decay and the taste score are added.
+	eraPriorSeedArtist = 0.9
+	eraPriorRelated    = 0.7
+	eraPriorRadio      = 0.8
+	eraPriorSearch     = 0.4
+)
+
 // Output shaping.
 const (
 	// feedCacheTTL is how long a ranked feed serves later pages (offset > 0),
