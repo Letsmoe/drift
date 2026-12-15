@@ -73,7 +73,12 @@ func (e *Engine) collectSignals(ctx context.Context, now time.Time, ignored map[
 	if err != nil {
 		return nil, err
 	}
-	return append(signals, plays...), nil
+	verdicts, err := e.feedbackSignals(ctx, since)
+	if err != nil {
+		return nil, err
+	}
+	signals = append(signals, plays...)
+	return append(signals, verdicts...), nil
 }
 
 // fixedWeightSignals runs a (video_id, at) query and gives every row the same weight.

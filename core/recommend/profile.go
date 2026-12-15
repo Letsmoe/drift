@@ -21,6 +21,9 @@ type Profile struct {
 	Seeds []Seed `json:"seeds"`
 	// Disliked holds the tracks rated thumbs-down.
 	Disliked map[string]bool `json:"disliked"`
+	// HiddenTracks holds the tracks "Less like this" keeps out of every
+	// recommendation: for a month after one verdict, for good after repeats.
+	HiddenTracks map[string]bool `json:"hiddenTracks"`
 	// BlockedTracks, BlockedArtists and BlockedPodcasts (show IDs) are the
 	// "Don't recommend" choices: kept out of every recommendation without being
 	// a taste signal.
@@ -34,7 +37,7 @@ type Profile struct {
 // excludes reports whether track must never be recommended: disliked, blocked,
 // by a blocked artist (featured ones included) or an episode of a blocked show.
 func (profile *Profile) excludes(track music.Track) bool {
-	if profile.Disliked[track.VideoID] || profile.BlockedTracks[track.VideoID] {
+	if profile.Disliked[track.VideoID] || profile.HiddenTracks[track.VideoID] || profile.BlockedTracks[track.VideoID] {
 		return true
 	}
 	// An episode's album is its show.
@@ -62,6 +65,7 @@ type profileInput struct {
 	tracks   map[string]music.Track
 	saved    savedTaste
 	disliked map[string]bool
+	hidden   map[string]bool
 	blocked  blocks
 	now      time.Time
 }
@@ -86,6 +90,7 @@ func buildProfile(input profileInput) *Profile {
 		ArtistNames:     map[string]string{},
 		Albums:          map[string]float64{},
 		Disliked:        input.disliked,
+		HiddenTracks:    input.hidden,
 		BlockedTracks:   input.blocked.tracks,
 		BlockedArtists:  input.blocked.artists,
 		BlockedPodcasts: input.blocked.podcasts,
