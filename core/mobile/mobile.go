@@ -59,6 +59,7 @@ type Core struct {
 	innertube        *innertube.Client
 	podcasts         *podcasts.Directory
 	lyrics           *lyrics.Service
+	lyricsSearch     *lyrics.Searcher
 	palette          *palette.Service
 	proxy            *stream.Proxy
 	// library and engine stay nil when the library database could not be opened.
@@ -106,6 +107,7 @@ func Open(dataDir string, listener Listener) (*Core, error) {
 		resolver:  resolver,
 		proxy:     stream.NewProxy(resolver, logger),
 	}
+	core.lyricsSearch = lyrics.NewSearcher(innertubeClient, core.lyrics, logger)
 	core.queue = core.newQueue()
 	core.openLibrary(dataDir)
 	err := core.startStreamServer()

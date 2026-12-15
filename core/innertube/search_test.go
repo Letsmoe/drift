@@ -45,6 +45,32 @@ func TestSearchSongs(t *testing.T) {
 	}
 }
 
+// A lyric line sent as the query comes back as an ordinary song list: YouTube Music
+// matches lyrics itself but adds no snippet, so the song's lyrics are read afterwards.
+func TestSearchSongsForALyricLine(t *testing.T) {
+	server := newFakeServer(t)
+	server.respondWithFixture(t, "search", "testdata/search_songs_lyrics.json")
+
+	tracks, err := server.client().SearchSongs(t.Context(), "is this the real life is this just fantasy")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	request := server.lastRequest(t, "search")
+	if request.body["query"] != "is this the real life is this just fantasy" || request.body["params"] != songsFilterParams {
+		t.Errorf("unexpected request body: %v", request.body)
+	}
+	if len(tracks) != 2 {
+		t.Fatalf("got %d tracks, want 2", len(tracks))
+	}
+	if tracks[0].VideoID != "BSTsnWoslP4" || tracks[0].Title != "Bohemian Rhapsody" || tracks[0].Artists[0].Name != "Queen" {
+		t.Errorf("first track = %+v", tracks[0])
+	}
+	if tracks[1].VideoID != "BewrUtHF2Zc" || tracks[1].DurationSeconds != 225 {
+		t.Errorf("second track = %+v", tracks[1])
+	}
+}
+
 func TestSearchSongsStatusError(t *testing.T) {
 	server := newFakeServer(t)
 
