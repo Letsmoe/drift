@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.letsmoe.drift.lyrics.LRCLIB_PRIVACY_NOTE
 import dev.letsmoe.drift.notifications.NotificationReason
 import dev.letsmoe.drift.recommendations.describeHidden
 import dev.letsmoe.drift.ui.components.rememberNotificationPermissionAsk
@@ -94,7 +95,7 @@ private fun LyricsSection(settings: SettingsStore) {
     SettingsSection(title = "Lyrics") {
         SettingsSwitchRow(
             title = "Find synced lyrics on LRCLIB",
-            description = "When YouTube has no timed lyrics, the song's title, artist, album and length are sent to lrclib.net.",
+            description = LRCLIB_PRIVACY_NOTE,
             isChecked = allowLrclibLyrics,
             onCheckedChange = settings::setAllowLrclibLyrics,
         )
