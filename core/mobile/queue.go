@@ -44,6 +44,9 @@ func (core *Core) newQueue() *queue.Queue {
 }
 
 func (core *Core) emitQueueState(state queue.State) {
+	if session := core.currentJam(); session != nil {
+		session.QueueChanged(state)
+	}
 	if core.listener == nil {
 		return
 	}

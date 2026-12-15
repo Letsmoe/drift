@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 	"github.com/letsmoe/drift/core/download"
 	"github.com/letsmoe/drift/core/importer"
 	"github.com/letsmoe/drift/core/innertube"
+	"github.com/letsmoe/drift/core/jam"
 	"github.com/letsmoe/drift/core/library"
 	"github.com/letsmoe/drift/core/lyrics"
 	"github.com/letsmoe/drift/core/palette"
@@ -65,6 +67,12 @@ type Core struct {
 	queue    *queue.Queue
 	// downloads stays nil when the library could not be opened.
 	downloads *download.Manager
+
+	// jamSession is created by the first jam call, with the platform set by then.
+	jamMutex    sync.Mutex
+	jamSession  *jam.Jam
+	jamPlatform JamPlatform
+	jamListener JamListener
 
 	streamServer  *http.Server
 	streamBaseURL string
@@ -152,6 +160,9 @@ func (core *Core) startStreamServer() error {
 
 // Close stops the stream server, closes the library and cancels running calls.
 func (core *Core) Close() {
+	if session := core.currentJam(); session != nil {
+		session.Close()
+	}
 	if core.downloads != nil {
 		core.downloads.Close()
 	}
