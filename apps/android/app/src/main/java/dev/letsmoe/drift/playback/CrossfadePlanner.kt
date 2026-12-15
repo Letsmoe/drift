@@ -17,6 +17,8 @@ data class CrossfadeSituation(
     val durationMs: Long?,
     val isPlaying: Boolean,
     val hasNextEntry: Boolean,
+    /** The next entry is on the same album, so the songs run into each other without a fade. */
+    val continuesAlbum: Boolean = false,
 )
 
 /** The crossfade timing decisions, with no player types so they can be unit tested. */
@@ -25,6 +27,9 @@ object CrossfadePlanner {
     fun shouldStart(situation: CrossfadeSituation): Boolean {
         val durationMs = situation.durationMs
         if (!situation.enabled || !situation.isPlaying || !situation.hasNextEntry || durationMs == null) {
+            return false
+        }
+        if (situation.continuesAlbum) {
             return false
         }
         val fadeMs = situation.fadeSeconds * 1000L
@@ -39,11 +44,21 @@ object CrossfadePlanner {
      * Whether advancing the queue lands on a different entry. Repeat one replays the song, and a
      * single-entry queue on repeat all would load the same entry again, so neither crossfades.
      */
-    fun hasNextEntry(entryCount: Int, index: Int, repeat: RepeatMode): Boolean {
-        if (repeat == RepeatMode.One || entryCount < 2) {
-            return false
+    fun hasNextEntry(entryCount: Int, index: Int, repeat: RepeatMode): Boolean =
+        nextIndex(entryCount, index, repeat) != null
+
+    /** The queue index advancing lands on (repeat all wraps to the first entry), or null when it stays. */
+    fun nextIndex(entryCount: Int, index: Int, repeat: RepeatMode): Int? {
+        if (repeat == RepeatMode.One || entryCount < 2 || index < 0) {
+            return null
         }
-        return index < entryCount - 1 || repeat == RepeatMode.All
+        if (index < entryCount - 1) {
+            return index + 1
+        }
+        if (repeat == RepeatMode.All) {
+            return 0
+        }
+        return null
     }
 
     /** How far the fade has come, from 0 to 1. */

@@ -16,7 +16,8 @@ class CrossfadePlannerTest {
         durationMs: Long? = songMs,
         isPlaying: Boolean = true,
         hasNextEntry: Boolean = true,
-    ) = CrossfadeSituation(enabled, fadeSeconds, positionMs, durationMs, isPlaying, hasNextEntry)
+        continuesAlbum: Boolean = false,
+    ) = CrossfadeSituation(enabled, fadeSeconds, positionMs, durationMs, isPlaying, hasNextEntry, continuesAlbum)
 
     @Test
     fun startsWithinTheFadeLengthOfTheEnd() {
@@ -40,6 +41,21 @@ class CrossfadePlannerTest {
         assertFalse(CrossfadePlanner.shouldStart(situation(isPlaying = false)))
         assertFalse(CrossfadePlanner.shouldStart(situation(hasNextEntry = false)))
         assertFalse(CrossfadePlanner.shouldStart(situation(durationMs = null)))
+    }
+
+    @Test
+    fun doesNotFadeIntoTheNextSongOfTheSameAlbum() {
+        assertFalse(CrossfadePlanner.shouldStart(situation(continuesAlbum = true)))
+        assertFalse(CrossfadePlanner.shouldStart(situation(continuesAlbum = true, positionMs = 199_900)))
+    }
+
+    @Test
+    fun nextIndexWrapsOnlyOnRepeatAll() {
+        assertEquals(1, CrossfadePlanner.nextIndex(3, 0, RepeatMode.Off))
+        assertEquals(0, CrossfadePlanner.nextIndex(3, 2, RepeatMode.All))
+        assertEquals(null, CrossfadePlanner.nextIndex(3, 2, RepeatMode.Off))
+        assertEquals(null, CrossfadePlanner.nextIndex(3, 0, RepeatMode.One))
+        assertEquals(null, CrossfadePlanner.nextIndex(3, -1, RepeatMode.Off))
     }
 
     @Test
