@@ -35,6 +35,10 @@ type Vibe struct {
 	Decade int `json:"decade"`
 	// Queries are the song searches, the phrase first.
 	Queries []string `json:"queries"`
+	// Known are the words and decades of the phrase the vocabulary knows. A
+	// phrase with none is only a search, which apps use to decide whether to
+	// offer a mix.
+	Known []string `json:"known"`
 	// Terms are the words the vocabulary does not know; they stay in the
 	// searches as they are.
 	Terms []string `json:"terms"`
@@ -51,7 +55,7 @@ var vibeDecadePattern = regexp.MustCompile(`^(\d{2}|\d{4})s$`)
 // plain search terms.
 func InterpretVibe(phrase string) Vibe {
 	tidied := tidyPhrase(phrase)
-	vibe := Vibe{Phrase: tidied, Name: vibeName(tidied), Themes: []string{}, Queries: []string{}, Terms: []string{}, Cues: []string{}}
+	vibe := Vibe{Phrase: tidied, Name: vibeName(tidied), Themes: []string{}, Queries: []string{}, Known: []string{}, Terms: []string{}, Cues: []string{}}
 	if tidied == "" {
 		return vibe
 	}
@@ -69,6 +73,7 @@ func InterpretVibe(phrase string) Vibe {
 func (vibe *Vibe) read(token string, entries []vibeEntry) []vibeEntry {
 	entry, known := vibeVocabulary[token]
 	if known {
+		vibe.Known = append(vibe.Known, token)
 		vibe.addTheme(entry.theme)
 		vibe.Cues = append(vibe.Cues, strings.Fields(token)...)
 		if containsGroup(entries, entry.group) {
@@ -78,6 +83,7 @@ func (vibe *Vibe) read(token string, entries []vibeEntry) []vibeEntry {
 	}
 	decade := decadeOfWord(token)
 	if decade != 0 {
+		vibe.Known = append(vibe.Known, token)
 		vibe.Decade = decade
 		vibe.addTheme(decadeTheme(decade))
 		return entries

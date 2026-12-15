@@ -68,6 +68,9 @@ func TestInterpretVibeDerivesSearchesPhraseFirst(t *testing.T) {
 func TestInterpretVibeSearchesTheDecadeAndKeepsUnknownWords(t *testing.T) {
 	vibe := InterpretVibe("80s paris")
 
+	if !slices.Equal(vibe.Known, []string{"80s"}) {
+		t.Errorf("known = %v, want [80s]", vibe.Known)
+	}
 	if !slices.Equal(vibe.Terms, []string{"paris"}) {
 		t.Errorf("terms = %v, want [paris]", vibe.Terms)
 	}
