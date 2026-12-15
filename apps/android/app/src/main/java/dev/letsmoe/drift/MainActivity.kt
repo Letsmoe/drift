@@ -16,6 +16,7 @@ import dev.letsmoe.drift.notifications.NotificationPermission
 import dev.letsmoe.drift.releases.platform.EXTRA_OPEN_NEW_RELEASES
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.navigation.AppShell
+import dev.letsmoe.drift.ui.player.rememberPlaybackAccent
 import dev.letsmoe.drift.ui.theme.DriftAppTheme
 import kotlinx.coroutines.launch
 
@@ -30,7 +31,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as DriftApplication).container
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
-                DriftAppTheme {
+                DriftAppTheme(accent = rememberPlaybackAccent()) {
                     AppShell()
                 }
             }

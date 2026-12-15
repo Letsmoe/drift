@@ -214,7 +214,7 @@ private fun MiniProgressLine(player: PlayerController, modifier: Modifier = Modi
     val positionMs by player.positionMs.collectAsStateWithLifecycle()
     val durationMs by player.durationMs.collectAsStateWithLifecycle()
     val trackColor = DriftTheme.colors.border
-    val progressColor = MaterialTheme.colorScheme.primary
+    val progressColor = DriftTheme.colors.accent
     // Position is read while drawing, so the ticker never recomposes the card.
     Spacer(
         modifier = modifier

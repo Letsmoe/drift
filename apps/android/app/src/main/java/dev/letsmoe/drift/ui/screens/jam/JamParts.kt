@@ -146,7 +146,7 @@ private fun PulsingDot(color: Color, isPulsing: Boolean) {
 @Composable
 private fun toneColor(tone: ConnectionTone): Color =
     when (tone) {
-        ConnectionTone.Good -> MaterialTheme.colorScheme.primary
+        ConnectionTone.Good -> DriftTheme.colors.accent
         ConnectionTone.Waiting -> WaitingColor
         ConnectionTone.Bad -> Danger
     }
@@ -157,8 +157,8 @@ internal fun JamQueueRowView(row: JamQueueRow, modifier: Modifier = Modifier) {
     var tint = Modifier.background(Color.Transparent)
     var titleColor = MaterialTheme.colorScheme.onSurface
     if (row.isCurrent) {
-        tint = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = CURRENT_TINT_ALPHA), RoundedCornerShape(12.dp))
-        titleColor = MaterialTheme.colorScheme.primary
+        tint = Modifier.background(DriftTheme.colors.accent.copy(alpha = CURRENT_TINT_ALPHA), RoundedCornerShape(12.dp))
+        titleColor = DriftTheme.colors.accent
     }
     Row(
         modifier = modifier

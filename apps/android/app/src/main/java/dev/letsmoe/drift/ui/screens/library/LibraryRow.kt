@@ -54,7 +54,7 @@ fun LibraryRow(
     val isPlaying = rememberIsContextPlaying(playContext)
     var titleColor = MaterialTheme.colorScheme.onSurface
     if (isCurrent) {
-        titleColor = MaterialTheme.colorScheme.primary
+        titleColor = DriftTheme.colors.accent
     }
     Row(
         modifier = modifier
@@ -88,7 +88,7 @@ fun LibraryRow(
             )
         }
         if (isCurrent) {
-            PlayingIndicator(isPlaying = isPlaying, color = MaterialTheme.colorScheme.primary)
+            PlayingIndicator(isPlaying = isPlaying, color = DriftTheme.colors.accent)
         }
     }
 }

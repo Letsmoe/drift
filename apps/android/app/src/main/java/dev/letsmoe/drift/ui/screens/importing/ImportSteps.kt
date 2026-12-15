@@ -8,29 +8,26 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import dev.letsmoe.drift.core.model.ImportCategoryCount
-import dev.letsmoe.drift.core.model.ImportPlaylistResult
-import dev.letsmoe.drift.core.model.ImportResult
-import dev.letsmoe.drift.core.model.ImportUnmatchedItem
 import dev.letsmoe.drift.importing.ImportController
 import dev.letsmoe.drift.importing.ImportService
 import dev.letsmoe.drift.importing.ImportState
@@ -58,22 +55,16 @@ internal fun LazyListScope.sourceStep(state: ImportState, actions: SourceActions
 @Composable
 private fun SourceStep(state: ImportState, actions: SourceActions) {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        ImportHero(modifier = Modifier.riseIn(0))
         YouTubeAccountSection(
             state = state,
             onSignIn = actions.onSignIn,
             onSync = actions.onSyncNow,
             onChoose = actions.onChooseAccountContent,
             onSignOut = actions.onSignOut,
+            modifier = Modifier.riseIn(1),
         )
-        OtherServicesSection(state = state, actions = actions)
-    }
-}
-
-internal fun LazyListScope.loadingStep() {
-    item(key = "loading") {
-        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 64.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+        OtherServicesSection(state = state, actions = actions, modifier = Modifier.riseIn(2))
     }
 }
 
@@ -86,7 +77,7 @@ internal fun LazyListScope.previewStep(
 ) {
     val summary = state.summary ?: return
     item(key = "preview-hint") {
-        BodyText(previewHint(state))
+        PreviewHeader(provider = providerOf(state), hint = previewHint(state))
     }
     countRowItem("liked", "Liked Songs", summary.liked, state.includeLiked, controller::setIncludeLiked)
     countRowItem("albums", "Albums", summary.albums, state.includeAlbums, controller::setIncludeAlbums)
@@ -138,6 +129,22 @@ internal fun LazyListScope.previewStep(
         ) {
             SpringTextButton(onClick = onBack) { Text("Back") }
             SpringButton(onClick = onImport, enabled = state.canStart) { Text("Import") }
+        }
+    }
+}
+
+/** The provider's tile beside what the preview found. */
+@Composable
+private fun PreviewHeader(provider: ImportProvider, hint: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).riseIn(0),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        ProviderTile(provider = provider, size = 52.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Here is what ${provider.label} holds", style = MaterialTheme.typography.titleMedium)
+            BodyText(hint)
         }
     }
 }
@@ -223,110 +230,6 @@ private fun previewHint(state: ImportState): String {
     return "Choose what to bring over. Everything is matched to YouTube Music."
 }
 
-internal fun LazyListScope.runningStep(state: ImportState, onCancel: () -> Unit) {
-    item(key = "running") {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 16.dp)) {
-            Text(state.phaseLabel, style = MaterialTheme.typography.titleMedium)
-            ProgressBar(state)
-            val progress = state.progress
-            if (progress != null && progress.current.isNotBlank()) {
-                DimText(progress.current)
-            }
-            DimText("You can leave this screen. The import keeps running and shows its progress in a notification.")
-            SpringOutlinedButton(onClick = onCancel) { Text("Cancel import") }
-        }
-    }
-}
-
-@Composable
-private fun ProgressBar(state: ImportState) {
-    ImportProgressBar(state)
-    val progress = state.progress
-    if (progress != null && progress.total > 0) {
-        DimText("${progress.done} of ${progress.total}")
-    }
-}
-
-internal fun LazyListScope.doneStep(
-    state: ImportState,
-    onOpenPlaylist: (String) -> Unit,
-    onDone: () -> Unit,
-) {
-    val result = state.result ?: return
-    item(key = "done-title") {
-        Text("Import finished", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
-    }
-    val categoryRows = listOf(
-        "Liked Songs" to result.liked,
-        "Albums" to result.albums,
-        "Artists" to result.artists,
-        "Podcasts" to result.shows,
-    )
-    items(categoryRows.filter { (_, count) -> count.matched + count.unmatched > 0 }, key = { (label, _) -> "result-$label" }) {
-            (label, count) ->
-        ResultRow(label = label, detail = categoryDetail(count, state.isAccountSource), onClick = null)
-    }
-    if (result.plays.matched + result.plays.unmatched > 0) {
-        item(key = "result-history") {
-            ResultRow(label = "Listening history", detail = historyDetail(result), onClick = null)
-        }
-    }
-    if (result.playlists.isNotEmpty()) {
-        item(key = "result-playlists") { SectionTitle("Playlists") }
-        items(result.playlists, key = { playlist -> "result-playlist-${playlist.key}" }) { playlist ->
-            ResultRow(
-                label = playlist.name,
-                detail = playlistDetail(playlist),
-                onClick = playlistClickHandler(playlist, onOpenPlaylist),
-            )
-        }
-    }
-    if (result.unmatched.isNotEmpty()) {
-        item(key = "unmatched-title") { SectionTitle("Not found on YouTube Music (${result.unmatched.size})") }
-        items(result.unmatched.size, key = { index -> "unmatched-$index" }) { index ->
-            UnmatchedRow(result.unmatched[index])
-        }
-    }
-    item(key = "done-action") {
-        SpringButton(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text("Done") }
-    }
-}
-
-private fun playlistClickHandler(playlist: ImportPlaylistResult, onOpen: (String) -> Unit): (() -> Unit)? {
-    if (playlist.playlistId.isEmpty()) {
-        return null
-    }
-    return { onOpen(playlist.playlistId) }
-}
-
-private fun categoryDetail(count: ImportCategoryCount, isAccountSource: Boolean): String {
-    // An account import brings exact items over, so nothing is "matched".
-    var doneWord = "matched"
-    if (isAccountSource) {
-        doneWord = "imported"
-    }
-    if (count.unmatched == 0) {
-        return "${count.matched} $doneWord"
-    }
-    return "${count.matched} $doneWord, ${count.unmatched} not found"
-}
-
-private fun historyDetail(result: ImportResult): String {
-    val plays = result.plays
-    val matched = "${result.playCount} plays of ${plays.matched} songs"
-    if (plays.unmatched == 0) {
-        return matched
-    }
-    return "$matched, ${plays.unmatched} songs not found"
-}
-
-private fun playlistDetail(playlist: ImportPlaylistResult): String {
-    if (playlist.unmatched == 0) {
-        return "${playlist.matched} songs"
-    }
-    return "${playlist.matched} songs, ${playlist.unmatched} not found"
-}
-
 private fun trackCountLabel(count: Int): String {
     if (count <= 0) {
         return ""
@@ -336,7 +239,14 @@ private fun trackCountLabel(count: Int): String {
 
 @Composable
 private fun CountRow(label: String, count: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
-    CheckRow(label = label, detail = count.toString(), checked = checked && count > 0, enabled = count > 0, onToggle = { onChange(!checked) })
+    CheckRow(
+        label = label,
+        detail = count.toString(),
+        checked = checked && count > 0,
+        enabled = count > 0,
+        onToggle = { onChange(!checked) },
+        isCard = true,
+    )
 }
 
 @Composable
@@ -347,13 +257,18 @@ private fun CheckRow(
     detail: String = "",
     enabled: Boolean = true,
     isBold: Boolean = false,
+    isCard: Boolean = false,
     indent: Int = 0,
 ) {
+    var rowModifier = Modifier.fillMaxWidth().padding(start = indent.dp)
+    if (isCard) {
+        rowModifier = rowModifier
+            .padding(vertical = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(DriftTheme.colors.surfaceRaised)
+    }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onToggle)
-            .padding(start = indent.dp),
+        modifier = rowModifier.clickable(enabled = enabled, onClick = onToggle),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = { onToggle() }, enabled = enabled)
@@ -363,37 +278,14 @@ private fun CheckRow(
         }
         Text(label, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (detail.isNotEmpty()) {
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = DriftTheme.colors.textDim)
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = DriftTheme.colors.textDim,
+                modifier = Modifier.padding(end = 14.dp),
+            )
         }
     }
-}
-
-@Composable
-private fun ResultRow(label: String, detail: String, onClick: (() -> Unit)?) {
-    var modifier = Modifier.fillMaxWidth()
-    if (onClick != null) {
-        modifier = modifier.clickable(onClick = onClick)
-    }
-    Column(modifier = modifier.padding(vertical = 10.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        DimText(detail)
-    }
-}
-
-@Composable
-private fun UnmatchedRow(item: ImportUnmatchedItem) {
-    val subtitle = (item.artists + item.playlist).filter { it.isNotBlank() }.joinToString(" • ")
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text(item.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (subtitle.isNotEmpty()) {
-            DimText(subtitle)
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
 }
 
 @Composable

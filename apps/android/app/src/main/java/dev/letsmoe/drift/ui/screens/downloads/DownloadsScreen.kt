@@ -377,7 +377,7 @@ private fun SmartMark(visible: Boolean) {
         Icon(
             imageVector = DriftIcons.Sparkle.filled,
             contentDescription = "Kept by smart downloads",
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = SMART_MARK_ALPHA),
+            tint = DriftTheme.colors.accent.copy(alpha = SMART_MARK_ALPHA),
             modifier = Modifier.padding(horizontal = 4.dp).size(14.dp),
         )
     }

@@ -11,12 +11,19 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -45,6 +52,8 @@ import dev.letsmoe.drift.ui.theme.DriftTheme
 private val SizeSpring = spring<IntSize>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
 private val FloatSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
 private const val OPEN_CHEVRON_DEGREES = 180f
+private const val CARD_TINT_ALPHA = 0.4f
+private const val TIMELINE_ALPHA = 0.5f
 
 private const val SERVICES_HINT =
     "Bring a library over from another service. Everything is matched to YouTube Music; " +
@@ -52,9 +61,9 @@ private const val SERVICES_HINT =
 
 /** The services the library can be brought over from, each a card that opens to its instructions. */
 @Composable
-internal fun OtherServicesSection(state: ImportState, actions: SourceActions) {
+internal fun OtherServicesSection(state: ImportState, actions: SourceActions, modifier: Modifier = Modifier) {
     var openServiceName by rememberSaveable { mutableStateOf(serviceToOpen(state)) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeading("Other services")
         BodyText(SERVICES_HINT)
         ImportService.entries.forEach { service ->
@@ -92,11 +101,14 @@ private fun ServiceCard(
     onToggle: () -> Unit,
     actions: SourceActions,
 ) {
+    val brand = brandOf(providerOf(service))
+    val tint = Brush.horizontalGradient(listOf(brand.deep.copy(alpha = CARD_TINT_ALPHA), DriftTheme.colors.surfaceRaised))
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(DriftTheme.colors.surfaceRaised)
+            .background(tint)
             .animateContentSize(SizeSpring),
     ) {
         ServiceHeader(service = service, isOpen = isOpen, onToggle = onToggle)
@@ -130,8 +142,9 @@ private fun ServiceHeader(service: ImportService, isOpen: Boolean, onToggle: () 
             .pressScaleClickable(onClick = onToggle)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        ProviderTile(provider = providerOf(service), size = 44.dp)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(service.label, style = MaterialTheme.typography.bodyLarge)
             DimText(service.summary)
@@ -151,12 +164,12 @@ private fun ServiceDetails(service: ImportService, errorMessage: String, actions
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("How to get your export", style = MaterialTheme.typography.titleSmall)
-        service.steps.forEachIndexed { index, step -> StepRow(number = index + 1, text = step) }
+        StepTimeline(service)
         ServiceLinks(service)
         if (service.linkKind != null) {
             LinkField(service = service, onPreviewLink = actions.onPreviewLink)
         }
-        SpringOutlinedButton(onClick = { actions.onChooseFile(service) }, modifier = Modifier.fillMaxWidth()) {
+        SpringButton(onClick = { actions.onChooseFile(service) }, modifier = Modifier.fillMaxWidth()) {
             Text(service.fileButton)
         }
         DimText(service.fileNote)
@@ -164,11 +177,42 @@ private fun ServiceDetails(service: ImportService, errorMessage: String, actions
     }
 }
 
+/** The steps as a vertical timeline: a numbered dot in the service's colour, joined to the next by a line. */
 @Composable
-private fun StepRow(number: Int, text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("$number.", style = MaterialTheme.typography.bodyMedium, color = DriftTheme.colors.textDim)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = DriftTheme.colors.textMuted)
+private fun StepTimeline(service: ImportService) {
+    val brand = brandOf(providerOf(service))
+    Column {
+        service.steps.forEachIndexed { index, step ->
+            StepRow(
+                number = index + 1,
+                text = step,
+                isLast = index == service.steps.lastIndex,
+                brand = brand,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepRow(number: Int, text: String, isLast: Boolean, brand: ImportBrand) {
+    Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier.size(24.dp).clip(CircleShape).background(brand.deep),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(number.toString(), style = MaterialTheme.typography.labelMedium, color = Color.White)
+            }
+            if (!isLast) {
+                Box(modifier = Modifier.width(2.dp).weight(1f).background(brand.deep.copy(alpha = TIMELINE_ALPHA)))
+            }
+        }
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = DriftTheme.colors.textMuted,
+            modifier = Modifier.padding(bottom = 14.dp).weight(1f),
+        )
     }
 }
 

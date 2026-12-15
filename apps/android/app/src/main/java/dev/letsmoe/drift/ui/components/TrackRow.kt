@@ -82,7 +82,7 @@ fun TrackRow(
 
     val isCurrent = currentTrack?.videoId == track.videoId
     val isHidden = kind != ItemKind.Episode && hiddenItems.hides(track)
-    val titleColor = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val titleColor = if (isCurrent) DriftTheme.colors.accent else MaterialTheme.colorScheme.onSurface
 
     SwipeToSaveRow(onSave = { showPlaylistPicker = true }, enabled = swipeToSave) {
         Row(
@@ -169,7 +169,7 @@ fun TrackRow(
 private fun TrackNumber(number: Int, isCurrent: Boolean, isPlaying: Boolean) {
     Box(modifier = Modifier.width(28.dp), contentAlignment = Alignment.Center) {
         if (isCurrent) {
-            PlayingIndicator(isPlaying = isPlaying, color = MaterialTheme.colorScheme.primary, size = 16.dp)
+            PlayingIndicator(isPlaying = isPlaying, color = DriftTheme.colors.accent, size = 16.dp)
             return@Box
         }
         Text(
@@ -192,7 +192,7 @@ private fun TrackCover(track: Track, isCurrent: Boolean, isPlaying: Boolean) {
                     .background(Color.Black.copy(alpha = 0.55f)),
                 contentAlignment = Alignment.Center,
             ) {
-                PlayingIndicator(isPlaying = isPlaying, color = MaterialTheme.colorScheme.primary)
+                PlayingIndicator(isPlaying = isPlaying, color = DriftTheme.colors.accent)
             }
         }
     }

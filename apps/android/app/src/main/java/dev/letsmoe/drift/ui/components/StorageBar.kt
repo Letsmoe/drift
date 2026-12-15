@@ -64,5 +64,5 @@ private fun fillColorFor(fraction: Float): Color {
     if (fraction >= NEARLY_FULL_FRACTION) {
         return MaterialTheme.colorScheme.error
     }
-    return MaterialTheme.colorScheme.primary
+    return DriftTheme.colors.accent
 }

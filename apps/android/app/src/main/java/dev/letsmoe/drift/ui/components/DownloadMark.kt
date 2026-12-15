@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.letsmoe.drift.core.model.DownloadState
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.icons.DriftIcons
+import dev.letsmoe.drift.ui.theme.DriftTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -38,7 +39,7 @@ fun DownloadMark(state: DownloadState, modifier: Modifier = Modifier) {
         DownloadState.Done -> Icon(
             imageVector = DriftIcons.Download.filled,
             contentDescription = "Downloaded",
-            tint = MaterialTheme.colorScheme.primary,
+            tint = DriftTheme.colors.accent,
             modifier = modifier.size(16.dp),
         )
         DownloadState.Queued, DownloadState.Downloading, DownloadState.Paused -> CircularProgressIndicator(

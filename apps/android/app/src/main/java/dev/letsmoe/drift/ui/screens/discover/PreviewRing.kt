@@ -22,6 +22,7 @@ import dev.letsmoe.drift.discover.PreviewPlayback
 import dev.letsmoe.drift.discover.previewProgress
 import dev.letsmoe.drift.ui.components.pressScaleClickable
 import dev.letsmoe.drift.ui.icons.DriftIcons
+import dev.letsmoe.drift.ui.theme.DriftTheme
 
 private val RingSize = 44.dp
 private val RingStroke = 3.dp
@@ -43,7 +44,7 @@ fun PreviewRing(
     val isShowingPlayback = remember(videoId) { derivedStateOf { playback.value.videoId == videoId } }
     val isPlaying by remember(videoId) { derivedStateOf { isShowingPlayback.value && playback.value.isPlaying } }
     val trackColor = Color.White.copy(alpha = 0.22f)
-    val progressColor = MaterialTheme.colorScheme.primary
+    val progressColor = DriftTheme.colors.accent
     Box(
         modifier = modifier
             .size(RingSize)

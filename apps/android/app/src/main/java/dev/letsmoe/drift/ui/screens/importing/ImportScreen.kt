@@ -126,7 +126,7 @@ private fun ImportStepContent(
     ) {
         when (state.step) {
             ImportStep.Source -> sourceStep(state, sourceActions)
-            ImportStep.Loading -> loadingStep()
+            ImportStep.Loading -> loadingStep(state)
             ImportStep.Preview -> previewStep(
                 state = state,
                 controller = controller,

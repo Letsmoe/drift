@@ -42,6 +42,7 @@ import dev.letsmoe.drift.ui.components.SheetDivider
 import dev.letsmoe.drift.ui.components.pressScaleClickable
 import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.theme.DriftTheme
+import dev.letsmoe.drift.ui.theme.driftSliderColors
 
 private val PRESET_MINUTES = listOf(5, 15, 30, 45, 60)
 private const val CUSTOM_MINUTES_MIN = 1
@@ -192,6 +193,7 @@ private fun CustomDuration(timer: SleepTimer, onStarted: () -> Unit) {
             value = minutes,
             onValueChange = { value -> minutes = value },
             valueRange = CUSTOM_MINUTES_MIN.toFloat()..CUSTOM_MINUTES_MAX.toFloat(),
+            colors = driftSliderColors(),
         )
     }
 }

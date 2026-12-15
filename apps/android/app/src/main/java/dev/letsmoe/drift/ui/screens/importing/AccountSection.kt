@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,6 +33,7 @@ import dev.letsmoe.drift.importing.describeAccount
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
 private const val ACCOUNT_FADE_MS = 200
+private const val HERO_END_ALPHA = 0.55f
 
 /** What the Source step offers for YouTube Music: the sign-in, or the signed-in account with sync and sign-out. */
 @Composable
@@ -40,8 +43,9 @@ internal fun YouTubeAccountSection(
     onSync: () -> Unit,
     onChoose: () -> Unit,
     onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeading("YouTube Music account", badge = "Recommended")
         AnimatedContent(
             targetState = state.account,
@@ -66,12 +70,28 @@ internal fun YouTubeAccountSection(
 
 @Composable
 private fun SignedOutAccount(onSignIn: () -> Unit) {
+    val brand = brandOf(ImportProvider.YouTubeMusic)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BodyText(
-            "Sign in to YouTube Music once and bring over your liked songs, playlists, albums, artists and " +
-                "podcasts. Sync again any time to pick up changes.",
-        )
-        SpringButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text("Sign in to YouTube Music") }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Brush.linearGradient(listOf(brand.deep, brand.deep.copy(alpha = HERO_END_ALPHA))))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ProviderTile(provider = ImportProvider.YouTubeMusic, size = 52.dp)
+                Text(
+                    "Sign in to YouTube Music once and bring over your liked songs, playlists, albums, artists and " +
+                        "podcasts. Sync again any time to pick up changes.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            SpringButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text("Sign in to YouTube Music") }
+        }
         DimText("Coming from Spotify, Apple Music, Deezer or Last.fm? See the services below.")
     }
 }

@@ -111,7 +111,7 @@ internal fun HoleNode(
         animationSpec = tween(COLOR_FADE_MS),
         label = "holeNodeDim",
     )
-    val litColor = MaterialTheme.colorScheme.primary
+    val litColor = DriftTheme.colors.accent
     val idleColor = DriftTheme.colors.borderStrong
     val upperColor by animateColorAsState(pick(state.isLineAbovePassed, litColor, idleColor), tween(COLOR_FADE_MS), label = "upperRail")
     val lowerColor by animateColorAsState(pick(state.isLineBelowPassed, litColor, idleColor), tween(COLOR_FADE_MS), label = "lowerRail")
@@ -197,7 +197,7 @@ private fun NodeContent(
 @Composable
 private fun ArtistPhoto(step: HoleStep, isCurrent: Boolean, onClick: () -> Unit) {
     val ringColor by animateColorAsState(
-        targetValue = pick(isCurrent, MaterialTheme.colorScheme.primary, DriftTheme.colors.border),
+        targetValue = pick(isCurrent, DriftTheme.colors.accent, DriftTheme.colors.border),
         animationSpec = tween(COLOR_FADE_MS),
         label = "photoRing",
     )
@@ -216,7 +216,7 @@ private fun ArtistPhoto(step: HoleStep, isCurrent: Boolean, onClick: () -> Unit)
 @Composable
 private fun ArtistHeading(step: HoleStep, state: NodeState) {
     val nameColor by animateColorAsState(
-        targetValue = pick(state.isCurrent, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onSurface),
+        targetValue = pick(state.isCurrent, DriftTheme.colors.accent, MaterialTheme.colorScheme.onSurface),
         animationSpec = tween(COLOR_FADE_MS),
         label = "artistName",
     )
@@ -245,11 +245,11 @@ private fun ArtistHeading(step: HoleStep, state: NodeState) {
 @Composable
 private fun SongChip(track: Track, isCurrent: Boolean, onClick: () -> Unit) {
     val background by animateColorAsState(
-        targetValue = pick(isCurrent, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f), DriftTheme.colors.surfaceRaised),
+        targetValue = pick(isCurrent, DriftTheme.colors.accent.copy(alpha = 0.18f), DriftTheme.colors.surfaceRaised),
         animationSpec = tween(COLOR_FADE_MS),
         label = "chipBackground",
     )
-    val textColor = pick(isCurrent, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onSurface)
+    val textColor = pick(isCurrent, DriftTheme.colors.accent, MaterialTheme.colorScheme.onSurface)
     Text(
         text = track.title,
         style = MaterialTheme.typography.labelMedium,
