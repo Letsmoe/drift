@@ -17,6 +17,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import dev.letsmoe.drift.ui.navigation.openPodcast
 import dev.letsmoe.drift.ui.screens.importing.ImportLibraryEntry
 import dev.letsmoe.drift.ui.navigation.openSearch
 import dev.letsmoe.drift.ui.navigation.openSettings
+import dev.letsmoe.drift.ui.navigation.openSmartPlaylist
 import dev.letsmoe.drift.ui.showToastOnFailure
 import dev.letsmoe.drift.ui.theme.DriftTheme
 import androidx.navigation.NavController
@@ -74,7 +76,9 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
     val importState by LocalAppContainer.current.importController.state.collectAsStateWithLifecycle()
     val downloadSummary by LocalAppContainer.current.downloadsState.summary.collectAsStateWithLifecycle()
     var showNewPlaylistDialog by remember { mutableStateOf(false) }
+    var showNewSmartPlaylistSheet by remember { mutableStateOf(false) }
     var sheetEntry by remember { mutableStateOf<LibraryEntry?>(null) }
+    LaunchedEffect(Unit) { viewModel.refreshSmartPlaylists() }
 
     Column(modifier = modifier.fillMaxSize()) {
         RootTopBar(title = "Your Library") {
@@ -94,6 +98,7 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
                 likedCount = likedCount,
                 importState = importState,
                 downloadSummary = downloadSummary,
+                onNewSmartPlaylist = { showNewSmartPlaylistSheet = true },
                 onOpenLikedSongs = navController::openLikedSongs,
                 onOpenHistory = navController::openHistory,
                 onOpenRecap = navController::openRecap,
@@ -107,8 +112,10 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
                     playContext = entry.playContext,
                     thumbnails = entry.thumbnails,
                     isCircle = entry.isCircle,
+                    isSmart = entry.isSmart,
                     onClick = { openEntry(navController, entry) },
                     onLongClick = { sheetEntry = entry },
+                    modifier = Modifier.animateItem(),
                 )
             }
             if (entries.isEmpty()) {
@@ -131,6 +138,12 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
             },
         )
     }
+    if (showNewSmartPlaylistSheet) {
+        NewSmartPlaylistSheet(
+            libraryState = viewModel.libraryState,
+            onDismiss = { showNewSmartPlaylistSheet = false },
+        )
+    }
     val entryForSheet = sheetEntry
     if (entryForSheet != null) {
         LibraryEntrySheet(
@@ -144,6 +157,7 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
 private fun openEntry(navController: NavController, entry: LibraryEntry) {
     when (entry) {
         is LibraryEntry.LocalPlaylist -> navController.openLocalPlaylist(entry.summary.id)
+        is LibraryEntry.SmartPlaylist -> navController.openSmartPlaylist(entry.summary.id)
         is LibraryEntry.Saved -> openSavedItem(navController, entry)
     }
 }
@@ -192,6 +206,7 @@ private fun LazyListScope.pinnedEntries(
     likedCount: Int,
     importState: ImportState,
     downloadSummary: DownloadSummary,
+    onNewSmartPlaylist: () -> Unit,
     onOpenLikedSongs: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenRecap: () -> Unit,
@@ -208,6 +223,9 @@ private fun LazyListScope.pinnedEntries(
                 onClick = onOpenLikedSongs,
                 cover = { LikedSongsCover() },
             )
+        }
+        item(key = "pinned-new-smart-playlist") {
+            NewSmartPlaylistEntry(onClick = onNewSmartPlaylist)
         }
     }
     item(key = "pinned-history") {

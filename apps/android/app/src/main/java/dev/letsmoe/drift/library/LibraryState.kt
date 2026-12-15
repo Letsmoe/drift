@@ -6,6 +6,9 @@ import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.LibraryPlaylist
 import dev.letsmoe.drift.core.model.PlaylistSummary
 import dev.letsmoe.drift.core.model.SavedItem
+import dev.letsmoe.drift.core.model.SmartPlaylist
+import dev.letsmoe.drift.core.model.SmartPlaylistSummary
+import dev.letsmoe.drift.core.model.SmartRules
 import dev.letsmoe.drift.core.model.Track
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +43,16 @@ class LibraryState(
     private val mutablePlaylists = MutableStateFlow<List<PlaylistSummary>>(emptyList())
     val playlists: StateFlow<List<PlaylistSummary>> = mutablePlaylists.asStateFlow()
 
+    private val mutableSmartPlaylists = MutableStateFlow<List<SmartPlaylistSummary>>(emptyList())
+
+    /** Smart playlists with how many songs their rules select as of the last refresh. */
+    val smartPlaylists: StateFlow<List<SmartPlaylistSummary>> = mutableSmartPlaylists.asStateFlow()
+
+    private val mutableSmartPlaylistRevision = MutableStateFlow(0)
+
+    /** Counts up whenever a smart playlist's rules change, so an open page knows to read it again. */
+    val smartPlaylistRevision: StateFlow<Int> = mutableSmartPlaylistRevision.asStateFlow()
+
     private val mutableMembership = MutableStateFlow(PlaylistMembership())
     private val membershipLock = Mutex()
     private var isMembershipLoaded = false
@@ -56,6 +69,7 @@ class LibraryState(
     /** Loads playlists and saved items; call once at startup. */
     fun load() {
         refreshPlaylists()
+        refreshSmartPlaylists()
         refreshSavedItems()
     }
 
@@ -139,6 +153,39 @@ class LibraryState(
                 reportError(error)
             }
         }
+    }
+
+    fun refreshSmartPlaylists() {
+        scope.launch {
+            try {
+                mutableSmartPlaylists.value = core.smartPlaylists()
+            } catch (error: Exception) {
+                reportError(error)
+            }
+        }
+    }
+
+    suspend fun createSmartPlaylist(name: String, rules: SmartRules): SmartPlaylist {
+        val created = core.createSmartPlaylist(name, rules)
+        refreshSmartPlaylists()
+        return created
+    }
+
+    suspend fun addSmartPreset(presetId: String): SmartPlaylist {
+        val created = core.addSmartPlaylistPreset(presetId)
+        refreshSmartPlaylists()
+        return created
+    }
+
+    suspend fun updateSmartPlaylist(id: String, name: String, rules: SmartRules) {
+        core.updateSmartPlaylist(id, name, rules)
+        mutableSmartPlaylistRevision.value += 1
+        refreshSmartPlaylists()
+    }
+
+    suspend fun deleteSmartPlaylist(id: String) {
+        core.deleteSmartPlaylist(id)
+        refreshSmartPlaylists()
     }
 
     /** Loads which songs each playlist holds, once; later changes keep it current. Errors are reported, not thrown. */

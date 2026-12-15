@@ -82,6 +82,8 @@ import com.adamglin.phosphoricons.fill.SkipForward as FillSkipforward
 import com.adamglin.phosphoricons.regular.SkipForward as RegularSkipforward
 import com.adamglin.phosphoricons.fill.SlidersHorizontal as FillSlidershorizontal
 import com.adamglin.phosphoricons.regular.SlidersHorizontal as RegularSlidershorizontal
+import com.adamglin.phosphoricons.fill.Sparkle as FillSparkle
+import com.adamglin.phosphoricons.regular.Sparkle as RegularSparkle
 import com.adamglin.phosphoricons.fill.Trash as FillTrash
 import com.adamglin.phosphoricons.regular.Trash as RegularTrash
 import com.adamglin.phosphoricons.fill.ThumbsDown as FillThumbsdown
@@ -150,5 +152,6 @@ object DriftIcons {
     val ThumbsUp = DriftIcon(PhosphorIcons.Regular.RegularThumbsup, PhosphorIcons.Fill.FillThumbsup)
     val ThumbsDown = DriftIcon(PhosphorIcons.Regular.RegularThumbsdown, PhosphorIcons.Fill.FillThumbsdown)
     val Steer = DriftIcon(PhosphorIcons.Regular.RegularSlidershorizontal, PhosphorIcons.Fill.FillSlidershorizontal)
+    val Sparkle = DriftIcon(PhosphorIcons.Regular.RegularSparkle, PhosphorIcons.Fill.FillSparkle)
     val Bookmark =DriftIcon(PhosphorIcons.Regular.RegularBookmarksimple, PhosphorIcons.Fill.FillBookmarksimple)
 }

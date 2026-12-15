@@ -39,6 +39,13 @@ object Routes {
     data class LocalPlaylist(val id: String)
 
     @Serializable
+    data class SmartPlaylist(val id: String)
+
+    /** The rule editor; [id] is the smart playlist to edit, or null to make a new one. */
+    @Serializable
+    data class SmartPlaylistEditor(val id: String? = null)
+
+    @Serializable
     data object Downloads
 
     @Serializable

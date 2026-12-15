@@ -27,8 +27,15 @@ class LibraryViewModel(
     val likedCount: StateFlow<Int> = mutableLikedCount.asStateFlow()
 
     val entries: StateFlow<List<LibraryEntry>> =
-        combine(libraryState.playlists, libraryState.savedItems, filter, sort) { playlists, savedItems, filter, sort ->
+        combine(
+            libraryState.playlists,
+            libraryState.smartPlaylists,
+            libraryState.savedItems,
+            filter,
+            sort,
+        ) { playlists, smartPlaylists, savedItems, filter, sort ->
             val allEntries = playlists.map { summary -> LibraryEntry.LocalPlaylist(summary) } +
+                smartPlaylists.map { summary -> LibraryEntry.SmartPlaylist(summary) } +
                 savedItems.map { saved -> LibraryEntry.Saved(saved) }
             arrange(allEntries, filter, sort)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
@@ -40,6 +47,11 @@ class LibraryViewModel(
             // The like count follows every like and unlike made anywhere in the app.
             libraryState.likedVideoIds.collect { refreshLikedCount() }
         }
+    }
+
+    /** What a smart playlist holds changes with every like and play, so the counts are read again when the Library shows. */
+    fun refreshSmartPlaylists() {
+        libraryState.refreshSmartPlaylists()
     }
 
     /** Selecting the active chip clears the filter. */

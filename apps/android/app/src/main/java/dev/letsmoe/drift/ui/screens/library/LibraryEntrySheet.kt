@@ -25,6 +25,8 @@ import dev.letsmoe.drift.ui.components.EditPlaylistDialog
 import dev.letsmoe.drift.ui.components.FloatingSheet
 import dev.letsmoe.drift.ui.components.SheetDivider
 import dev.letsmoe.drift.ui.icons.DriftIcons
+import dev.letsmoe.drift.ui.LocalNavController
+import dev.letsmoe.drift.ui.navigation.openSmartPlaylistEditor
 import dev.letsmoe.drift.ui.showToastOnFailure
 import dev.letsmoe.drift.ui.theme.DriftTheme
 import dev.letsmoe.drift.ui.LocalAppContainer
@@ -37,6 +39,7 @@ private enum class EntryDialog { None, Edit, Delete }
 fun LibraryEntrySheet(entry: LibraryEntry, libraryState: LibraryState, onDismiss: () -> Unit) {
     var openDialog by remember { mutableStateOf(EntryDialog.None) }
     val context = LocalContext.current
+    val navController = LocalNavController.current
     // Outlives the sheet or dialog, which closes right after starting the work.
     val scope = LocalAppContainer.current.applicationScope
 
@@ -47,6 +50,13 @@ fun LibraryEntrySheet(entry: LibraryEntry, libraryState: LibraryState, onDismiss
             when (entry) {
                 is LibraryEntry.LocalPlaylist -> LocalPlaylistActions(
                     onEdit = { openDialog = EntryDialog.Edit },
+                    onDelete = { openDialog = EntryDialog.Delete },
+                )
+                is LibraryEntry.SmartPlaylist -> SmartPlaylistActions(
+                    onEditRules = {
+                        navController.openSmartPlaylistEditor(entry.summary.id)
+                        dismiss()
+                    },
                     onDelete = { openDialog = EntryDialog.Delete },
                 )
                 is LibraryEntry.Saved -> ActionRow(
@@ -73,6 +83,18 @@ fun LibraryEntrySheet(entry: LibraryEntry, libraryState: LibraryState, onDismiss
             onDismiss = onDismiss,
         )
     }
+    if (entry is LibraryEntry.SmartPlaylist && openDialog == EntryDialog.Delete) {
+        ConfirmDialog(
+            title = "Delete smart playlist",
+            message = "Delete \"${entry.summary.name}\"? Only its rules go; your songs stay.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                scope.launch { showToastOnFailure(context) { libraryState.deleteSmartPlaylist(entry.summary.id) } }
+                onDismiss()
+            },
+            onDismiss = onDismiss,
+        )
+    }
     if (entry is LibraryEntry.LocalPlaylist && openDialog == EntryDialog.Delete) {
         ConfirmDialog(
             title = "Delete playlist",
@@ -85,6 +107,17 @@ fun LibraryEntrySheet(entry: LibraryEntry, libraryState: LibraryState, onDismiss
             onDismiss = onDismiss,
         )
     }
+}
+
+@Composable
+private fun SmartPlaylistActions(onEditRules: () -> Unit, onDelete: () -> Unit) {
+    ActionRow(DriftIcons.Edit, "Edit rules", onEditRules)
+    ActionRow(
+        icon = DriftIcons.Delete,
+        label = "Delete smart playlist",
+        onClick = onDelete,
+        tint = MaterialTheme.colorScheme.error,
+    )
 }
 
 @Composable

@@ -37,6 +37,22 @@ fun NavController.openLocalPlaylist(playlistId: String) {
     navigate(Routes.LocalPlaylist(playlistId))
 }
 
+fun NavController.openSmartPlaylist(playlistId: String) {
+    navigate(Routes.SmartPlaylist(playlistId))
+}
+
+/** Opens the rule editor on a smart playlist, or on a blank one when [playlistId] is null. */
+fun NavController.openSmartPlaylistEditor(playlistId: String? = null) {
+    navigate(Routes.SmartPlaylistEditor(playlistId))
+}
+
+/** Opens a smart playlist's page in place of the editor that just made it, so back skips the editor. */
+fun NavController.replaceEditorWithSmartPlaylist(playlistId: String) {
+    navigate(Routes.SmartPlaylist(playlistId)) {
+        popUpTo<Routes.SmartPlaylistEditor> { inclusive = true }
+    }
+}
+
 fun NavController.openDownloads() {
     navigate(Routes.Downloads)
 }
