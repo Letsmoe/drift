@@ -4,6 +4,7 @@ import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import dev.letsmoe.drift.playback.party.PartyPlayback
 
 /**
  * The player the MediaSession exposes. ExoPlayer only holds the current entry, so next/previous
@@ -14,6 +15,7 @@ class QueuePlayer(
     player: Player,
     private val driver: QueuePlaybackDriver,
     private val crossfader: Crossfader,
+    private val party: PartyPlayback,
 ) : ForwardingPlayer(player) {
 
     override fun getAvailableCommands(): Player.Commands =
@@ -34,6 +36,10 @@ class QueuePlayer(
     override fun hasPreviousMediaItem(): Boolean = true
 
     override fun play() {
+        if (party.isActive) {
+            party.play()
+            return
+        }
         driver.play()
     }
 
@@ -58,48 +64,73 @@ class QueuePlayer(
         }
     }
 
-    // Pausing, seeking and skipping end a running crossfade at once.
+    // Pausing, seeking and skipping end a running crossfade at once. In a party speaker they are the
+    // host's to schedule for everyone (a guest's pause only quiets its own phone), not the player's.
     override fun pause() {
+        if (party.isActive) {
+            party.pause()
+            return
+        }
         crossfader.finish()
         super.pause()
     }
 
     override fun seekTo(positionMs: Long) {
+        if (party.isActive) {
+            party.seekTo(positionMs)
+            return
+        }
         crossfader.finish()
         super.seekTo(positionMs)
     }
 
     override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+        if (party.isActive) {
+            party.seekTo(positionMs)
+            return
+        }
         crossfader.finish()
         super.seekTo(mediaItemIndex, positionMs)
     }
 
     override fun seekBack() {
+        if (party.isActive) {
+            return
+        }
         crossfader.finish()
         super.seekBack()
     }
 
     override fun seekForward() {
+        if (party.isActive) {
+            return
+        }
         crossfader.finish()
         super.seekForward()
     }
 
-    override fun seekToNext() {
+    override fun seekToNext() = skipToNext()
+
+    override fun seekToNextMediaItem() = skipToNext()
+
+    override fun seekToPrevious() = skipToPrevious()
+
+    override fun seekToPreviousMediaItem() = skipToPrevious()
+
+    private fun skipToNext() {
+        if (party.isActive) {
+            party.skipToNext()
+            return
+        }
         crossfader.finish()
         driver.skipToNext()
     }
 
-    override fun seekToNextMediaItem() {
-        crossfader.finish()
-        driver.skipToNext()
-    }
-
-    override fun seekToPrevious() {
-        crossfader.finish()
-        driver.skipToPrevious()
-    }
-
-    override fun seekToPreviousMediaItem() {
+    private fun skipToPrevious() {
+        if (party.isActive) {
+            party.skipToPrevious()
+            return
+        }
         crossfader.finish()
         driver.skipToPrevious()
     }

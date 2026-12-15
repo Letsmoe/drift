@@ -23,6 +23,8 @@ import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.JamState
 import dev.letsmoe.drift.core.model.LibraryPlaylist
 import dev.letsmoe.drift.core.model.Lyrics
+import dev.letsmoe.drift.core.model.PartyDirective
+import dev.letsmoe.drift.core.model.PartyObservation
 import dev.letsmoe.drift.core.model.PlaylistPage
 import dev.letsmoe.drift.core.model.PreviewSegment
 import dev.letsmoe.drift.core.model.PlaylistSummary
@@ -552,6 +554,50 @@ class DriftCore(dataDirectory: String) {
     suspend fun jamReportPlayback(entryId: Long, paused: Boolean, positionSeconds: Double) {
         call { core.jamReportPlayback(entryId, paused, positionSeconds) }
     }
+
+    // Party speaker
+
+    /** Turns the party speaker on or off for the whole jam; host only. */
+    suspend fun jamSetParty(enabled: Boolean) {
+        call { core.jamSetParty(enabled) }
+    }
+
+    /** Schedules an entry from a position on every phone; host only. */
+    suspend fun jamPartyPlay(entryId: Long, videoId: String, positionSeconds: Double) {
+        call { core.jamPartyPlay(entryId, videoId, positionSeconds) }
+    }
+
+    suspend fun jamPartyPause() {
+        call { core.jamPartyPause() }
+    }
+
+    suspend fun jamPartyResume() {
+        call { core.jamPartyResume() }
+    }
+
+    suspend fun jamPartySeek(positionSeconds: Double) {
+        call { core.jamPartySeek(positionSeconds) }
+    }
+
+    /** What the player should do to follow the schedule, given what it does now. */
+    suspend fun jamPartyStep(observation: PartyObservation): PartyDirective = call {
+        DriftJson.decodeFromString(core.jamPartyStep(DriftJson.encodeToString(observation)))
+    }
+
+    /** Tells the core about this phone's audio path: the platform's reported delay and the extra one it does not know. */
+    suspend fun jamPartySetOutput(hardwareMillis: Double, extraMillis: Double) {
+        call { core.jamPartySetOutput(hardwareMillis, extraMillis) }
+    }
+
+    /** Where this phone plays a song from in the party speaker: its own stream, or the host's file. */
+    suspend fun jamPartyStreamUrl(videoId: String): String = call { core.jamPartyStreamURL(videoId) }
+
+    suspend fun jamRequestTick() {
+        call { core.jamRequestTick() }
+    }
+
+    /** Nanoseconds from now until a host time; 0 once it has passed. */
+    suspend fun jamPartyUntilNanos(hostNanos: Long): Long = call { core.jamPartyUntilNanos(hostNanos) }
 
     // Artwork
 

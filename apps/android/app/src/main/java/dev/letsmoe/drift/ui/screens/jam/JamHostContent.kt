@@ -46,12 +46,21 @@ internal class JamHostActions(
 )
 
 @Composable
-internal fun JamHostContent(state: JamState, hostQueue: QueueState, actions: JamHostActions) {
+internal fun JamHostContent(
+    state: JamState,
+    hostQueue: QueueState,
+    offsetMillis: Int,
+    actions: JamHostActions,
+    partyActions: PartyActions,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = LocalBottomOverlayPadding.current + 16.dp),
     ) {
         item(key = "invite") { InviteCard(state = state, onShare = actions.onShare) }
+        item(key = "party") {
+            PartySection(party = state.party, offsetMillis = offsetMillis, isHost = true, actions = partyActions)
+        }
         requestSection(state.requests, actions)
         memberSection(state)
         queueSection(state, hostQueue)

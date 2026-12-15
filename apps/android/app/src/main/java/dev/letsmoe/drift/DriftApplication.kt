@@ -70,6 +70,7 @@ class AppContainer(context: Context) {
         core = core,
         network = NsdJamNetwork(context),
         profile = SharedPreferencesJamProfile(context),
+        settings = settings,
         scope = applicationScope,
     )
 

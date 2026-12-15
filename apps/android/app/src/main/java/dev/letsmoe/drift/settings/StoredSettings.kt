@@ -1,5 +1,6 @@
 package dev.letsmoe.drift.settings
 
+import dev.letsmoe.drift.playback.party.MAX_MANUAL_OFFSET_MILLIS
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -15,6 +16,7 @@ private const val CROSSFADE_ENABLED_KEY = "crossfade_enabled"
 private const val CROSSFADE_SECONDS_KEY = "crossfade_seconds"
 private const val DOWNLOAD_ONLY_ON_WIFI_KEY = "download_only_on_wifi"
 private const val ALLOW_LRCLIB_LYRICS_KEY = "allow_lrclib_lyrics"
+private const val PARTY_OFFSET_KEY = "party_offset_millis"
 
 /** [SettingsStore] that loads its values once from a [SettingsStorage] and writes every change back. */
 class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
@@ -23,6 +25,9 @@ class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
     private val downloadOnlyOnWifiState = MutableStateFlow(storage.readBoolean(DOWNLOAD_ONLY_ON_WIFI_KEY) != false)
     private val allowLrclibLyricsState = MutableStateFlow(storage.readBoolean(ALLOW_LRCLIB_LYRICS_KEY) == true)
 
+    private val partyOffsetState = MutableStateFlow(loadPartyOffset())
+
+    override val partyOffsetMillis: StateFlow<Int> = partyOffsetState
     override val crossfadeEnabled: StateFlow<Boolean> = crossfadeEnabledState
     override val crossfadeSeconds: StateFlow<Int> = crossfadeSecondsState
     override val downloadOnlyOnWifi: StateFlow<Boolean> = downloadOnlyOnWifiState
@@ -47,6 +52,20 @@ class StoredSettings(private val storage: SettingsStorage) : SettingsStore {
     override fun setAllowLrclibLyrics(allowed: Boolean) {
         allowLrclibLyricsState.value = allowed
         storage.writeBoolean(ALLOW_LRCLIB_LYRICS_KEY, allowed)
+    }
+
+    override fun setPartyOffsetMillis(millis: Int) {
+        val clamped = millis.coerceIn(-MAX_MANUAL_OFFSET_MILLIS, MAX_MANUAL_OFFSET_MILLIS)
+        partyOffsetState.value = clamped
+        storage.writeInt(PARTY_OFFSET_KEY, clamped)
+    }
+
+    private fun loadPartyOffset(): Int {
+        val stored = storage.readInt(PARTY_OFFSET_KEY)
+        if (stored == null) {
+            return 0
+        }
+        return stored.coerceIn(-MAX_MANUAL_OFFSET_MILLIS, MAX_MANUAL_OFFSET_MILLIS)
     }
 
     private fun loadCrossfadeSeconds(): Int {

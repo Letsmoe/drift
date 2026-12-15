@@ -1,9 +1,7 @@
 package dev.letsmoe.drift.playback
 
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
-import androidx.core.net.toUri
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import dev.letsmoe.drift.core.DriftCore
@@ -11,7 +9,6 @@ import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.QueueEntry
 import dev.letsmoe.drift.core.model.QueueState
 import dev.letsmoe.drift.core.model.QueueStep
-import dev.letsmoe.drift.core.model.bestFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -20,7 +17,6 @@ import kotlinx.coroutines.launch
 /** Seconds into a track after which Previous restarts it instead of going back. */
 private const val RESTART_THRESHOLD_MS = 3_000L
 private const val PROGRESS_REPORT_INTERVAL_MS = 15_000L
-private const val ARTWORK_TARGET_PIXELS = 544
 
 /**
  * Keeps the ExoPlayer in step with the Go queue, which is the single source of truth.
@@ -50,21 +46,24 @@ class QueuePlaybackDriver(
     private var loadJob: Job? = null
     private var hasInitialState = false
 
+    /** While the jam's party speaker plays, the schedule drives the player and the queue does not. */
+    private var partySuspended = false
+
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+            if (!partySuspended && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 handleGaplessTransition()
             }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED) {
+            if (!partySuspended && playbackState == Player.STATE_ENDED) {
                 scope.launch { trackEnded() }
             }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (!isPlaying) {
+            if (!partySuspended && !isPlaying) {
                 reportProgress(completed = false)
             }
         }
@@ -85,6 +84,34 @@ class QueuePlaybackDriver(
     fun release() {
         reportProgress(completed = false)
         player.removeListener(playerListener)
+    }
+
+    /** The party speaker takes the player over: the queue's entries are no longer loaded or advanced here. */
+    fun suspendForParty() {
+        reportProgress(completed = false)
+        loadJob?.cancel()
+        partySuspended = true
+    }
+
+    /**
+     * The party speaker ended. A host's song that is playing carries on under the queue; otherwise the
+     * player is emptied and the queue is shown, not started, like after an Activity restart.
+     */
+    fun resumeAfterParty(keepPlayingEntryId: Long?) {
+        partySuspended = false
+        val current = core.queueState.value.currentEntry
+        preparedEntryId = null
+        advancingFromEntryId = null
+        if (current != null && current.id == keepPlayingEntryId) {
+            loadedEntryId = current.id
+            playerEntryId = current.id
+            syncPreparedEntry(core.queueState.value)
+            return
+        }
+        player.stop()
+        player.clearMediaItems()
+        loadedEntryId = current?.id
+        playerEntryId = null
     }
 
     /** Play from the notification, session or UI; loads the entry first when nothing is loaded yet. */
@@ -135,6 +162,9 @@ class QueuePlaybackDriver(
     private fun needsLoad(entry: QueueEntry): Boolean = entry.id != loadedEntryId || events.errorMessage.value.isNotEmpty()
 
     private fun applyState(state: QueueState) {
+        if (partySuspended) {
+            return
+        }
         val entry = state.currentEntry
         if (!hasInitialState) {
             // A queue that survived an Activity restart is shown, not started.
@@ -182,7 +212,7 @@ class QueuePlaybackDriver(
      */
     private fun syncPreparedEntry(state: QueueState) {
         val current = state.currentEntry
-        if (current == null || current.id != playerEntryId) {
+        if (partySuspended || current == null || current.id != playerEntryId) {
             return
         }
         var wanted: QueueEntry? = null
@@ -264,24 +294,7 @@ class QueuePlaybackDriver(
         return 0
     }
 
-    private fun buildMediaItem(entry: QueueEntry): MediaItem {
-        val track = entry.track
-        val artworkUrl = track.thumbnails.bestFor(ARTWORK_TARGET_PIXELS)?.url
-        val metadata = MediaMetadata.Builder()
-            .setTitle(track.title)
-            .setArtist(track.artistNames)
-            .setAlbumTitle(track.album?.name)
-            .setDurationMs(track.durationSeconds * 1000L)
-            .setIsPlayable(true)
-        if (artworkUrl != null) {
-            metadata.setArtworkUri(artworkUrl.toUri())
-        }
-        return MediaItem.Builder()
-            .setMediaId(track.videoId)
-            .setUri(core.streamUrl(track.videoId))
-            .setMediaMetadata(metadata.build())
-            .build()
-    }
+    private fun buildMediaItem(entry: QueueEntry): MediaItem = buildQueueMediaItem(entry, core.streamUrl(entry.track.videoId))
 
     private fun unload() {
         reportProgress(completed = false)
@@ -366,7 +379,7 @@ class QueuePlaybackDriver(
     private suspend fun reportWhilePlaying() {
         while (true) {
             delay(PROGRESS_REPORT_INTERVAL_MS)
-            if (player.isPlaying) {
+            if (player.isPlaying && !partySuspended) {
                 reportProgress(completed = false)
             }
         }

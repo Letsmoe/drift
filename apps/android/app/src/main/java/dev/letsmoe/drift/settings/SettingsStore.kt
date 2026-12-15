@@ -21,6 +21,12 @@ interface SettingsStore {
     /** Whether lyrics may be looked up on lrclib.net, which sends the track's metadata to a third party. Off by default. */
     val allowLrclibLyrics: StateFlow<Boolean>
 
+    /**
+     * How much earlier (positive) or later (negative) this phone plays in a jam's party speaker, in
+     * milliseconds, to line it up with the other phones by ear. Kept per device.
+     */
+    val partyOffsetMillis: StateFlow<Int>
+
     fun setCrossfadeEnabled(enabled: Boolean)
 
     /** Values outside [CrossfadeSeconds.MIN]..[CrossfadeSeconds.MAX] are clamped. */
@@ -29,4 +35,6 @@ interface SettingsStore {
     fun setDownloadOnlyOnWifi(enabled: Boolean)
 
     fun setAllowLrclibLyrics(allowed: Boolean)
+
+    fun setPartyOffsetMillis(millis: Int)
 }

@@ -13,6 +13,8 @@ import dev.letsmoe.drift.auto.AutoLibraryCallback
 import dev.letsmoe.drift.auto.AutoPlayerActions
 import dev.letsmoe.drift.auto.BrowseTree
 import dev.letsmoe.drift.auto.LibraryBrowser
+import dev.letsmoe.drift.playback.party.OutputProbe
+import dev.letsmoe.drift.playback.party.PartyPlayback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +25,7 @@ class PlaybackService : MediaLibraryService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var driver: QueuePlaybackDriver
+    private lateinit var party: PartyPlayback
     private lateinit var crossfader: Crossfader
     private lateinit var sleepTimerRunner: SleepTimerRunner
     private var mediaSession: MediaLibrarySession? = null
@@ -33,6 +36,7 @@ class PlaybackService : MediaLibraryService() {
         exoPlayer = buildExoPlayer()
         val sleepTimer = container.sleepTimer
         driver = QueuePlaybackDriver(exoPlayer, container.core, container.playbackEvents, serviceScope, sleepTimer)
+        party = PartyPlayback(exoPlayer, container.core, driver, container.settings, OutputProbe(this), serviceScope)
         crossfader = Crossfader(
             mainPlayer = exoPlayer,
             createOutgoingPlayer = ::buildOutgoingPlayer,
@@ -41,10 +45,11 @@ class PlaybackService : MediaLibraryService() {
             scope = serviceScope,
             advanceQueue = { driver.advanceForCrossfade() },
             outputGain = sleepTimer::volumeFactor,
-            isCrossfadeAllowed = { !sleepTimer.isWaitingForSongEnd() },
+            isCrossfadeAllowed = { !sleepTimer.isWaitingForSongEnd() && !party.isActive },
         )
         sleepTimerRunner = SleepTimerRunner(sleepTimer, exoPlayer, container.core, crossfader, serviceScope)
         driver.start()
+        party.start()
         crossfader.start()
         sleepTimerRunner.start()
         mediaSession = buildLibrarySession(container)
@@ -55,7 +60,7 @@ class PlaybackService : MediaLibraryService() {
         val tree = BrowseTree()
         val actions = AutoPlayerActions(container.core, container.libraryState, serviceScope)
         val callback = AutoLibraryCallback(container.core, LibraryBrowser(container.core, tree), tree, actions, serviceScope)
-        val session = MediaLibrarySession.Builder(this, QueuePlayer(exoPlayer, driver, crossfader), callback).build()
+        val session = MediaLibrarySession.Builder(this, QueuePlayer(exoPlayer, driver, crossfader, party), callback).build()
         actions.start(session)
         return session
     }
@@ -95,6 +100,7 @@ class PlaybackService : MediaLibraryService() {
         // Nothing runs the timer once the service is gone.
         (application as DriftApplication).container.sleepTimer.cancel()
         crossfader.release()
+        party.release()
         driver.release()
         mediaSession?.release()
         mediaSession = null

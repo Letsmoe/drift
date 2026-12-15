@@ -57,6 +57,8 @@ data class JamMember(
     val name: String = "",
     val host: Boolean = false,
     val online: Boolean = false,
+    /** How well the phone follows the party speaker; null while it is off. */
+    val sync: JamMemberSync? = null,
 )
 
 /** A track the user queued that the host has not confirmed yet. */
@@ -102,6 +104,8 @@ data class JamState(
     val pending: List<JamPendingAdd> = emptyList(),
     val playback: JamPlayback? = null,
     val nearby: List<JamNearby> = emptyList(),
+    /** The party speaker, in which every phone plays. */
+    val party: JamParty = JamParty(),
 ) {
     companion object {
         val Idle = JamState()

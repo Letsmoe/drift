@@ -4,6 +4,7 @@ import dev.letsmoe.drift.core.DriftCore
 import dev.letsmoe.drift.core.model.JamState
 import dev.letsmoe.drift.core.model.QueueEntry
 import dev.letsmoe.drift.core.model.Track
+import dev.letsmoe.drift.settings.SettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -27,9 +28,13 @@ class JamController(
     private val core: DriftCore,
     network: JamNetwork,
     private val profile: JamProfile,
+    private val settings: SettingsStore,
     private val scope: CoroutineScope,
 ) {
     val state: StateFlow<JamState> = core.jamState
+
+    /** How much earlier (positive) or later (negative) this phone plays in a party speaker, in milliseconds. */
+    val partyOffsetMillis: StateFlow<Int> = settings.partyOffsetMillis
 
     private val mutableName = MutableStateFlow(profile.name)
     val name: StateFlow<String> = mutableName.asStateFlow()
@@ -102,6 +107,21 @@ class JamController(
     fun add(track: Track) {
         mutableAdded.update { added -> added + track.videoId }
         launchReporting { core.jamAdd(listOf(track)) }
+    }
+
+    /** Turns the party speaker on or off for everyone in the jam; host only. */
+    fun setParty(enabled: Boolean) {
+        launchReporting { core.jamSetParty(enabled) }
+    }
+
+    /** Starts a tick test on every phone, so they can be lined up by ear. */
+    fun requestTick() {
+        launchReporting { core.jamRequestTick() }
+    }
+
+    /** Sets this phone's own offset in the party speaker; kept on the device. */
+    fun setPartyOffset(millis: Int) {
+        settings.setPartyOffsetMillis(millis)
     }
 
     fun startBrowsing() {
