@@ -25,6 +25,7 @@ import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.JamState
 import dev.letsmoe.drift.core.model.LibraryPlaylist
 import dev.letsmoe.drift.core.model.NewRelease
+import dev.letsmoe.drift.core.model.LyricMatch
 import dev.letsmoe.drift.core.model.Lyrics
 import dev.letsmoe.drift.core.model.PartyDirective
 import dev.letsmoe.drift.core.model.PartyObservation
@@ -153,6 +154,13 @@ class DriftCore(dataDirectory: String) {
 
     suspend fun searchPodcasts(query: String): SearchResults =
         call { DriftJson.decodeFromString(core.searchPodcasts(query)) }
+
+    /**
+     * Songs found by a remembered lyric line: those whose lyrics hold it first, with the line as a
+     * snippet. [allowLrclib] lets the core read lyrics from lrclib.net for songs YouTube has none for.
+     */
+    suspend fun searchLyrics(query: String, allowLrclib: Boolean): List<LyricMatch> =
+        call { DriftJson.decodeFromString(core.searchLyrics(query, allowLrclib)) }
 
     suspend fun searchSuggestions(query: String): List<String> =
         call { DriftJson.decodeFromString(core.searchSuggestions(query)) }

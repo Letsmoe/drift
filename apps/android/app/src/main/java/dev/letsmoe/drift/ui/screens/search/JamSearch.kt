@@ -84,7 +84,7 @@ internal fun JamAddButton(isAdded: Boolean, onClick: () -> Unit) {
 
 /** A track row of the results page in jam mode: tapping it or its plus adds it, once. */
 @Composable
-internal fun JamTrackResultRow(track: Track, kind: ItemKind) {
+internal fun JamTrackResultRow(track: Track, kind: ItemKind, modifier: Modifier = Modifier, detail: (@Composable () -> Unit)? = null) {
     val controller = LocalAppContainer.current.jamController
     val addedVideoIds by controller.addedVideoIds.collectAsStateWithLifecycle()
     val isAdded = track.videoId in addedVideoIds
@@ -97,6 +97,8 @@ internal fun JamTrackResultRow(track: Track, kind: ItemKind) {
         track = track,
         kind = kind,
         onClick = add,
+        modifier = modifier,
         trailing = { JamAddButton(isAdded = isAdded, onClick = add) },
+        detail = detail,
     )
 }

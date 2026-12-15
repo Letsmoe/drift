@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.letsmoe.drift.core.model.Shelf
 import dev.letsmoe.drift.ui.LocalBottomOverlayPadding
 import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.appViewModel
@@ -47,7 +48,9 @@ fun SearchScreen(podcasts: Boolean, addsToJam: Boolean, modifier: Modifier = Mod
 
 @Composable
 private fun SearchPage(podcasts: Boolean, addsToJam: Boolean, modifier: Modifier) {
-    val viewModel = appViewModel { container -> SearchViewModel(container.core, podcasts) }
+    val viewModel = appViewModel { container ->
+        SearchViewModel(container.core, podcasts) { container.settings.allowLrclibLyrics.value }
+    }
     val query by viewModel.query.collectAsStateWithLifecycle()
     val submittedQuery by viewModel.submittedQuery.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -131,6 +134,18 @@ private fun SearchBody(viewModel: SearchViewModel, query: String, submittedQuery
         contentPadding = PaddingValues(top = 8.dp, bottom = LocalBottomOverlayPadding.current),
     ) {
         if (isEditing) {
+            if (!viewModel.podcasts && looksLikeLyricLine(query)) {
+                item(key = "lyric-suggestion") {
+                    LyricSearchRow(
+                        query = query,
+                        onClick = {
+                            focusManager.clearFocus()
+                            viewModel.submitLyrics(query)
+                        },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
             suggestionRows(suggestions, onSearch = submit, onFillIntoField = viewModel::fillIntoField)
             return@LazyColumn
         }
@@ -145,22 +160,48 @@ private fun SearchBody(viewModel: SearchViewModel, query: String, submittedQuery
 
 @Composable
 private fun ResultsBody(state: SearchState, viewModel: SearchViewModel, query: String, filterTitle: String) {
+    // One list serves the shelves and the Lyrics filter, so the chips stay put when switching.
+    val lyricsOpen = filterTitle == LYRICS_FILTER && !viewModel.podcasts
+    if (lyricsOpen || state is SearchState.Done) {
+        ResultsList(shelves = shelvesOf(state), viewModel = viewModel, query = query, filterTitle = filterTitle)
+        return
+    }
     when (state) {
         SearchState.Idle, SearchState.Loading -> LoadingState()
         is SearchState.Failed -> ErrorState(message = state.message, onRetry = viewModel::retry)
-        is SearchState.Done -> {
-            if (state.shelves.isEmpty()) {
-                NoResults(query)
-                return
-            }
-            val content = SearchResultsContent(state.shelves, query, filterTitle, viewModel::selectFilter)
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 4.dp, bottom = LocalBottomOverlayPadding.current),
-            ) {
-                searchResults(content)
-            }
-        }
+        is SearchState.Done -> Unit
+    }
+}
+
+private fun shelvesOf(state: SearchState): List<Shelf> {
+    if (state is SearchState.Done) {
+        return state.shelves
+    }
+    return emptyList()
+}
+
+@Composable
+private fun ResultsList(shelves: List<Shelf>, viewModel: SearchViewModel, query: String, filterTitle: String) {
+    val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
+    val lyricsOpen = filterTitle == LYRICS_FILTER && !viewModel.podcasts
+    if (shelves.isEmpty() && !lyricsOpen) {
+        NoResults(query)
+        return
+    }
+    var lyrics: LyricsResultsContent? = null
+    if (!viewModel.podcasts) {
+        lyrics = LyricsResultsContent(
+            state = lyricsState,
+            onRetry = viewModel::retryLyrics,
+            onSearchLyrics = { viewModel.selectFilter(LYRICS_FILTER) },
+        )
+    }
+    val content = SearchResultsContent(shelves, query, filterTitle, viewModel::selectFilter, lyrics)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 4.dp, bottom = LocalBottomOverlayPadding.current),
+    ) {
+        searchResults(content)
     }
 }
 

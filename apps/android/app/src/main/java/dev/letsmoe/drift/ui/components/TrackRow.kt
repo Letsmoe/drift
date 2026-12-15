@@ -49,6 +49,7 @@ import dev.letsmoe.drift.ui.theme.DriftTheme
  * @param showDuration shows the track length before the "more" button.
  * @param trailing extra content before the "more" button, e.g. a drag handle.
  * @param onRemoveFromPlaylist adds "Remove from playlist" to the action sheet.
+ * @param detail extra content under the subtitle, e.g. the lyric line a search matched.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -63,6 +64,7 @@ fun TrackRow(
     showDuration: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
     onRemoveFromPlaylist: (() -> Unit)? = null,
+    detail: (@Composable () -> Unit)? = null,
 ) {
     val container = LocalAppContainer.current
     val currentTrack by container.playerController.currentTrack.collectAsStateWithLifecycle()
@@ -116,6 +118,7 @@ fun TrackRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            detail?.invoke()
         }
         if (isHidden) {
             HiddenMark()
