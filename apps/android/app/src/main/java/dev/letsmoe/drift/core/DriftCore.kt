@@ -10,6 +10,7 @@ import dev.letsmoe.drift.core.model.DownloadItem
 import dev.letsmoe.drift.core.model.DownloadStatus
 import dev.letsmoe.drift.core.model.DownloadSummary
 import dev.letsmoe.drift.core.model.DownloadUpdate
+import dev.letsmoe.drift.era.EraSeedKind
 import dev.letsmoe.drift.core.model.HiddenItems
 import dev.letsmoe.drift.core.model.HistoryPage
 import dev.letsmoe.drift.core.model.Hole
@@ -417,6 +418,20 @@ class DriftCore(dataDirectory: String) {
 
     /** Plays the current hole from step [fromStep] on; its queue context is [Hole.queueContext]. */
     suspend fun holePlay(fromStep: Int): QueueState = callQueue { core.holePlay(fromStep.toLong()) }
+
+    // Era radio
+
+    /** The decades (first years, oldest first) an artist released music in. */
+    suspend fun eraDecades(artistId: String): List<Int> =
+        call { DriftJson.decodeFromString(core.eraDecades(artistId)) }
+
+    /**
+     * Replaces the queue with an era radio of [decade] (1980 for the 80s) and starts it. [seedId] is
+     * the artist's browse ID, or empty for a genre, whose words are [seedName]. The queue context
+     * is `era:<decade>:<kind>:<seed>`.
+     */
+    suspend fun eraStart(seedKind: EraSeedKind, seedId: String, seedName: String, decade: Int): QueueState =
+        callQueue { core.eraStart(seedKind.wireName, seedId, seedName, decade.toLong()) }
 
     // Import
 

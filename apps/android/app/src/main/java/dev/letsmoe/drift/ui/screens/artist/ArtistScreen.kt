@@ -44,6 +44,8 @@ import dev.letsmoe.drift.ui.components.rememberItemOpener
 import dev.letsmoe.drift.ui.screens.detail.DetailLoadState
 import dev.letsmoe.drift.ui.screens.detail.DetailScaffold
 import dev.letsmoe.drift.ui.screens.detail.detailListPadding
+import dev.letsmoe.drift.ui.screens.era.ArtistEraPanel
+import dev.letsmoe.drift.ui.screens.era.EraRadioPill
 import dev.letsmoe.drift.ui.screens.hole.RabbitHoleButton
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
@@ -98,6 +100,7 @@ private fun ArtistContent(artistId: String, page: ArtistPage, modifier: Modifier
 private fun ArtistActions(artistId: String, page: ArtistPage, context: String) {
     val playerController = LocalAppContainer.current.playerController
     val isPlaying = rememberIsContextPlaying(context)
+    var isEraPickerOpen by rememberSaveable { mutableStateOf(false) }
     val artistItem = Item(
         kind = ItemKind.Artist,
         id = artistId,
@@ -125,7 +128,19 @@ private fun ArtistActions(artistId: String, page: ArtistPage, context: String) {
                 )
             }
         }
-        RabbitHoleButton(artistId = artistId, modifier = Modifier.padding(horizontal = 16.dp))
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            RabbitHoleButton(artistId = artistId)
+            EraRadioPill(isOpen = isEraPickerOpen, onToggle = { isEraPickerOpen = !isEraPickerOpen })
+        }
+        ArtistEraPanel(
+            artistId = artistId,
+            artistName = page.name,
+            isOpen = isEraPickerOpen,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
     }
 }
 

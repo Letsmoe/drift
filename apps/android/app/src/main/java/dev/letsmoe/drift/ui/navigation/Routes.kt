@@ -77,4 +77,8 @@ object Routes {
     /** The songs and artists the user hid, with the way to take them back. */
     @Serializable
     data object Hidden
+
+    /** Era radio for a genre: pick a genre and a decade. */
+    @Serializable
+    data object EraRadio
 }

@@ -30,7 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.letsmoe.drift.core.model.DownloadSummary
 import dev.letsmoe.drift.core.model.JamState
+import dev.letsmoe.drift.ui.navigation.openEraRadio
 import dev.letsmoe.drift.ui.navigation.openJam
+import dev.letsmoe.drift.ui.screens.era.EraLibraryEntry
 import dev.letsmoe.drift.ui.screens.jam.JamLibraryEntry
 import dev.letsmoe.drift.importing.ImportState
 import dev.letsmoe.drift.ui.screens.downloads.DownloadsLibraryEntry
@@ -117,6 +119,7 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
                 onOpenDownloads = navController::openDownloads,
                 onOpenImport = navController::openImport,
                 onOpenJam = navController::openJam,
+                onOpenEraRadio = navController::openEraRadio,
             )
             items(entries, key = { entry -> entry.key }) { entry ->
                 LibraryRow(
@@ -229,6 +232,7 @@ private fun LazyListScope.pinnedEntries(
     onOpenDownloads: () -> Unit,
     onOpenImport: () -> Unit,
     onOpenJam: () -> Unit,
+    onOpenEraRadio: () -> Unit,
 ) {
     val showsLikedSongs = filter == null || filter == LibraryFilter.Playlists
     if (showsLikedSongs) {
@@ -259,6 +263,9 @@ private fun LazyListScope.pinnedEntries(
     }
     item(key = "pinned-jam") {
         JamLibraryEntry(state = jamState, onClick = onOpenJam)
+    }
+    item(key = "pinned-era-radio") {
+        EraLibraryEntry(onClick = onOpenEraRadio)
     }
     item(key = "pinned-import") {
         ImportLibraryEntry(state = importState, onClick = onOpenImport)

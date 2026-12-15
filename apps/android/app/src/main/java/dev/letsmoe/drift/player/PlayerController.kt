@@ -12,8 +12,10 @@ import dev.letsmoe.drift.core.model.QueueEntry
 import dev.letsmoe.drift.core.model.QueueState
 import dev.letsmoe.drift.core.model.RepeatMode
 import dev.letsmoe.drift.core.model.Track
+import dev.letsmoe.drift.era.EraSeedKind
 import dev.letsmoe.drift.playback.PlaybackEvents
 import dev.letsmoe.drift.playback.PlaybackService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -142,6 +144,23 @@ class PlayerController(
     fun playHole(fromStep: Int) {
         mutablePlayRequests.tryEmit(Unit)
         runQueueCommand { core.holePlay(fromStep) }
+    }
+
+    /**
+     * Replaces the queue with an era radio of [decade] and starts it; autoplay then keeps to the
+     * decade. Returns false, after reporting why, when no song of the decade was found.
+     */
+    suspend fun startEraRadio(seedKind: EraSeedKind, seedId: String, seedName: String, decade: Int): Boolean {
+        mutablePlayRequests.tryEmit(Unit)
+        try {
+            core.eraStart(seedKind, seedId, seedName, decade)
+            return true
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            playbackEvents.reportError(error.message ?: error.javaClass.simpleName)
+            return false
+        }
     }
 
     fun playNext(tracks: List<Track>) = runQueueCommand { core.queuePlayNext(tracks) }

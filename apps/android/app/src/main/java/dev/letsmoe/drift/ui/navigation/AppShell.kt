@@ -47,6 +47,7 @@ import dev.letsmoe.drift.ui.screens.album.AlbumScreen
 import dev.letsmoe.drift.ui.screens.artist.ArtistScreen
 import dev.letsmoe.drift.ui.screens.discover.DiscoverScreen
 import dev.letsmoe.drift.ui.screens.downloads.DownloadsScreen
+import dev.letsmoe.drift.ui.screens.era.EraRadioScreen
 import dev.letsmoe.drift.ui.screens.history.HistoryScreen
 import dev.letsmoe.drift.ui.screens.home.HomeScreen
 import dev.letsmoe.drift.ui.screens.importing.ImportScreen
@@ -248,6 +249,7 @@ private fun AppNavHost(navController: androidx.navigation.NavHostController) {
         screen<Routes.Recap> { RecapScreen() }
         screen<Routes.Settings> { SettingsScreen() }
         screen<Routes.Hidden> { HiddenScreen() }
+        screen<Routes.EraRadio> { EraRadioScreen() }
         screen<Routes.NewReleases> { NewReleasesScreen() }
         screen<Routes.LocalPlaylist> { entry ->
             LocalPlaylistScreen(playlistId = entry.toRoute<Routes.LocalPlaylist>().id)

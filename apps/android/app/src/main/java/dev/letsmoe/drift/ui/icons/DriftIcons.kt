@@ -12,6 +12,8 @@ import com.adamglin.phosphoricons.fill.BookmarkSimple as FillBookmarksimple
 import com.adamglin.phosphoricons.regular.BookmarkSimple as RegularBookmarksimple
 import com.adamglin.phosphoricons.fill.Books as FillBooks
 import com.adamglin.phosphoricons.regular.Books as RegularBooks
+import com.adamglin.phosphoricons.fill.CalendarBlank as FillCalendarblank
+import com.adamglin.phosphoricons.regular.CalendarBlank as RegularCalendarblank
 import com.adamglin.phosphoricons.fill.CaretDown as FillCaretdown
 import com.adamglin.phosphoricons.regular.CaretDown as RegularCaretdown
 import com.adamglin.phosphoricons.fill.Check as FillCheck
@@ -162,5 +164,6 @@ object DriftIcons {
     val Steer = DriftIcon(PhosphorIcons.Regular.RegularSlidershorizontal, PhosphorIcons.Fill.FillSlidershorizontal)
     val Hidden = DriftIcon(PhosphorIcons.Regular.RegularEyeslash, PhosphorIcons.Fill.FillEyeslash)
     val Sparkle = DriftIcon(PhosphorIcons.Regular.RegularSparkle, PhosphorIcons.Fill.FillSparkle)
+    val Calendar = DriftIcon(PhosphorIcons.Regular.RegularCalendarblank, PhosphorIcons.Fill.FillCalendarblank)
     val Bookmark =DriftIcon(PhosphorIcons.Regular.RegularBookmarksimple, PhosphorIcons.Fill.FillBookmarksimple)
 }
