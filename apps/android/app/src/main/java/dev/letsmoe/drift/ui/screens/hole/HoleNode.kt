@@ -204,8 +204,8 @@ private fun ArtistPhoto(step: HoleStep, isCurrent: Boolean, onClick: () -> Unit)
     Box(
         modifier = Modifier
             .size(PhotoSize)
-            .pressScaleClickable(onClick = onClick)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick)
             .background(MaterialTheme.colorScheme.background)
             .border(width = 2.dp, color = ringColor, shape = CircleShape),
     ) {
@@ -257,8 +257,8 @@ private fun SongChip(track: Track, isCurrent: Boolean, onClick: () -> Unit) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
-            .pressScaleClickable(onClick = onClick)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick)
             .background(background)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )

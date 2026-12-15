@@ -58,8 +58,8 @@ fun EraPlayButton(
             .height(58.dp)
             .pulsing(isStarting)
             .shadow(14.dp, CircleShape, ambientColor = accent, spotColor = accent)
-            .pressScaleClickable(onClick = onClick)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick)
             .background(accent),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

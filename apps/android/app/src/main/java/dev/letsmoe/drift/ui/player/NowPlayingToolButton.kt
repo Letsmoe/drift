@@ -109,8 +109,8 @@ private fun ToolFace(
     Box(
         modifier = Modifier
             .size(ToolTouchSize)
-            .pressScaleClickable(onClick = onClick)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick)
             .background(backgroundColor)
             .semantics {
                 role = Role.Button

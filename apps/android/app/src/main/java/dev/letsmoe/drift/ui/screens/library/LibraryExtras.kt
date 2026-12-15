@@ -97,8 +97,8 @@ private fun ReleasesBanner(unseenReleaseCount: Int, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 5.dp)
-            .pressScaleClickable(onClick = onClick)
             .clip(BannerShape)
+            .pressScaleClickable(onClick = onClick)
             .background(accent.copy(alpha = BANNER_BACKGROUND_ALPHA))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -149,8 +149,8 @@ private fun MoreRow(entries: List<LibraryMoreEntry>, onOpen: (LibraryMoreKind) -
 private fun MorePill(entry: LibraryMoreEntry, onClick: () -> Unit) {
     Row(
         modifier = Modifier
-            .pressScaleClickable(onClick = onClick)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick)
             .background(DriftTheme.colors.surfaceRaised)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

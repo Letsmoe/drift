@@ -217,8 +217,8 @@ private fun FormatOption(label: String, isSelected: Boolean, onClick: () -> Unit
     )
     Box(
         modifier = Modifier
-            .pressScaleClickable(onClick = onClick)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick)
             .background(background)
             .padding(horizontal = 14.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,

@@ -240,8 +240,8 @@ private fun UnhideButton(onClick: () -> Unit) {
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
-            .pressScaleClickable(onClick = onClick)
             .clip(CircleShape)
+            .pressScaleClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     )
 }

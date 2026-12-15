@@ -11,6 +11,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import dev.letsmoe.drift.ui.navigation.EmphasizedEasing
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -77,12 +79,12 @@ import kotlinx.coroutines.launch
 
 private const val DISMISS_DISTANCE_FRACTION = 0.25f
 private const val DISMISS_VELOCITY = 1800f
-private const val BACK_SCALE_REDUCTION = 0.1f
+private const val BACK_FINISH_MS = 220
 private val PlayerCornerRadius = 28.dp
 
 /**
  * Slides the Now Playing screen up from the bottom while [isOpen]; its cover is shared with the
- * mini player. System back (including the predictive gesture) shrinks it away.
+ * mini player. The predictive back gesture slides it out to the right, revealing the app below.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -96,6 +98,9 @@ fun NowPlayingOverlay(isOpen: Boolean, sharedTransitionScope: SharedTransitionSc
     PredictiveBackHandler(enabled = isOpen) { progressEvents ->
         try {
             progressEvents.collect { event -> backProgress.snapTo(event.progress) }
+            if (backProgress.value > 0f) {
+                backProgress.animateTo(1f, tween(BACK_FINISH_MS, easing = EmphasizedEasing))
+            }
             onClose()
         } catch (cancellation: CancellationException) {
             backProgress.animateTo(0f)
@@ -112,9 +117,7 @@ fun NowPlayingOverlay(isOpen: Boolean, sharedTransitionScope: SharedTransitionSc
             onClose = onClose,
             sharedCover = sharedCover,
             modifier = Modifier.graphicsLayer {
-                val scale = 1f - BACK_SCALE_REDUCTION * backProgress.value
-                scaleX = scale
-                scaleY = scale
+                translationX = size.width * backProgress.value
             },
         )
     }

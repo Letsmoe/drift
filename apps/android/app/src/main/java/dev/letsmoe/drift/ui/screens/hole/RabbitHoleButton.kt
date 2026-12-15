@@ -26,8 +26,8 @@ fun RabbitHoleButton(artistId: String, modifier: Modifier = Modifier) {
     val navController = LocalNavController.current
     Row(
         modifier = modifier
-            .pressScaleClickable(onClick = { navController.openRabbitHole(artistId) })
             .clip(CircleShape)
+            .pressScaleClickable(onClick = { navController.openRabbitHole(artistId) })
             .background(DriftTheme.colors.surfaceRaised)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

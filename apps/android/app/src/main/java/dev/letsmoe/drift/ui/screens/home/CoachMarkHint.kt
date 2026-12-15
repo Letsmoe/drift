@@ -104,8 +104,8 @@ fun CoachMarkHint(
         Row(
             modifier = Modifier
                 .widthIn(max = 300.dp)
-                .pressScaleClickable(onClick = onDismiss)
                 .clip(HintShape)
+                .pressScaleClickable(onClick = onDismiss)
                 .background(DriftTheme.colors.surfaceHover)
                 .border(width = 1.dp, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), shape = HintShape)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
