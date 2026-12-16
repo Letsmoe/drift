@@ -20,6 +20,11 @@ const (
 	catalogCallTimeout     = 20 * time.Second
 )
 
+// songMatcherVersion is raised whenever the song search finds more than it did,
+// so songs stored as "no match" by an older version are searched again. Rows
+// written before versions existed count as 0.
+const songMatcherVersion = 1
+
 // ErrCatalogUnavailable means too many catalog calls failed in a row.
 var ErrCatalogUnavailable = errors.New("importer: YouTube Music kept failing; check the connection and try again")
 
@@ -154,7 +159,7 @@ func (runner *matcher) resolveOne(ctx context.Context, pending lookup) (outcome 
 	if err != nil {
 		return resolved{}, false, fmt.Errorf("importer: %w", err)
 	}
-	if exists && (stored.TargetID != "" || !runner.retryUnmatched) {
+	if exists && !runner.shouldSearchAgain(stored) {
 		return decodeStored(stored), false, nil
 	}
 	callCtx, cancel := context.WithTimeout(ctx, catalogCallTimeout)
@@ -168,6 +173,19 @@ func (runner *matcher) resolveOne(ctx context.Context, pending lookup) (outcome 
 		return resolved{}, true, err
 	}
 	return resolved{track: result.track, item: result.item}, true, nil
+}
+
+// shouldSearchAgain says whether a stored match is searched anew: never for a
+// match, and for "no match" when the user asked for a retry or when a song was
+// searched by an older matcher than this one.
+func (runner *matcher) shouldSearchAgain(stored library.ImportMatch) bool {
+	if stored.TargetID != "" {
+		return false
+	}
+	if runner.retryUnmatched {
+		return true
+	}
+	return stored.Kind == music.ItemKindSong && stored.MatcherVersion < songMatcherVersion
 }
 
 func decodeStored(stored library.ImportMatch) resolved {
@@ -198,7 +216,7 @@ func (runner *matcher) store(ctx context.Context, pending lookup, result found) 
 	}
 	return runner.library.StoreImportMatch(ctx, library.ImportMatch{
 		Source: runner.source, SourceURI: pending.uri, Kind: pending.kind,
-		TargetID: result.targetID, Score: result.score, Payload: payload,
+		TargetID: result.targetID, Score: result.score, Payload: payload, MatcherVersion: songMatcherVersion,
 	})
 }
 

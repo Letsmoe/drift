@@ -19,6 +19,7 @@ func TestImportMatchRoundTrip(t *testing.T) {
 		t.Fatalf("store: %v", err)
 	}
 	stored.TargetID = ""
+	stored.MatcherVersion = 3
 	stored.SourceURI = "spotify:track:2"
 	if err = library.StoreImportMatch(ctx, stored); err != nil {
 		t.Fatalf("store no-match: %v", err)
@@ -28,7 +29,7 @@ func TestImportMatchRoundTrip(t *testing.T) {
 		t.Errorf("match = %+v found=%v err=%v", match, found, err)
 	}
 	match, found, err = library.ImportMatch(ctx, "spotify", "spotify:track:2")
-	if err != nil || !found || match.TargetID != "" {
+	if err != nil || !found || match.TargetID != "" || match.MatcherVersion != 3 {
 		t.Errorf("no-match = %+v found=%v err=%v", match, found, err)
 	}
 }
