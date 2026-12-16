@@ -58,6 +58,86 @@ func foldText(text string) string {
 	return builder.String()
 }
 
+// foldAccents replaces letters that carry diacritics by their base letters and
+// leaves case and punctuation as they are, for searches that tolerate no accents.
+func foldAccents(text string) string {
+	var builder strings.Builder
+	for _, character := range text {
+		lowered := unicode.ToLower(character)
+		replacement := accentFolder.Replace(string(lowered))
+		if replacement == string(lowered) {
+			builder.WriteRune(character)
+			continue
+		}
+		if unicode.IsUpper(character) {
+			replacement = strings.ToUpper(replacement[:1]) + replacement[1:]
+		}
+		builder.WriteString(replacement)
+	}
+	return builder.String()
+}
+
+// creditWords open an annotation that names featured artists.
+var creditWords = map[string]bool{"feat": true, "ft": true, "featuring": true, "with": true}
+
+var trailingCreditPattern = regexp.MustCompile(`(?i)\s(?:feat\.?|ft\.?|featuring)\s.*$`)
+
+// readableTitle is the title as YouTube Music writes it, for searching: case,
+// "&" and version words ("Live", "Mike Shinoda Remix") stay, featuring credits
+// and release noise ("Remastered 2011") go. A dash before the version becomes
+// a space, because YouTube puts that part in brackets.
+func readableTitle(title string) string {
+	readable := bracketedPattern.ReplaceAllStringFunc(title, keepAnnotation)
+	readable = replaceDashSuffix(readable)
+	readable = trailingCreditPattern.ReplaceAllString(readable, "")
+	readable = strings.Join(strings.Fields(readable), " ")
+	if readable == "" {
+		return strings.TrimSpace(title)
+	}
+	return readable
+}
+
+// keepAnnotation returns a bracketed segment unchanged, or a space when it
+// only names featured artists or release noise.
+func keepAnnotation(segment string) string {
+	if isDroppableAnnotation(strings.Trim(segment, "()[]{}")) {
+		return " "
+	}
+	return segment
+}
+
+func replaceDashSuffix(title string) string {
+	location := dashSuffix.FindStringIndex(title)
+	if location == nil {
+		return title
+	}
+	head := title[:location[0]]
+	annotation := strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(title[location[0]:]), "-–— "))
+	if isDroppableAnnotation(annotation) {
+		return head
+	}
+	return head + " " + annotation
+}
+
+// isDroppableAnnotation is true for empty annotations, featuring credits and
+// release noise that carries no version marker.
+func isDroppableAnnotation(annotation string) bool {
+	folded := foldText(annotation)
+	words := strings.Fields(folded)
+	if len(words) == 0 || creditWords[words[0]] {
+		return true
+	}
+	if len(findVariants(folded)) > 0 {
+		return false
+	}
+	for _, word := range words {
+		if isNoiseWord(word) {
+			return true
+		}
+	}
+	return false
+}
+
 // titleParts is a title split into its comparable core and its version markers.
 type titleParts struct {
 	core     string

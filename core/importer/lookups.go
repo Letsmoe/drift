@@ -64,27 +64,6 @@ func searchText(title, creator string) string {
 	return cleaned + " " + creator
 }
 
-// findSong searches "<title> <first artist>" and keeps the best song above
-// the threshold.
-func findSong(ctx context.Context, catalog Catalog, track spotify.Track) (found, error) {
-	creator := ""
-	if len(track.Artists) > 0 {
-		creator = track.Artists[0]
-	}
-	candidates, err := catalog.SearchSongs(ctx, searchText(track.Title, creator))
-	if err != nil {
-		return found{}, err
-	}
-	var best found
-	for index := range candidates {
-		score := scoreSong(track, candidates[index])
-		if score >= songThreshold && score > best.score {
-			best = found{targetID: candidates[index].VideoID, score: score, track: &candidates[index]}
-		}
-	}
-	return best, nil
-}
-
 // findNamed searches everything and scores the results of one kind.
 func findNamed(ctx context.Context, catalog Catalog, kind music.ItemKind, query string, score func(music.Item) float64, threshold float64) (found, error) {
 	results, err := catalog.Search(ctx, query)

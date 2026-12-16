@@ -20,17 +20,20 @@ type ImportMatch struct {
 	Score     float64
 	// Payload is the matched music.Track or music.Item as JSON, so applying a
 	// stored match needs no network.
-	Payload   string
-	MatchedAt time.Time
+	Payload string
+	// MatcherVersion is the importer's matcher version that wrote the row, so a
+	// better matcher can search "no match" rows again.
+	MatcherVersion int
+	MatchedAt      time.Time
 }
 
 // ImportMatch returns the stored match of an external item; found is false
 // when the item was never matched.
 func (library *Library) ImportMatch(ctx context.Context, source, sourceURI string) (match ImportMatch, found bool, err error) {
 	var kind, matchedAt string
-	err = library.db.QueryRowContext(ctx, `SELECT kind, target_id, score, payload, matched_at FROM import_match
+	err = library.db.QueryRowContext(ctx, `SELECT kind, target_id, score, payload, matcher_version, matched_at FROM import_match
 		WHERE source = ? AND source_uri = ?`, source, sourceURI).
-		Scan(&kind, &match.TargetID, &match.Score, &match.Payload, &matchedAt)
+		Scan(&kind, &match.TargetID, &match.Score, &match.Payload, &match.MatcherVersion, &matchedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ImportMatch{}, false, nil
 	}
@@ -49,12 +52,12 @@ func (library *Library) ImportMatch(ctx context.Context, source, sourceURI strin
 
 // StoreImportMatch remembers a match, replacing an earlier one for the same item.
 func (library *Library) StoreImportMatch(ctx context.Context, match ImportMatch) error {
-	_, err := library.db.ExecContext(ctx, `INSERT INTO import_match (source, source_uri, kind, target_id, score, payload, matched_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)
+	_, err := library.db.ExecContext(ctx, `INSERT INTO import_match (source, source_uri, kind, target_id, score, payload, matcher_version, matched_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (source, source_uri) DO UPDATE SET
 			kind = excluded.kind, target_id = excluded.target_id, score = excluded.score,
-			payload = excluded.payload, matched_at = excluded.matched_at`,
-		match.Source, match.SourceURI, string(match.Kind), match.TargetID, match.Score, match.Payload, library.timestamp())
+			payload = excluded.payload, matcher_version = excluded.matcher_version, matched_at = excluded.matched_at`,
+		match.Source, match.SourceURI, string(match.Kind), match.TargetID, match.Score, match.Payload, match.MatcherVersion, library.timestamp())
 	if err != nil {
 		return fmt.Errorf("library: store import match %s: %w", match.SourceURI, err)
 	}

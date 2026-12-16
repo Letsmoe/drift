@@ -173,8 +173,52 @@ func TestRetryUnmatchedSearchesAgain(t *testing.T) {
 	if err != nil {
 		t.Fatalf("retry run: %v", err)
 	}
-	if catalog.calls.Load() != calls+2 {
-		t.Errorf("retry searched %d times, want 2 (the unmatched tracks)", catalog.calls.Load()-calls)
+	// The first run searched the matched track once; the retry searches only the two misses.
+	if catalog.calls.Load()-calls != calls-1 {
+		t.Errorf("retry made %d calls, want %d (the unmatched tracks only)", catalog.calls.Load()-calls, calls-1)
+	}
+}
+
+func TestNoMatchOfAnOlderMatcherIsSearchedAgain(t *testing.T) {
+	ctx := context.Background()
+	catalog := &fakeCatalog{}
+	importer, lib := newTestImporter(t, catalog)
+	options := Options{Liked: true}
+	_, err := importer.Run(ctx, exportSource, options, nil)
+	if err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	callsOfFirstRun := catalog.calls.Load()
+
+	_, err = importer.Run(ctx, exportSource, options, nil)
+	if err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	if catalog.calls.Load() != callsOfFirstRun {
+		t.Errorf("a no match of the current matcher was searched again: %d calls, was %d", catalog.calls.Load(), callsOfFirstRun)
+	}
+
+	_, err = lib.DB().ExecContext(ctx, `UPDATE import_match SET matcher_version = 0 WHERE target_id = ''`)
+	if err != nil {
+		t.Fatalf("age the no matches: %v", err)
+	}
+	_, err = importer.Run(ctx, exportSource, options, nil)
+	if err != nil {
+		t.Fatalf("third run: %v", err)
+	}
+	// The first run searched the matched song once, the rest was the two misses.
+	wantRetryCalls := callsOfFirstRun - 1
+	if catalog.calls.Load()-callsOfFirstRun != wantRetryCalls {
+		t.Errorf("retry made %d calls, want %d (the two misses only)", catalog.calls.Load()-callsOfFirstRun, wantRetryCalls)
+	}
+
+	callsAfterRetry := catalog.calls.Load()
+	_, err = importer.Run(ctx, exportSource, options, nil)
+	if err != nil {
+		t.Fatalf("fourth run: %v", err)
+	}
+	if catalog.calls.Load() != callsAfterRetry {
+		t.Error("the retried misses were searched again by the same matcher")
 	}
 }
 
