@@ -54,6 +54,8 @@ import dev.letsmoe.drift.ui.theme.DriftTheme
  * @param detail extra content under the subtitle, e.g. the lyric line a search matched.
  * @param swipeToSave turns the swipe to the right off for rows that have swipes of their own or
  * that do something else with a song, like adding it to a jam.
+ * @param longPressOpensActions turns the long press off for rows where it starts a drag; the
+ * "more" button still opens the action sheet.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -70,6 +72,7 @@ fun TrackRow(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     detail: (@Composable () -> Unit)? = null,
     swipeToSave: Boolean = true,
+    longPressOpensActions: Boolean = true,
 ) {
     val container = LocalAppContainer.current
     val currentTrack by container.playerController.currentTrack.collectAsStateWithLifecycle()
@@ -93,7 +96,7 @@ fun TrackRow(
                 .hiddenDim(isHidden)
                 .combinedClickable(
                     onClick = onClick,
-                    onLongClick = {
+                    onLongClick = longClickAction(longPressOpensActions) {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         showActions = true
                     },
@@ -149,6 +152,13 @@ fun TrackRow(
     if (showPlaylistPicker) {
         PlaylistPickerSheet(tracks = listOf(track), onDismiss = { showPlaylistPicker = false })
     }
+}
+
+private fun longClickAction(enabled: Boolean, action: () -> Unit): (() -> Unit)? {
+    if (!enabled) {
+        return null
+    }
+    return action
 }
 
 private val subtitleMarkSize = 14.dp
