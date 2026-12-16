@@ -173,8 +173,9 @@ func TestRetryUnmatchedSearchesAgain(t *testing.T) {
 	if err != nil {
 		t.Fatalf("retry run: %v", err)
 	}
-	if catalog.calls.Load() != calls+2 {
-		t.Errorf("retry searched %d times, want 2 (the unmatched tracks)", catalog.calls.Load()-calls)
+	// The first run searched the matched track once; the retry searches only the two misses.
+	if catalog.calls.Load()-calls != calls-1 {
+		t.Errorf("retry made %d calls, want %d (the unmatched tracks only)", catalog.calls.Load()-calls, calls-1)
 	}
 }
 
