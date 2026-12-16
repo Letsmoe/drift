@@ -2,13 +2,17 @@ package innertube
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 )
 
-const playabilityOK = "OK"
+const (
+	playabilityOK            = "OK"
+	playabilityLoginRequired = "LOGIN_REQUIRED"
+)
 
 // Format is one downloadable stream of a video. Formats whose URL is ciphered
 // (signatureCipher) are left out, since this client does not solve ciphers.
@@ -88,7 +92,14 @@ type adaptiveFormat struct {
 	URL           string
 }
 
-// Player requests the streams of videoID as profile.
+// playerAttempts is how often a player request is sent while YouTube answers
+// it with LOGIN_REQUIRED. Anonymous VISIONOS requests get "Sign in to confirm
+// you're not a bot" for about a third of all videos at random, and the same
+// video usually plays on the next request, more often with a fresh visitor ID.
+const playerAttempts = 4
+
+// Player requests the streams of videoID as profile, with a fresh visitor ID
+// after each bot check.
 func (client *Client) Player(ctx context.Context, profile Profile, videoID string) (Player, error) {
 	call, err := client.visitorCall(ctx, profile, "player", func(context requestContext) any {
 		return playerRequest{Context: context, VideoID: videoID, ContentCheckOK: true, RacyCheckOK: true}
@@ -97,11 +108,28 @@ func (client *Client) Player(ctx context.Context, profile Profile, videoID strin
 		return Player{}, err
 	}
 
+	player, err := client.playerOnce(ctx, profile, call)
+	for attempt := 1; attempt < playerAttempts && isLoginRequired(err) && ctx.Err() == nil; attempt++ {
+		call = client.withFreshVisitorData(ctx, call)
+		player, err = client.playerOnce(ctx, profile, call)
+	}
+	return player, err
+}
+
+func (client *Client) playerOnce(ctx context.Context, profile Profile, call apiCall) (Player, error) {
 	var response playerResponse
 	if err := client.post(ctx, call, &response); err != nil {
 		return Player{}, err
 	}
 	return parsePlayer(profile, response)
+}
+
+// isLoginRequired matches the bot check by status only: its reason is
+// localized. An age-restricted video answers the same and is asked again in
+// vain, which costs a few requests.
+func isLoginRequired(err error) bool {
+	var playabilityError *PlayabilityError
+	return errors.As(err, &playabilityError) && playabilityError.Status == playabilityLoginRequired
 }
 
 func parsePlayer(profile Profile, response playerResponse) (Player, error) {
