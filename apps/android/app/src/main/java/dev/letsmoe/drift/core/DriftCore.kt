@@ -190,6 +190,10 @@ class DriftCore(dataDirectory: String) {
 
     suspend fun artist(browseId: String): ArtistPage = call { DriftJson.decodeFromString(core.artist(browseId)) }
 
+    /** Every song of an artist, without disliked and hidden ones; reads up to a few hundred songs, so it can take a moment. */
+    suspend fun artistSongs(browseId: String): List<Track> =
+        call { DriftJson.decodeFromString(core.artistSongs(browseId)) }
+
     suspend fun radio(videoId: String): List<Track> = call { DriftJson.decodeFromString(core.radio(videoId)) }
 
     /**

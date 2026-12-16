@@ -38,6 +38,9 @@ import kotlinx.coroutines.launch
 
 private const val POSITION_TICK_MS = 250L
 
+/** The queue context of an artist's whole song list, started from the artist page. */
+fun artistSongsContext(artistId: String): String = "artist-songs:$artistId"
+
 /**
  * What the UI uses to play music. Queue commands go straight to the Go core; the playback service
  * sees the queue change and loads the new current entry into the player (see
@@ -189,6 +192,35 @@ class PlayerController(
         } catch (error: Exception) {
             playbackEvents.reportError(error.message ?: error.javaClass.simpleName)
             return false
+        }
+    }
+
+    /**
+     * Plays every song of the artist [artistId] with context `artist-songs:<id>`, or shuffled when
+     * [shuffle] is set. Playing again while that queue is current pauses or resumes it instead.
+     * Reads the songs first, which takes a moment; a failure or an artist without songs is reported.
+     */
+    suspend fun playArtistSongs(artistId: String, shuffle: Boolean) {
+        val context = artistSongsContext(artistId)
+        if (!shuffle && isContextCurrent(context)) {
+            toggle()
+            return
+        }
+        try {
+            val tracks = core.artistSongs(artistId)
+            if (tracks.isEmpty()) {
+                playbackEvents.reportError("No songs found for this artist")
+                return
+            }
+            if (shuffle) {
+                shuffleContext(tracks, context)
+                return
+            }
+            playContext(tracks, context)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            playbackEvents.reportError(error.message ?: error.javaClass.simpleName)
         }
     }
 

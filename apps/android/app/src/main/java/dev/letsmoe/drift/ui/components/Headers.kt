@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -16,6 +17,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -99,12 +101,24 @@ fun ErrorState(message: String, onRetry: () -> Unit, modifier: Modifier = Modifi
     }
 }
 
-/** Apple Music style: a filled Play pill and a tonal Shuffle pill side by side. */
+/** The two pills of [PlayShuffleButtons]. */
+enum class PlayShuffleChoice { Play, Shuffle }
+
+private val PillIconSize = 18.dp
+
+/**
+ * Apple Music style: a filled Play pill and a tonal Shuffle pill side by side. While the songs
+ * are still being read, [busy] names the pill that was pressed: it shows a spinner and both
+ * pills ignore taps.
+ */
 @Composable
 fun PlayShuffleButtons(
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     modifier: Modifier = Modifier,
+    playLabel: String = "Play",
+    shuffleLabel: String = "Shuffle",
+    busy: PlayShuffleChoice? = null,
 ) {
     Row(
         modifier = modifier
@@ -113,21 +127,38 @@ fun PlayShuffleButtons(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Button(
-            onClick = onPlay,
+            onClick = { if (busy == null) onPlay() },
             modifier = Modifier.weight(1f),
             shape = RoundedCornerShape(50),
             contentPadding = ButtonDefaults.ContentPadding,
         ) {
-            Icon(DriftIcons.Play.filled, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-            Text("Play", style = MaterialTheme.typography.labelLarge)
+            if (busy == PlayShuffleChoice.Play) {
+                PillSpinner()
+            } else {
+                Icon(DriftIcons.Play.filled, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+            }
+            Text(playLabel, style = MaterialTheme.typography.labelLarge)
         }
         FilledTonalButton(
-            onClick = onShuffle,
+            onClick = { if (busy == null) onShuffle() },
             modifier = Modifier.weight(1f),
             shape = RoundedCornerShape(50),
         ) {
-            Icon(DriftIcons.Shuffle.outline, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-            Text("Shuffle", style = MaterialTheme.typography.labelLarge)
+            if (busy == PlayShuffleChoice.Shuffle) {
+                PillSpinner()
+            } else {
+                Icon(DriftIcons.Shuffle.outline, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+            }
+            Text(shuffleLabel, style = MaterialTheme.typography.labelLarge)
         }
     }
+}
+
+@Composable
+private fun PillSpinner() {
+    CircularProgressIndicator(
+        modifier = Modifier.padding(end = 8.dp).size(PillIconSize),
+        strokeWidth = 2.dp,
+        color = LocalContentColor.current,
+    )
 }

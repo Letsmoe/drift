@@ -124,6 +124,7 @@ data class ArtistPage(
     val description: String = "",
     val thumbnails: List<Thumbnail> = emptyList(),
     val topSongs: List<Track> = emptyList(),
+    val songsPlaylistId: String = "",
     val shelves: List<Shelf> = emptyList(),
 )
 
