@@ -35,6 +35,8 @@ import dev.letsmoe.drift.ui.components.EnsureRatings
 import dev.letsmoe.drift.ui.components.CollectionMoreButton
 import dev.letsmoe.drift.ui.components.ExpandableText
 import dev.letsmoe.drift.ui.components.FollowButton
+import dev.letsmoe.drift.ui.components.PlayShuffleButtons
+import dev.letsmoe.drift.ui.components.PlayShuffleChoice
 import dev.letsmoe.drift.ui.components.RoundPlayButton
 import dev.letsmoe.drift.ui.components.SectionHeader
 import dev.letsmoe.drift.ui.components.ShelfRow
@@ -101,6 +103,10 @@ private fun ArtistActions(artistId: String, page: ArtistPage, context: String) {
     val playerController = LocalAppContainer.current.playerController
     val isPlaying = rememberIsContextPlaying(context)
     var isEraPickerOpen by rememberSaveable { mutableStateOf(false) }
+    val songsViewModel = appViewModel(key = "artist-songs-$artistId") { container ->
+        ArtistSongsViewModel(container.playerController, artistId)
+    }
+    val busyChoice by songsViewModel.busy.collectAsStateWithLifecycle()
     val artistItem = Item(
         kind = ItemKind.Artist,
         id = artistId,
@@ -128,6 +134,13 @@ private fun ArtistActions(artistId: String, page: ArtistPage, context: String) {
                 )
             }
         }
+        PlayShuffleButtons(
+            onPlay = { songsViewModel.play(PlayShuffleChoice.Play) },
+            onShuffle = { songsViewModel.play(PlayShuffleChoice.Shuffle) },
+            playLabel = "Play all",
+            shuffleLabel = "Shuffle all",
+            busy = busyChoice,
+        )
         Row(
             modifier = Modifier.padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

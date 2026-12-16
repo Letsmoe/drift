@@ -57,6 +57,7 @@ type Core struct {
 	downloadListener atomic.Pointer[DownloadListener]
 	resolver         *stream.Resolver
 	innertube        *innertube.Client
+	artistCatalog    artistSongsCatalog // the innertube client; tests swap in a fake
 	podcasts         *podcasts.Directory
 	lyrics           *lyrics.Service
 	lyricsSearch     *lyrics.Searcher
@@ -98,16 +99,17 @@ func Open(dataDir string, listener Listener) (*Core, error) {
 	innertubeClient := innertube.NewClient()
 	resolver := stream.NewResolver(innertubeClient)
 	core := &Core{
-		ctx:       ctx,
-		cancel:    cancel,
-		logger:    logger,
-		listener:  listener,
-		innertube: innertubeClient,
-		podcasts:  podcasts.New(innertubeClient, logger),
-		lyrics:    lyrics.New(innertubeClient, lyrics.NewLRCLIB(nil, ""), logger),
-		palette:   newPaletteService(),
-		resolver:  resolver,
-		proxy:     stream.NewProxy(resolver, logger),
+		ctx:           ctx,
+		cancel:        cancel,
+		logger:        logger,
+		listener:      listener,
+		innertube:     innertubeClient,
+		artistCatalog: innertubeClient,
+		podcasts:      podcasts.New(innertubeClient, logger),
+		lyrics:        lyrics.New(innertubeClient, lyrics.NewLRCLIB(nil, ""), logger),
+		palette:       newPaletteService(),
+		resolver:      resolver,
+		proxy:         stream.NewProxy(resolver, logger),
 	}
 	core.lyricsSearch = lyrics.NewSearcher(innertubeClient, core.lyrics, logger)
 	core.queue = core.newQueue()

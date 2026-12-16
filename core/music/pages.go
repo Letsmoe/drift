@@ -47,7 +47,10 @@ type ArtistPage struct {
 	Description string      `json:"description"`
 	Thumbnails  []Thumbnail `json:"thumbnails"`
 	TopSongs    []Track     `json:"topSongs"`
-	Shelves     []Shelf     `json:"shelves"`
+	// SongsPlaylistID is the playlist behind the top songs' "Show all" link, which
+	// holds every song of the artist; empty when the page has none.
+	SongsPlaylistID string  `json:"songsPlaylistId"`
+	Shelves         []Shelf `json:"shelves"`
 }
 
 // PodcastPage is a podcast show with its newest episodes.

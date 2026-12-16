@@ -87,12 +87,13 @@ func parsePlaylistAuthor(header pageHeader) string {
 
 func parseArtistPage(browseID string, header artistHeader, sections []section) music.ArtistPage {
 	return music.ArtistPage{
-		ID:          browseID,
-		Name:        joinText(header.Title.Runs),
-		Description: joinText(header.Description.Runs),
-		Thumbnails:  parseThumbnails(header.Thumbnail.thumbnails()),
-		TopSongs:    parseTopSongs(sections),
-		Shelves:     parseShelves(sections),
+		ID:              browseID,
+		Name:            joinText(header.Title.Runs),
+		Description:     joinText(header.Description.Runs),
+		Thumbnails:      parseThumbnails(header.Thumbnail.thumbnails()),
+		TopSongs:        parseTopSongs(sections),
+		SongsPlaylistID: parseSongsPlaylistID(sections),
+		Shelves:         parseShelves(sections),
 	}
 }
 
@@ -103,6 +104,34 @@ func parseTopSongs(sections []section) []music.Track {
 		}
 	}
 	return []music.Track{}
+}
+
+// parseSongsPlaylistID reads the playlist the top songs shelf links to: the
+// "Show all" endpoint, else the shelf title's own.
+func parseSongsPlaylistID(sections []section) string {
+	for _, section := range sections {
+		if section.MusicShelfRenderer != nil {
+			return songsPlaylistIDOf(*section.MusicShelfRenderer)
+		}
+	}
+	return ""
+}
+
+func songsPlaylistIDOf(shelf listShelf) string {
+	var endpoints []*browseEndpoint
+	if shelf.BottomEndpoint != nil {
+		endpoints = append(endpoints, shelf.BottomEndpoint.BrowseEndpoint)
+	}
+	if len(shelf.Title.Runs) > 0 {
+		endpoints = append(endpoints, shelf.Title.Runs[0].browseEndpoint())
+	}
+	for _, endpoint := range endpoints {
+		if endpoint.pageType() != pageTypePlaylist {
+			continue
+		}
+		return strings.TrimPrefix(endpoint.BrowseID, playlistBrowsePrefix)
+	}
+	return ""
 }
 
 func parseRadio(response radioResponse) []music.Track {
