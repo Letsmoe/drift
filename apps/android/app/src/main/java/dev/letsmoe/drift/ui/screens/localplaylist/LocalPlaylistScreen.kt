@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -223,17 +224,25 @@ private fun PlaylistList(
                         onRemoveFromPlaylist = { onRemove(entry) },
                         swipeToSave = false,
                         trailing = {
-                            IconButton(
-                                onClick = {},
-                                modifier = Modifier.draggableHandle(
-                                    onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
-                                    onDragStopped = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                        viewModel.commitMove(entry.id)
-                                    },
-                                ),
+                            // A slim grip: the full row height is the touch target, so it needs little width.
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 28.dp, height = 48.dp)
+                                    .draggableHandle(
+                                        onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+                                        onDragStopped = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                            viewModel.commitMove(entry.id)
+                                        },
+                                    ),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Icon(DriftIcons.DragHandle.outline, contentDescription = "Reorder", tint = DriftTheme.colors.textDim)
+                                Icon(
+                                    DriftIcons.DragHandle.outline,
+                                    contentDescription = "Reorder",
+                                    tint = DriftTheme.colors.textDim,
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
                         },
                     )

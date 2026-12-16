@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.letsmoe.drift.core.model.DownloadState
 import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.core.model.Track
 import dev.letsmoe.drift.ui.LocalAppContainer
@@ -115,29 +116,14 @@ fun TrackRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (subtitle.isNotEmpty()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = DriftTheme.colors.textDim,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                TrackSubtitleLine(
+                    subtitle = subtitle,
+                    isHidden = isHidden,
+                    isLiked = track.videoId in likedVideoIds,
+                    downloadState = downloadState,
+                )
                 detail?.invoke()
             }
-            if (isHidden) {
-                HiddenMark()
-            }
-            if (track.videoId in likedVideoIds) {
-                Icon(
-                    imageVector = DriftIcons.Heart.filled,
-                    contentDescription = "Liked",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-            DownloadMark(state = downloadState)
             if (showDuration && track.durationSeconds > 0) {
                 Text(
                     text = formatDuration(track.durationSeconds),
@@ -162,6 +148,45 @@ fun TrackRow(
     }
     if (showPlaylistPicker) {
         PlaylistPickerSheet(tracks = listOf(track), onDismiss = { showPlaylistPicker = false })
+    }
+}
+
+private val subtitleMarkSize = 14.dp
+
+/**
+ * The subtitle with the row's status marks (hidden, liked, downloaded) in front of it, so they
+ * take no width from the title.
+ */
+@Composable
+private fun TrackSubtitleLine(subtitle: String, isHidden: Boolean, isLiked: Boolean, downloadState: DownloadState) {
+    val hasMarks = isHidden || isLiked || downloadState != DownloadState.None
+    if (subtitle.isEmpty() && !hasMarks) {
+        return
+    }
+    Row(
+        modifier = Modifier.padding(top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (isHidden) {
+            HiddenMark(modifier = Modifier.size(subtitleMarkSize))
+        }
+        if (isLiked) {
+            Icon(
+                imageVector = DriftIcons.Heart.filled,
+                contentDescription = "Liked",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(subtitleMarkSize),
+            )
+        }
+        DownloadMark(state = downloadState, modifier = Modifier.size(subtitleMarkSize))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = DriftTheme.colors.textDim,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
