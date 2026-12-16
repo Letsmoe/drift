@@ -129,6 +129,9 @@ func TestArtist(t *testing.T) {
 	if page.ID != "UCRr1xG_2WIDs18a6cIiCxeA" || page.Name != "Daft Punk" || page.Description == "" || len(page.Thumbnails) == 0 {
 		t.Errorf("page = %+v", page)
 	}
+	if page.SongsPlaylistID != "OLAK5uy_lNVBcjNtiCwq-n95uoxJ-Gd4vsfMkyZNs" {
+		t.Errorf("songs playlist ID = %q", page.SongsPlaylistID)
+	}
 	if len(page.TopSongs) != 2 {
 		t.Fatalf("top songs = %+v", page.TopSongs)
 	}
@@ -375,5 +378,34 @@ func TestParseTimedLyricsWithoutCuesIsPlain(t *testing.T) {
 	lyrics, found := parseTimedLyrics(response)
 	if !found || lyrics.Synced || lyrics.Lines[0].StartMs != 0 {
 		t.Errorf("lyrics = %+v", lyrics)
+	}
+}
+
+func playlistEndpoint(browseID string) *navigationEndpoint {
+	endpoint := &browseEndpoint{BrowseID: browseID}
+	endpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.PageType = pageTypePlaylist
+	return &navigationEndpoint{BrowseEndpoint: endpoint}
+}
+
+func TestSongsPlaylistIDFallsBackToTheShelfTitle(t *testing.T) {
+	var shelf listShelf
+	shelf.Title.Runs = []run{{Text: "Top songs", NavigationEndpoint: playlistEndpoint("VLOLAK5uy_title")}}
+
+	if got := songsPlaylistIDOf(shelf); got != "OLAK5uy_title" {
+		t.Errorf("songs playlist ID = %q, want the title's", got)
+	}
+
+	shelf.BottomEndpoint = playlistEndpoint("VLOLAK5uy_bottom")
+	if got := songsPlaylistIDOf(shelf); got != "OLAK5uy_bottom" {
+		t.Errorf("songs playlist ID = %q, want the show all link's", got)
+	}
+}
+
+func TestSongsPlaylistIDIgnoresOtherPages(t *testing.T) {
+	var shelf listShelf
+	shelf.Title.Runs = []run{artistRun("Top songs", "UCsomeone")}
+
+	if got := songsPlaylistIDOf(shelf); got != "" {
+		t.Errorf("songs playlist ID = %q, want none", got)
 	}
 }

@@ -55,6 +55,8 @@ type listShelf struct {
 	}
 	Contents      []shelfItem
 	Continuations continuationList
+	// BottomEndpoint is the "Show all" link under a shelf.
+	BottomEndpoint *navigationEndpoint
 }
 
 // shelfItem is one entry of a listShelf. The last entry of a playlist page is a

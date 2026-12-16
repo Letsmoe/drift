@@ -148,6 +148,38 @@ func TestLiveArtist(t *testing.T) {
 	if page.Name == "" || len(page.Thumbnails) == 0 || len(page.TopSongs) == 0 || len(page.Shelves) == 0 {
 		t.Fatalf("incomplete artist page: %+v", page)
 	}
+	if page.SongsPlaylistID == "" {
+		t.Fatal("artist page has no songs playlist; the top songs shelf probably changed")
+	}
+}
+
+// TestLiveArtistSongsPlaylistHoldsMoreThanTheTopSongs checks that the playlist
+// behind the top songs shelf is the artist's full song list.
+func TestLiveArtistSongsPlaylistHoldsMoreThanTheTopSongs(t *testing.T) {
+	client := NewClient()
+	page, err := client.Artist(t.Context(), liveArtistID)
+	if err != nil {
+		t.Fatalf("artist: %v", err)
+	}
+
+	songs, err := client.Playlist(t.Context(), page.SongsPlaylistID)
+	if err != nil {
+		t.Fatalf("songs playlist: %v", err)
+	}
+	total := len(songs.Tracks)
+	for token := songs.Continuation; token != ""; {
+		more, err := client.PlaylistContinuation(t.Context(), token)
+		if err != nil {
+			t.Fatalf("songs playlist continuation: %v", err)
+		}
+		total += len(more.Tracks)
+		token = more.Continuation
+	}
+
+	t.Logf("%d top songs, %d songs in the playlist", len(page.TopSongs), total)
+	if total <= len(page.TopSongs) {
+		t.Errorf("songs playlist has %d tracks, not more than the %d top songs", total, len(page.TopSongs))
+	}
 }
 
 func TestLiveRadio(t *testing.T) {

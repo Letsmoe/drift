@@ -198,6 +198,7 @@ export namespace music {
 		description: string;
 		thumbnails: music.Thumbnail[];
 		topSongs: music.Track[];
+		songsPlaylistId: string;
 		shelves: music.Shelf[];
 	}
 
