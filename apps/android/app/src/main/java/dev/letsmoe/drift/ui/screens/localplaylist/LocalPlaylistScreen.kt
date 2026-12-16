@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -220,31 +219,19 @@ private fun PlaylistList(
                             val index = tracks.indexOfFirst { track -> track.videoId == entry.track.videoId }
                             playerController.playOrToggle(entry.track, tracks, index.coerceAtLeast(0), context)
                         },
-                        modifier = Modifier.background(rowBackground(isDragging)),
+                        // Holding a row and moving it reorders; the action sheet opens from the "more" button.
+                        modifier = Modifier
+                            .longPressDraggableHandle(
+                                onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+                                onDragStopped = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                    viewModel.commitMove(entry.id)
+                                },
+                            )
+                            .background(rowBackground(isDragging)),
                         onRemoveFromPlaylist = { onRemove(entry) },
                         swipeToSave = false,
-                        trailing = {
-                            // A slim grip: the full row height is the touch target, so it needs little width.
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 28.dp, height = 48.dp)
-                                    .draggableHandle(
-                                        onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
-                                        onDragStopped = {
-                                            haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                            viewModel.commitMove(entry.id)
-                                        },
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    DriftIcons.DragHandle.outline,
-                                    contentDescription = "Reorder",
-                                    tint = DriftTheme.colors.textDim,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        },
+                        longPressOpensActions = false,
                     )
                 }
             }
