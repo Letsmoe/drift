@@ -3,6 +3,7 @@ package dev.letsmoe.drift.ui.screens.localplaylist
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -333,9 +334,13 @@ private fun SwipeToRemoveRow(onRemove: () -> Unit, content: @Composable () -> Un
         state = dismissState,
         enableDismissFromStartToEnd = false,
         backgroundContent = {
+            // The rows are transparent over the page gradient, so the red may only show while a row moves.
+            if (dismissState.dismissDirection != SwipeToDismissBoxValue.EndToStart) {
+                return@SwipeToDismissBox
+            }
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .background(MaterialTheme.colorScheme.error.copy(alpha = 0.85f))
                     .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.CenterEnd,
