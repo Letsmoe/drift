@@ -231,6 +231,9 @@ private fun AppNavHost(navController: androidx.navigation.NavHostController) {
         exitTransition = { exitTransitionFor(initialState.destination, targetState.destination) },
         popEnterTransition = { popEnterTransitionFor(initialState.destination, targetState.destination) },
         popExitTransition = { popExitTransitionFor(initialState.destination, targetState.destination) },
+        // The back gesture would otherwise use the library's zoom; it follows the same slide as back.
+        predictivePopEnterTransition = { popEnterTransitionFor(initialState.destination, targetState.destination) },
+        predictivePopExitTransition = { popExitTransitionFor(initialState.destination, targetState.destination) },
     ) {
         screen<Routes.Home> { HomeScreen() }
         screen<Routes.Search> { entry ->
