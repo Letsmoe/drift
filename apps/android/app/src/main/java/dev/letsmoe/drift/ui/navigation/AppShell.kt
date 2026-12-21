@@ -102,7 +102,8 @@ private val WideLayoutMinWidth = 840.dp
 private val PlayerPanelWidth = 360.dp
 private val PaneGap = 8.dp
 private val PaneCornerRadius = 24.dp
-private val WideDockMaxWidth = 520.dp
+// A phone is narrower than this; on a tablet the dock would otherwise stretch across the screen.
+private val DockMaxWidth = 520.dp
 
 /**
  * The app frame. On a phone: the NavHost under a floating stack of mini player + tab bar, with the
@@ -184,7 +185,11 @@ private class ShellFrame(
 private fun PhoneFrame(frame: ShellFrame, isPlayerShown: Boolean, onClosePlayer: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize()) {
         AppNavHost(frame.navController)
-        Dock(frame = frame, isMiniPlayerAllowed = !isPlayerShown, modifier = Modifier.align(Alignment.BottomCenter))
+        Dock(
+            frame = frame,
+            isMiniPlayerAllowed = !isPlayerShown,
+            modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = DockMaxWidth),
+        )
         NowPlayingOverlay(
             isOpen = isPlayerShown,
             sharedTransitionScope = frame.sharedTransitionScope,
@@ -222,7 +227,7 @@ private fun WideFrame(frame: ShellFrame, isPanelShown: Boolean, onHidePanel: () 
             Dock(
                 frame = frame,
                 isMiniPlayerAllowed = !isPanelShown,
-                modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = WideDockMaxWidth),
+                modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = DockMaxWidth),
             )
             AppSnackbarHost(
                 hostState = frame.snackbarHostState,
