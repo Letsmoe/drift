@@ -2,6 +2,7 @@ package dev.letsmoe.drift.ui.screens.detail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -31,9 +32,11 @@ private val TopBarHeight = 56.dp
 private const val COVER_COLOR_REQUEST_PIXELS = 256
 
 /**
- * The header of album, playlist, podcast and similar pages: a large centered cover with a
- * soft gradient from the cover's color into the background, the [title] and [meta] lines below.
- * Leaves room at the top for the floating [DetailTopBar].
+ * The header of album, playlist, podcast and similar pages: the cover with a soft gradient from
+ * the cover's color into the background, the [title] and [meta] lines. On a phone the cover is
+ * large and centered with the text below; on a wide page (a tablet, or the pane beside the player)
+ * that would fill the first screen, so the text sits beside the cover instead. Leaves room at the
+ * top for the floating [DetailTopBar].
  *
  * @param cover replaces the cover image, e.g. for the Liked Songs tile or a cover mosaic.
  */
@@ -50,14 +53,7 @@ fun DetailHeader(
     val coverUrl = thumbnails.bestFor(COVER_COLOR_REQUEST_PIXELS)?.url
     val extractedColor by rememberCoverColor(coverUrl)
     val topColor = gradientColor ?: extractedColor
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(topColor, Color.Transparent)))
-            .statusBarsPadding()
-            .padding(top = TopBarHeight, bottom = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val shadowedCover: @Composable () -> Unit = {
         Column(modifier = Modifier.shadow(elevation = 24.dp, shape = CoverShape)) {
             if (cover != null) {
                 cover()
@@ -65,6 +61,28 @@ fun DetailHeader(
                 Cover(thumbnails = thumbnails, size = coverSize)
             }
         }
+    }
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(topColor, Color.Transparent)))
+            .statusBarsPadding()
+            .padding(top = TopBarHeight, bottom = 8.dp),
+    ) {
+        if (maxWidth >= SideBySideMinWidth) {
+            SideBySideHeader(title = title, cover = shadowedCover, meta = meta)
+        } else {
+            CenteredHeader(title = title, cover = shadowedCover, meta = meta)
+        }
+    }
+}
+
+private val SideBySideMinWidth = 600.dp
+
+@Composable
+private fun CenteredHeader(title: String, cover: @Composable () -> Unit, meta: @Composable ColumnScope.() -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        cover()
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
@@ -81,14 +99,45 @@ fun DetailHeader(
     }
 }
 
-/** A centered row of round buttons (save, more) between the header and the Play / Shuffle pills. */
+@Composable
+private fun SideBySideHeader(title: String, cover: @Composable () -> Unit, meta: @Composable ColumnScope.() -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        cover()
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Column(modifier = Modifier.padding(top = 4.dp), content = meta)
+        }
+    }
+}
+
+/**
+ * A row of round buttons (save, more) between the header and the Play / Shuffle pills: centered
+ * under a centered header, and at the start under a side-by-side one.
+ */
 @Composable
 fun DetailActionRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        content()
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        var placement = Alignment.CenterHorizontally
+        var rowPadding = Modifier.padding(0.dp)
+        if (maxWidth >= SideBySideMinWidth) {
+            placement = Alignment.Start
+            rowPadding = Modifier.padding(horizontal = 12.dp)
+        }
+        Row(
+            modifier = rowPadding.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, placement),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            content()
+        }
     }
 }
