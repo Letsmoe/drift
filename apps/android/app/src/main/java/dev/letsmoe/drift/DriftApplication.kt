@@ -31,6 +31,7 @@ import dev.letsmoe.drift.playback.PlaybackEvents
 import dev.letsmoe.drift.playback.SleepTimer
 import dev.letsmoe.drift.recommendations.FeedbackState
 import dev.letsmoe.drift.recommendations.HiddenState
+import dev.letsmoe.drift.unavailable.UnavailableState
 import dev.letsmoe.drift.recommendations.SteeringState
 import dev.letsmoe.drift.releases.ReleasesState
 import dev.letsmoe.drift.releases.platform.NewReleasesSchedule
@@ -59,6 +60,7 @@ class AppContainer(context: Context) {
     val libraryState = LibraryState(core, applicationScope)
     val feedbackState = FeedbackState(core, applicationScope)
     val hiddenState = HiddenState(core, applicationScope)
+    val unavailableState = UnavailableState(core, applicationScope)
     val steeringState = SteeringState(core, applicationScope)
     val impressionLogger = ImpressionLogger(core, applicationScope)
     val lyricsRepository = LyricsRepository(fetch = { track, allowLrclib -> core.trackLyrics(track, allowLrclib) })
@@ -171,6 +173,7 @@ class DriftApplication : Application(), SingletonImageLoader.Factory {
         container.libraryState.load()
         container.steeringState.load()
         container.hiddenState.load()
+        container.unavailableState.start()
         container.downloadNetworkPolicy.start()
         container.downloadsState.start()
         container.releasesState.start()
