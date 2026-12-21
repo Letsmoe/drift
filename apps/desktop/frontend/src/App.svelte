@@ -16,6 +16,7 @@
 	import { library } from '#lib/library/library.svelte.ts';
 	import { nowPlayingPalette } from '#lib/palette/coverPalette.svelte.ts';
 	import { player } from '#lib/player/player.svelte.ts';
+	import { unavailableSongs } from '#lib/player/unavailableSongs.svelte.ts';
 	import { router } from '#lib/router.svelte.ts';
 	import { colors, glassBackground, radii } from '#lib/theme.ts';
 
@@ -28,6 +29,7 @@
 
 	library.load();
 	downloads.start();
+	unavailableSongs.start();
 
 	const Page = $derived(pages[router.page]);
 	const showQueue = $derived(panels.queueOpen && player.queue.entries.length > 0);
