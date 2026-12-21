@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.sp
 import dev.letsmoe.drift.era.EraLook
 import dev.letsmoe.drift.era.eraLabel
 import dev.letsmoe.drift.era.eraPalette
-import dev.letsmoe.drift.era.readableInk
 import dev.letsmoe.drift.ui.components.pressScaleClickable
 
 internal val EraCardWidth = 176.dp
@@ -54,7 +53,7 @@ fun EraDecadeCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = eraPalette(decade)
-    val ink = eraColor(readableInk(palette.bottom))
+    val ink = EraCardInk
     val brush = Brush.verticalGradient(listOf(eraColor(palette.top), eraColor(palette.bottom)))
     Box(
         modifier = modifier
