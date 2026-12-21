@@ -7,9 +7,11 @@
 	import Label from '#lib/components/Label.svelte';
 	import PlayOverlayButton from '#lib/components/PlayOverlayButton.svelte';
 	import TrackContextMenu from '#lib/components/TrackContextMenu.svelte';
+	import UnavailableIndicator from '#lib/components/UnavailableIndicator.svelte';
 	import { formatTrackByline, trackHref, trackKindOf } from '#lib/format.ts';
 	import { PopupMenu } from '#lib/menu/popupMenu.svelte.ts';
 	import { player } from '#lib/player/player.svelte.ts';
+	import { unavailableSongs } from '#lib/player/unavailableSongs.svelte.ts';
 	import { goto } from '#lib/router.svelte.ts';
 	import { accentRing, colors, hoverTransition, radii } from '#lib/theme.ts';
 
@@ -61,7 +63,11 @@
 	}
 </script>
 
-<ContextArea popup={contextMenu} onhover={(isHovered) => (hovered = isHovered)}>
+<ContextArea
+	popup={contextMenu}
+	onhover={(isHovered) => (hovered = isHovered)}
+	style={{ opacity: unavailableSongs.opacityOf(track.videoId) }}
+>
 	<View
 		style={{
 			cursor: 'pointer',
@@ -86,7 +92,18 @@
 			onload={onvisible}
 		/>
 		<View style={{ flex: 1, minWidth: 0 }}>
-			<Label size="body" weight="semibold" accented={current} truncate>{track.title}</Label>
+			<View style={{ direction: 'row', align: 'center', gap: 6, minWidth: 0 }}>
+				<Label
+					size="body"
+					weight="semibold"
+					accented={current}
+					truncate
+					style={{ flex: 1, minWidth: 0 }}
+				>
+					{track.title}
+				</Label>
+				<UnavailableIndicator videoId={track.videoId} />
+			</View>
 			<Label size="small" tone="dim" truncate>{formatTrackByline(track)}</Label>
 		</View>
 		{#if showPlayButton}

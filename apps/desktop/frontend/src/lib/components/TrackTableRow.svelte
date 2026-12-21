@@ -61,7 +61,6 @@
 	const active = $derived(pointerOver || moreMenuOpen || popup.isOpen);
 	const heartVisible = $derived(active || liked);
 	const albumId = $derived(albumIdOf(track));
-	const unavailable = $derived(unavailableSongs.isUnavailable(track.videoId));
 
 	function rowBackground(isActive: boolean): string {
 		if (isActive) {
@@ -75,14 +74,6 @@
 			return shown.album.id;
 		}
 		return '';
-	}
-
-	// A song YouTube will not play here stays listed, but dimmed.
-	function rowOpacity(isUnavailable: boolean): number {
-		if (isUnavailable) {
-			return 0.5;
-		}
-		return 1;
 	}
 
 	function opacityFor(visible: boolean): number {
@@ -151,7 +142,7 @@
 		paddingX: rowPaddingX,
 		radius: radii.medium,
 		background: rowBackground(active),
-		opacity: rowOpacity(unavailable),
+		opacity: unavailableSongs.opacityOf(track.videoId),
 		transition: hoverTransition
 	}}
 >
