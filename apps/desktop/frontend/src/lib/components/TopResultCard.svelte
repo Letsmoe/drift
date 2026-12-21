@@ -4,8 +4,10 @@
 	import Cover from '#lib/components/Cover.svelte';
 	import Label from '#lib/components/Label.svelte';
 	import PlayOverlayButton from '#lib/components/PlayOverlayButton.svelte';
+	import UnavailableIndicator from '#lib/components/UnavailableIndicator.svelte';
 	import { itemHref } from '#lib/format.ts';
 	import { player } from '#lib/player/player.svelte.ts';
+	import { unavailableSongs } from '#lib/player/unavailableSongs.svelte.ts';
 	import { goto } from '#lib/router.svelte.ts';
 	import { colors, hoverTransition, radii } from '#lib/theme.ts';
 
@@ -57,6 +59,7 @@
 		position: 'relative',
 		radius: radii.large,
 		background: colors.raised,
+		opacity: unavailableSongs.opacityOf(item.track?.videoId),
 		transition: hoverTransition
 	}}
 	hover={{ background: colors.hover }}
@@ -73,7 +76,14 @@
 		}}
 	/>
 	<View style={{ minWidth: 0 }}>
-		<Label size="title" weight="bold" truncate>{item.title}</Label>
+		<View style={{ direction: 'row', align: 'center', gap: 8, minWidth: 0 }}>
+			<Label size="title" weight="bold" truncate style={{ flex: 1, minWidth: 0 }}>
+				{item.title}
+			</Label>
+			{#if item.track}
+				<UnavailableIndicator videoId={item.track.videoId} size={18} />
+			{/if}
+		</View>
 		<Label size="small" tone="dim" truncate>{item.subtitle}</Label>
 	</View>
 	{#if showPlayButton}

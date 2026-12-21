@@ -6,9 +6,11 @@
 	import Label from '#lib/components/Label.svelte';
 	import PlayOverlayButton from '#lib/components/PlayOverlayButton.svelte';
 	import TrackContextMenu from '#lib/components/TrackContextMenu.svelte';
+	import UnavailableIndicator from '#lib/components/UnavailableIndicator.svelte';
 	import { itemHref, trackHref } from '#lib/format.ts';
 	import { PopupMenu } from '#lib/menu/popupMenu.svelte.ts';
 	import { player } from '#lib/player/player.svelte.ts';
+	import { unavailableSongs } from '#lib/player/unavailableSongs.svelte.ts';
 	import { goto } from '#lib/router.svelte.ts';
 	import { colors, hoverTransition, radii } from '#lib/theme.ts';
 
@@ -76,7 +78,7 @@
 <ContextArea
 	popup={item.track ? contextMenu : undefined}
 	onhover={(isHovered) => (hovered = isHovered)}
-	style={{ width: cardWidth, shrink: 0 }}
+	style={{ width: cardWidth, shrink: 0, opacity: unavailableSongs.opacityOf(item.track?.videoId) }}
 >
 	<View
 		style={{
@@ -108,7 +110,14 @@
 			{/if}
 		</View>
 		<View style={{ minWidth: 0 }}>
-			<Label size="body" weight="medium" truncate>{item.title}</Label>
+			<View style={{ direction: 'row', align: 'center', gap: 6, minWidth: 0 }}>
+				<Label size="body" weight="medium" truncate style={{ flex: 1, minWidth: 0 }}>
+					{item.title}
+				</Label>
+				{#if item.track}
+					<UnavailableIndicator videoId={item.track.videoId} />
+				{/if}
+			</View>
 			<Label size="small" tone="dim" lines={2}>{subtitle}</Label>
 		</View>
 	</View>

@@ -50,8 +50,9 @@
 	}
 
 	function pickOpacity(): number {
-		if (unavailableSongs.isUnavailable(entry.track.videoId)) {
-			return 0.5;
+		const unavailableOpacity = unavailableSongs.opacityOf(entry.track.videoId);
+		if (unavailableOpacity < 1) {
+			return unavailableOpacity;
 		}
 		if (played && !hovered) {
 			return 0.6;
