@@ -79,6 +79,30 @@ func TestParseLoudnessFallbacks(t *testing.T) {
 	}
 }
 
+func TestPermanentRefusalsAreUnavailable(t *testing.T) {
+	cases := []struct {
+		status      string
+		unavailable bool
+	}{
+		{"UNPLAYABLE", true},
+		{"ERROR", true},
+		{"LOGIN_REQUIRED", false},
+		{"AGE_CHECK_REQUIRED", false},
+		{"CONTENT_CHECK_REQUIRED", false},
+		{"LIVE_STREAM_OFFLINE", false},
+	}
+	for _, testCase := range cases {
+		server := newFakeServer(t)
+		server.responses["player"] = []byte(`{"playabilityStatus":{"status":"` + testCase.status + `","reason":"This video is not available"}}`)
+
+		_, err := clientWithoutRetryPause(server.URL).Player(t.Context(), VisionOS, "pScduAnSxEQ")
+
+		if errors.Is(err, ErrUnavailable) != testCase.unavailable {
+			t.Errorf("%s: errors.Is(err, ErrUnavailable) = %v, want %v (err %v)", testCase.status, !testCase.unavailable, testCase.unavailable, err)
+		}
+	}
+}
+
 func TestPlayerPlayabilityError(t *testing.T) {
 	server := newFakeServer(t)
 	server.responses["player"] = []byte(`{"playabilityStatus":{"status":"LOGIN_REQUIRED","reason":"Sign in to confirm you're not a bot"}}`)

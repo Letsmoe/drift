@@ -12,6 +12,11 @@ import (
 const (
 	playabilityOK            = "OK"
 	playabilityLoginRequired = "LOGIN_REQUIRED"
+	// playabilityUnplayable is a video YouTube will not play here, e.g. "This
+	// video is not available" for a region lock.
+	playabilityUnplayable = "UNPLAYABLE"
+	// playabilityVideoError is a removed or private video ("Video unavailable").
+	playabilityVideoError = "ERROR"
 )
 
 // Format is one downloadable stream of a video. Formats whose URL is ciphered
@@ -53,6 +58,21 @@ type PlayabilityError struct {
 
 func (playabilityError *PlayabilityError) Error() string {
 	return fmt.Sprintf("innertube player (%s): %s: %s", playabilityError.Profile, playabilityError.Status, playabilityError.Reason)
+}
+
+// ErrUnavailable matches, through errors.Is, a PlayabilityError whose refusal is
+// permanent for this viewer: the video is region-locked, removed or not
+// licensed for them. The bot check (LOGIN_REQUIRED) and age checks are not
+// permanent and never match.
+var ErrUnavailable = errors.New("video is not available")
+
+// Is makes a permanent refusal match [ErrUnavailable]. The status decides, as
+// the reason is localized.
+func (playabilityError *PlayabilityError) Is(target error) bool {
+	if target != ErrUnavailable {
+		return false
+	}
+	return playabilityError.Status == playabilityUnplayable || playabilityError.Status == playabilityVideoError
 }
 
 type playerRequest struct {

@@ -11,6 +11,7 @@
 	import Label from '#lib/components/Label.svelte';
 	import Menu from '#lib/components/Menu.svelte';
 	import MoreMenuButton from '#lib/components/MoreMenuButton.svelte';
+	import UnavailableIndicator from '#lib/components/UnavailableIndicator.svelte';
 	import {
 		actionColumnWidth,
 		rowGap,
@@ -24,6 +25,7 @@
 	import { buildTrackMenuEntries } from '#lib/menu/trackMenuEntries.ts';
 	import { Pop } from '#lib/motion/pop.svelte.ts';
 	import { player } from '#lib/player/player.svelte.ts';
+	import { unavailableSongs } from '#lib/player/unavailableSongs.svelte.ts';
 	import { goto } from '#lib/router.svelte.ts';
 	import { colors, hoverTransition, radii } from '#lib/theme.ts';
 
@@ -59,6 +61,7 @@
 	const active = $derived(pointerOver || moreMenuOpen || popup.isOpen);
 	const heartVisible = $derived(active || liked);
 	const albumId = $derived(albumIdOf(track));
+	const unavailable = $derived(unavailableSongs.isUnavailable(track.videoId));
 
 	function rowBackground(isActive: boolean): string {
 		if (isActive) {
@@ -72,6 +75,14 @@
 			return shown.album.id;
 		}
 		return '';
+	}
+
+	// A song YouTube will not play here stays listed, but dimmed.
+	function rowOpacity(isUnavailable: boolean): number {
+		if (isUnavailable) {
+			return 0.5;
+		}
+		return 1;
 	}
 
 	function opacityFor(visible: boolean): number {
@@ -140,6 +151,7 @@
 		paddingX: rowPaddingX,
 		radius: radii.medium,
 		background: rowBackground(active),
+		opacity: rowOpacity(unavailable),
 		transition: hoverTransition
 	}}
 >
@@ -168,6 +180,7 @@
 				<Label size="body" accented={current} truncate style={{ flex: 1, minWidth: 0 }}>
 					{track.title}
 				</Label>
+				<UnavailableIndicator videoId={track.videoId} />
 				<DownloadedIndicator videoId={track.videoId} />
 			</View>
 			<View style={{ direction: 'row', align: 'center', gap: 5, minWidth: 0 }}>

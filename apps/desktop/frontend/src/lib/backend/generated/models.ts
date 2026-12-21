@@ -310,6 +310,7 @@ export namespace queue {
 		addedBy?: string;
 		played: boolean;
 		hidden?: boolean;
+		unavailable?: boolean;
 	}
 
 	export interface State {

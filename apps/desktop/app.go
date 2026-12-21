@@ -103,6 +103,7 @@ func (app *App) openLibrary() {
 	}
 	app.library = lib
 	app.resolver.UseLoudnessMemory(lib)
+	app.watchUnavailable(lib)
 	app.lyrics.UseStore(lib)
 	app.engine = recommend.New(lib, app.innertube, recommend.WithLogger(app.logger))
 	app.account = account.New(lib)

@@ -49,6 +49,11 @@ type Entry struct {
 	// Previous step over them; Jump and Play still start them. It is worked out
 	// for each State and never stored.
 	Hidden bool `json:"hidden,omitempty"`
+	// Unavailable marks entries whose video YouTube refused to play for this
+	// viewer (a region lock). Next, Advance and Previous step over them like
+	// hidden ones; Jump and Play still start them, which tries again. It is worked
+	// out for each State and never stored.
+	Unavailable bool `json:"unavailable,omitempty"`
 }
 
 // State is a snapshot of the queue.
@@ -94,6 +99,15 @@ func WithRecommender(recommender Recommender) Option {
 func WithHidden(isHidden func(music.Track) bool) Option {
 	return func(queue *Queue) {
 		queue.isHidden = isHidden
+	}
+}
+
+// WithUnavailable sets the test for videos that cannot be played. Like
+// WithHidden it runs under the queue's lock for every entry, so it must answer
+// from memory.
+func WithUnavailable(isUnavailable func(videoID string) bool) Option {
+	return func(queue *Queue) {
+		queue.isUnavailable = isUnavailable
 	}
 }
 
@@ -154,6 +168,8 @@ type Queue struct {
 	onChange    func(State)
 	logger      *slog.Logger
 	random      *rand.Rand
+
+	isUnavailable func(videoID string) bool
 }
 
 // New returns an empty queue with autoplay on and repeat off.
@@ -183,6 +199,7 @@ func (queue *Queue) stateLocked() State {
 	for position, queued := range queue.items {
 		entries[position] = queued.entry
 		entries[position].Hidden = queue.hiddenLocked(queued.entry)
+		entries[position].Unavailable = queue.unavailableLocked(queued.entry)
 	}
 	return State{
 		Entries:      entries,
@@ -252,6 +269,22 @@ func (queue *Queue) hiddenLocked(entry Entry) bool {
 		return false
 	}
 	return queue.isHidden(entry.Track)
+}
+
+// unavailableLocked reports whether the entry's video is known not to play
+// here. Episodes are left alone: their audio does not come from the player
+// request that refuses songs.
+func (queue *Queue) unavailableLocked(entry Entry) bool {
+	if queue.isUnavailable == nil || entry.Kind == music.ItemKindEpisode {
+		return false
+	}
+	return queue.isUnavailable(entry.Track.VideoID)
+}
+
+// skippedLocked is what Next, Advance and Previous step over: hidden and
+// unavailable entries.
+func (queue *Queue) skippedLocked(entry Entry) bool {
+	return queue.hiddenLocked(entry) || queue.unavailableLocked(entry)
 }
 
 func (queue *Queue) positionOfLocked(entryID int64) int {

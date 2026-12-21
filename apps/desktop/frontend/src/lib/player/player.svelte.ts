@@ -26,7 +26,9 @@ import {
 import { streamUrl, trackGain } from '#lib/api/music.ts';
 import { playbackSettings } from '#lib/player/playbackSettings.svelte.ts';
 import type { RemotePlayback } from '#lib/api/together.ts';
+import { isTrackUnavailable } from '#lib/api/unavailable.ts';
 import { describeError } from '#lib/format.ts';
+import { toast } from '#lib/layout/toast.svelte.ts';
 
 /** Seconds into a track after which Previous restarts it instead of going back. */
 const restartThresholdSeconds = 3;
@@ -34,6 +36,7 @@ const progressReportIntervalMs = 15_000;
 /** Unplayable tracks skipped in a row before giving up, so a dead connection doesn't run through the queue. */
 const maximumFailedSkips = 5;
 const unplayableMessage = 'This song could not be played.';
+const unavailableMessage = 'Not available in your country.';
 
 /** Where someone else's player was when it arrived, for an entry that is still loading here. */
 interface PendingRemoteStart {
@@ -284,6 +287,10 @@ export class Player {
 		if (!entry || !this.source) {
 			return;
 		}
+		if (await this.#failedBecauseUnavailable(entry)) {
+			await this.#skipUnavailable(entry);
+			return;
+		}
 		if (this.#retriedEntryId !== entry.id) {
 			this.#retriedEntryId = entry.id;
 			await this.#reloadSource();
@@ -295,6 +302,27 @@ export class Player {
 		}
 		this.#failedSkips += 1;
 		this.fail(unplayableMessage);
+		await this.next();
+	}
+
+	// The backend notes a refusal before its proxy answers, so it knows by the time the audio engine reports.
+	async #failedBecauseUnavailable(entry: QueueEntry): Promise<boolean> {
+		try {
+			const unavailable = await isTrackUnavailable(entry.track.videoId);
+			return unavailable && this.entry?.id === entry.id;
+		} catch {
+			return false;
+		}
+	}
+
+	// A region lock does not pass, so there is nothing to retry: say why and move on.
+	async #skipUnavailable(entry: QueueEntry): Promise<void> {
+		this.fail(unavailableMessage);
+		if (this.#failedSkips >= maximumFailedSkips) {
+			return;
+		}
+		this.#failedSkips += 1;
+		toast.show(`${entry.track.title} is not available in your country.`);
 		await this.next();
 	}
 

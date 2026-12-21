@@ -9,10 +9,12 @@
 	import Label from '#lib/components/Label.svelte';
 	import { downloads } from '#lib/downloads/downloads.svelte.ts';
 	import TrackContextMenu from '#lib/components/TrackContextMenu.svelte';
+	import UnavailableIndicator from '#lib/components/UnavailableIndicator.svelte';
 	import { formatArtists } from '#lib/format.ts';
 	import { playFill, sparkleFill, x } from '#lib/layout/chromeIcons.ts';
 	import { PopupMenu } from '#lib/menu/popupMenu.svelte.ts';
 	import { player } from '#lib/player/player.svelte.ts';
+	import { unavailableSongs } from '#lib/player/unavailableSongs.svelte.ts';
 	import { colors, hoverTransition, radii } from '#lib/theme.ts';
 
 	let {
@@ -48,6 +50,9 @@
 	}
 
 	function pickOpacity(): number {
+		if (unavailableSongs.isUnavailable(entry.track.videoId)) {
+			return 0.5;
+		}
 		if (played && !hovered) {
 			return 0.6;
 		}
@@ -123,6 +128,7 @@
 				{#if entry.magic}
 					<Icon svg={sparkleFill} size={12} color={appearance.accent} style={{ shrink: 0 }} />
 				{/if}
+				<UnavailableIndicator videoId={entry.track.videoId} size={12} />
 				<DownloadedIndicator videoId={entry.track.videoId} size={12} />
 			</View>
 			<Label size="tiny" tone="dim" truncate>{formatArtists(entry.track.artists)}</Label>

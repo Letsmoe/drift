@@ -19,6 +19,8 @@ const (
 	ChangeBlocks ChangeKind = "blocks"
 	// ChangeFeedback is a "more of this" or "less like this" on a track; Change.ID is its video ID.
 	ChangeFeedback ChangeKind = "feedback"
+	// ChangeUnavailable is a video becoming unavailable or available again; Change.ID is its video ID.
+	ChangeUnavailable ChangeKind = "unavailable"
 	// ChangeHistory is a new play, a finished play or any change to the search history.
 	ChangeHistory ChangeKind = "history"
 )
