@@ -76,10 +76,11 @@ func (queue *Queue) stepForwardLocked() bool {
 }
 
 // nextPlayablePositionLocked is the first position after the current one that
-// is not hidden, wrapping to the start with RepeatAll, or -1 when there is none.
+// is neither hidden nor unavailable, wrapping to the start with RepeatAll, or
+// -1 when there is none.
 func (queue *Queue) nextPlayablePositionLocked() int {
 	for position := queue.index + 1; position < len(queue.items); position++ {
-		if !queue.hiddenLocked(queue.items[position].entry) {
+		if !queue.skippedLocked(queue.items[position].entry) {
 			return position
 		}
 	}
@@ -87,14 +88,14 @@ func (queue *Queue) nextPlayablePositionLocked() int {
 		return -1
 	}
 	for position := 0; position <= queue.index && position < len(queue.items); position++ {
-		if !queue.hiddenLocked(queue.items[position].entry) {
+		if !queue.skippedLocked(queue.items[position].entry) {
 			return position
 		}
 	}
 	return -1
 }
 
-// Previous moves back one entry that is not hidden. At the start it wraps with
+// Previous moves back one entry that is neither hidden nor unavailable. At the start it wraps with
 // RepeatAll and otherwise stays.
 func (queue *Queue) Previous() State {
 	return queue.apply(func() bool {
@@ -109,7 +110,7 @@ func (queue *Queue) Previous() State {
 
 func (queue *Queue) previousPlayablePositionLocked() int {
 	for position := queue.index - 1; position >= 0; position-- {
-		if !queue.hiddenLocked(queue.items[position].entry) {
+		if !queue.skippedLocked(queue.items[position].entry) {
 			return position
 		}
 	}
@@ -117,7 +118,7 @@ func (queue *Queue) previousPlayablePositionLocked() int {
 		return -1
 	}
 	for position := len(queue.items) - 1; position > queue.index; position-- {
-		if !queue.hiddenLocked(queue.items[position].entry) {
+		if !queue.skippedLocked(queue.items[position].entry) {
 			return position
 		}
 	}

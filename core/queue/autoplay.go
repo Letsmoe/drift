@@ -111,9 +111,20 @@ func (queue *Queue) RefreshRecommendations() State {
 // user never asked for those), keeps everything the user queued, and sends the
 // new State so clients see which entries are hidden.
 func (queue *Queue) ApplyHidden() State {
+	return queue.dropUpcomingRecommendations(queue.hiddenLocked)
+}
+
+// ApplyUnavailable is called after the set of unavailable videos changed. Like
+// ApplyHidden it removes upcoming autoplay and magic entries that cannot play
+// now, keeps what the user queued and sends the new State.
+func (queue *Queue) ApplyUnavailable() State {
+	return queue.dropUpcomingRecommendations(queue.unavailableLocked)
+}
+
+func (queue *Queue) dropUpcomingRecommendations(drop func(Entry) bool) State {
 	return queue.apply(func() bool {
 		upcoming := slices.DeleteFunc(slices.Clone(queue.items[queue.index+1:]), func(queued item) bool {
-			return (queued.entry.Autoplay || queued.entry.Magic) && queue.hiddenLocked(queued.entry)
+			return (queued.entry.Autoplay || queued.entry.Magic) && drop(queued.entry)
 		})
 		queue.items = append(queue.items[:queue.index+1], upcoming...)
 		return true
