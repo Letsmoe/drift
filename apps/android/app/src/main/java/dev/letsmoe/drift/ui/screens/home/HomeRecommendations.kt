@@ -52,6 +52,22 @@ private const val EXIT_FADE_MS = 200
 private val FeaturedCardSize = 220.dp
 private val ColumnGap = 12.dp
 private val NextColumnPeek = 40.dp
+private val RowEdgePadding = 16.dp
+private val TwoColumnMinWidth = 600.dp
+
+/**
+ * How wide one quick-pick column is, gap included, in a row of the given width: the columns of a
+ * page fill the row except for a peek of the next column. A phone shows one column per page; a
+ * wider screen shows two, so the rows do not stretch across a tablet.
+ */
+fun recommendedColumnWidth(rowWidth: Dp): Dp {
+    var columnsPerPage = 1
+    if (rowWidth >= TwoColumnMinWidth) {
+        columnsPerPage = 2
+    }
+    val pageWidth = rowWidth - RowEdgePadding - NextColumnPeek
+    return pageWidth / columnsPerPage
+}
 
 /**
  * "Made for you" as quick-pick columns, each tile with the reason it was picked. A song the user
@@ -74,11 +90,11 @@ fun RecommendedGrid(
     Column(modifier = modifier) {
         SectionHeader(title = title)
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val columnWidth = maxWidth - 16.dp - NextColumnPeek - ColumnGap
+            val columnWidth = recommendedColumnWidth(maxWidth)
             LazyRow(
                 state = listState,
                 flingBehavior = rememberSnapFlingBehavior(listState),
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(horizontal = RowEdgePadding),
             ) {
                 itemsIndexed(columns, key = { _, column -> column.first().value.track.videoId }) { _, column ->
                     RecommendedColumn(
@@ -88,7 +104,7 @@ fun RecommendedGrid(
                             fadeOutSpec = tween(EXIT_FADE_MS),
                             placementSpec = tween(EXIT_MS, easing = EmphasizedEasing),
                         ),
-                        width = columnWidth + ColumnGap,
+                        width = columnWidth,
                         isDismissed = isDismissed,
                         onClick = { entry ->
                             viewModel.click(entry.value, entry.index)

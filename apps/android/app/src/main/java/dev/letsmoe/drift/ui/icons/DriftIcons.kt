@@ -18,6 +18,8 @@ import com.adamglin.phosphoricons.fill.CalendarBlank as FillCalendarblank
 import com.adamglin.phosphoricons.regular.CalendarBlank as RegularCalendarblank
 import com.adamglin.phosphoricons.fill.CaretDown as FillCaretdown
 import com.adamglin.phosphoricons.regular.CaretDown as RegularCaretdown
+import com.adamglin.phosphoricons.fill.SidebarSimple as FillSidebarsimple
+import com.adamglin.phosphoricons.regular.SidebarSimple as RegularSidebarsimple
 import com.adamglin.phosphoricons.fill.Check as FillCheck
 import com.adamglin.phosphoricons.fill.Microphone as FillMicrophone
 import com.adamglin.phosphoricons.regular.Microphone as RegularMicrophone
@@ -141,6 +143,7 @@ object DriftIcons {
     val Lyrics = DriftIcon(PhosphorIcons.Regular.RegularMicrophonestage, PhosphorIcons.Fill.FillMicrophonestage)
     val More = DriftIcon(PhosphorIcons.Regular.RegularDotsthreevertical, PhosphorIcons.Fill.FillDotsthreevertical)
     val ChevronDown = DriftIcon(PhosphorIcons.Regular.RegularCaretdown, PhosphorIcons.Fill.FillCaretdown)
+    val SidePanel = DriftIcon(PhosphorIcons.Regular.RegularSidebarsimple, PhosphorIcons.Fill.FillSidebarsimple)
     val FillIntoField = DriftIcon(PhosphorIcons.Regular.RegularArrowupleft, PhosphorIcons.Fill.FillArrowupleft)
     val Back = DriftIcon(PhosphorIcons.Regular.RegularArrowleft, PhosphorIcons.Fill.FillArrowleft)
     val Playlist = DriftIcon(PhosphorIcons.Regular.RegularPlaylist, PhosphorIcons.Fill.FillPlaylist)

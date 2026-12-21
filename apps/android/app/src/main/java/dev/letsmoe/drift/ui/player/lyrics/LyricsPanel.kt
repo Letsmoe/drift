@@ -45,9 +45,12 @@ import dev.letsmoe.drift.ui.theme.driftSwitchColors
 private const val STATE_FADE_MS = 300
 private const val OFFER_SWITCH_SCALE = 0.8f
 
-/** Lyrics of [track] for the Now Playing stage: loading, synced or plain lines, or a message. */
+/**
+ * Lyrics of [track] for the Now Playing stage: loading, synced or plain lines, or a message.
+ * With [followsOnly] synced lines cannot be dragged (see [LyricsLines]).
+ */
 @Composable
-fun LyricsPanel(track: Track, tint: () -> Color, modifier: Modifier = Modifier) {
+fun LyricsPanel(track: Track, tint: () -> Color, modifier: Modifier = Modifier, followsOnly: Boolean = false) {
     val container = LocalAppContainer.current
     val openShareCard = LocalOpenShareCard.current
     val repository = container.lyricsRepository
@@ -74,6 +77,7 @@ fun LyricsPanel(track: Track, tint: () -> Color, modifier: Modifier = Modifier) 
             is LyricsState.Found -> LyricsContent(
                 lyrics = shown.lyrics,
                 tint = tint(),
+                followsOnly = followsOnly,
                 offerLrclib = shouldOfferLrclib(shown.lyrics, allowLrclib),
                 onAllowLrclib = container.settings::setAllowLrclibLyrics,
                 onShareLine = { lineIndex ->
@@ -93,12 +97,19 @@ fun LyricsPanel(track: Track, tint: () -> Color, modifier: Modifier = Modifier) 
 private fun LyricsContent(
     lyrics: Lyrics,
     tint: Color,
+    followsOnly: Boolean,
     offerLrclib: Boolean,
     onAllowLrclib: (Boolean) -> Unit,
     onShareLine: (Int) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        LyricsLines(lyrics = lyrics, tint = tint, onShareLine = onShareLine, modifier = Modifier.weight(1f))
+        LyricsLines(
+            lyrics = lyrics,
+            tint = tint,
+            onShareLine = onShareLine,
+            followsOnly = followsOnly,
+            modifier = Modifier.weight(1f),
+        )
         if (lyrics.source.isNotEmpty()) {
             Text(
                 text = "Source: ${lyrics.source}",

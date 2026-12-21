@@ -89,11 +89,36 @@ private val FooterHeight = 56.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QueueSheet(onDismiss: () -> Unit, onAddSongs: () -> Unit) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        QueueContent(
+            onDismiss = onDismiss,
+            onAddSongs = onAddSongs,
+            modifier = Modifier.fillMaxHeight(0.92f).navigationBarsPadding(),
+        )
+    }
+}
+
+/**
+ * The queue itself, without a sheet around it: the bottom sheet on a phone, the player panel on a
+ * wide window. [onDismiss] is called when clearing the queue leaves nothing to show; [onBack], when
+ * given, adds a back button to the header.
+ */
+@Composable
+fun QueueContent(
+    onDismiss: () -> Unit,
+    onAddSongs: () -> Unit,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+) {
     val player = LocalAppContainer.current.playerController
     val queueView by player.queueView.collectAsStateWithLifecycle()
     val queue = queueView.state
     val isReadOnly = queueView.isHostQueue
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // Kept here, not in a row: steering replaces the autoplay entries, rows included.
@@ -113,36 +138,30 @@ fun QueueSheet(onDismiss: () -> Unit, onAddSongs: () -> Unit) {
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        Box(modifier = Modifier.fillMaxHeight(0.92f).navigationBarsPadding()) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                QueueHeader(isReadOnly = isReadOnly, onClear = {
-                    player.clearQueue()
-                    onDismiss()
-                })
-                QueueList(
-                    queue = queue,
-                    player = player,
-                    isReadOnly = isReadOnly,
-                    onRemoved = ::offerUndo,
-                    onSteer = { showSteer = true },
-                    modifier = Modifier.weight(1f),
-                )
-                if (isReadOnly) {
-                    HostQueueFooter(onAddSongs = onAddSongs)
-                } else {
-                    QueueFooter(queue = queue, player = player, onSteer = { showSteer = true })
-                }
-            }
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = FooterHeight),
+    Box(modifier = modifier) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            QueueHeader(isReadOnly = isReadOnly, onBack = onBack, onClear = {
+                player.clearQueue()
+                onDismiss()
+            })
+            QueueList(
+                queue = queue,
+                player = player,
+                isReadOnly = isReadOnly,
+                onRemoved = ::offerUndo,
+                onSteer = { showSteer = true },
+                modifier = Modifier.weight(1f),
             )
+            if (isReadOnly) {
+                HostQueueFooter(onAddSongs = onAddSongs)
+            } else {
+                QueueFooter(queue = queue, player = player, onSteer = { showSteer = true })
+            }
         }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = FooterHeight),
+        )
     }
     if (showSteer) {
         SteerSheet(onDismiss = { showSteer = false })
@@ -150,15 +169,23 @@ fun QueueSheet(onDismiss: () -> Unit, onAddSongs: () -> Unit) {
 }
 
 @Composable
-private fun QueueHeader(isReadOnly: Boolean, onClear: () -> Unit) {
+private fun QueueHeader(isReadOnly: Boolean, onBack: (() -> Unit)?, onClear: () -> Unit) {
+    var startPadding = 20.dp
+    if (onBack != null) {
+        startPadding = 4.dp
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 8.dp, bottom = 8.dp),
+            .padding(start = startPadding, end = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text("Queue", style = MaterialTheme.typography.titleLarge)
+        if (onBack != null) {
+            IconButton(onClick = onBack) {
+                Icon(DriftIcons.Back.outline, contentDescription = "Back to the player")
+            }
+        }
+        Text("Queue", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         if (!isReadOnly) {
             TextButton(onClick = onClear) { Text("Clear queue") }
         }

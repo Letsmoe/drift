@@ -1,7 +1,9 @@
 package dev.letsmoe.drift.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.foundation.background
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
@@ -24,7 +26,11 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -123,13 +129,22 @@ fun NowPlayingOverlay(isOpen: Boolean, sharedTransitionScope: SharedTransitionSc
     }
 }
 
+/** How Now Playing is shown: over the whole app on a phone, or as a side panel on a wide window. */
+enum class NowPlayingPresentation { Overlay, Panel }
+
 /**
- * Full-screen player: gradient from the cover color, big cover, title, seek bar, transport
- * controls, autoplay and queue. Dragging down follows the finger and dismisses on distance or fling.
+ * The player: gradient from the cover color, big cover, title, seek bar, transport controls,
+ * autoplay and queue. As an overlay, dragging down follows the finger and dismisses on distance or
+ * fling, and opening an artist or album closes it. As a panel it stays put; [onClose] collapses it.
  */
 @Suppress("ModifierParameter")
 @Composable
-fun NowPlayingScreen(onClose: () -> Unit, sharedCover: Modifier, modifier: Modifier = Modifier) {
+fun NowPlayingScreen(
+    onClose: () -> Unit,
+    sharedCover: Modifier,
+    modifier: Modifier = Modifier,
+    presentation: NowPlayingPresentation = NowPlayingPresentation.Overlay,
+) {
     val player = LocalAppContainer.current.playerController
     val playContext by player.playContext.collectAsStateWithLifecycle()
     val currentEntry by player.currentEntry.collectAsStateWithLifecycle()
@@ -145,84 +160,127 @@ fun NowPlayingScreen(onClose: () -> Unit, sharedCover: Modifier, modifier: Modif
     var showQueue by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
+    val isPanel = presentation == NowPlayingPresentation.Panel
+    // Leaving for another page closes the overlay; the panel stays beside that page.
+    val onLeave: () -> Unit = if (isPanel) ({}) else onClose
 
-    Box(
-        modifier = modifier
-            .graphicsLayer {
-                translationY = dismissOffset.value
-                shape = RoundedCornerShape(topStart = PlayerCornerRadius, topEnd = PlayerCornerRadius)
-                clip = true
-            }
-            .fillMaxSize()
-            .drawBehind {
-                drawRect(Brush.verticalGradient(listOf(coverColor, Canvas), endY = size.height * 0.75f))
-                drawRect(Canvas.copy(alpha = 0.35f))
-            }
-            .draggable(
-                orientation = Orientation.Vertical,
-                state = rememberDraggableState { delta ->
-                    scope.launch { dismissOffset.snapTo((dismissOffset.value + delta).coerceAtLeast(0f)) }
-                },
-                onDragStopped = { velocity ->
-                    scope.launch { settleDismissDrag(dismissOffset, velocity, screenHeightPixels, onClose) }
-                },
-            ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp),
-        ) {
-            NowPlayingTopBar(
-                playContext = playContext,
-                onClose = onClose,
-                onMore = { showMore = true },
-            )
-            NowPlayingStage(
-                track = entry.track,
-                isLyricsOpen = showLyrics,
-                tint = { coverColor },
-                modifier = Modifier.weight(1f),
-            ) {
-                NowPlayingCover(
-                    entry = entry,
-                    sharedCover = sharedCover,
-                    canOpenLyrics = !showLyrics,
-                    onOpenLyrics = { showLyrics = true },
-                )
-            }
-            TrackInfoRow(entry = entry, onClose = onClose)
-            Spacer(Modifier.height(8.dp))
-            SeekBar()
-            Spacer(Modifier.height(8.dp))
-            TransportControls()
-            Spacer(Modifier.height(12.dp))
-            NowPlayingBottomRow(
-                track = entry.track,
-                isLyricsOpen = showLyrics,
-                onToggleLyrics = { showLyrics = !showLyrics },
-                onOpenQueue = { showQueue = true },
-                onClosePlayer = onClose,
-            )
-            Spacer(Modifier.height(8.dp))
+    var surface = modifier
+        .graphicsLayer {
+            translationY = dismissOffset.value
+            shape = playerShape(isPanel)
+            clip = true
         }
-    }
-
-    if (showQueue) {
-        QueueSheet(
-            onDismiss = { showQueue = false },
-            onAddSongs = {
-                showQueue = false
-                onClose()
-                navController.openSearchForJam()
+        .fillMaxSize()
+        .drawBehind {
+            drawRect(Brush.verticalGradient(listOf(coverColor, Canvas), endY = size.height * 0.75f))
+            drawRect(Canvas.copy(alpha = 0.35f))
+        }
+    if (!isPanel) {
+        surface = surface.draggable(
+            orientation = Orientation.Vertical,
+            state = rememberDraggableState { delta ->
+                scope.launch { dismissOffset.snapTo((dismissOffset.value + delta).coerceAtLeast(0f)) }
+            },
+            onDragStopped = { velocity ->
+                scope.launch { settleDismissDrag(dismissOffset, velocity, screenHeightPixels, onClose) }
             },
         )
     }
-    if (showMore) {
-        MoreSheet(entry = entry, onDismiss = { showMore = false }, onClose = onClose)
+
+    val playerContent: @Composable ColumnScope.() -> Unit = {
+        NowPlayingTopBar(
+            playContext = playContext,
+            isPanel = isPanel,
+            onClose = onClose,
+            onMore = { showMore = true },
+        )
+        NowPlayingStage(
+            track = entry.track,
+            isLyricsOpen = showLyrics,
+            tint = { coverColor },
+            modifier = Modifier.weight(1f),
+        ) {
+            NowPlayingCover(
+                entry = entry,
+                sharedCover = sharedCover,
+                canOpenLyrics = !showLyrics,
+                onOpenLyrics = { showLyrics = true },
+            )
+        }
+        TrackInfoRow(entry = entry, onLeave = onLeave)
+        Spacer(Modifier.height(8.dp))
+        SeekBar()
+        Spacer(Modifier.height(8.dp))
+        TransportControls()
+        Spacer(Modifier.height(12.dp))
+        NowPlayingBottomRow(
+            track = entry.track,
+            isLyricsOpen = showLyrics,
+            onToggleLyrics = { showLyrics = !showLyrics },
+            onOpenQueue = { showQueue = true },
+            onClosePlayer = onLeave,
+        )
+        Spacer(Modifier.height(8.dp))
     }
+
+    val onAddSongs = {
+        showQueue = false
+        onLeave()
+        navController.openSearchForJam()
+    }
+
+    BoxWithConstraints(modifier = surface) {
+        if (isPanel && showQueue) {
+            BackHandler { showQueue = false }
+            QueueContent(
+                onDismiss = { showQueue = false },
+                onAddSongs = onAddSongs,
+                onBack = { showQueue = false },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(top = 8.dp),
+            )
+        } else if (isPanel) {
+            // The player fills the panel's first screen; the cards follow when it is scrolled.
+            val playerHeight = maxHeight
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp),
+            ) {
+                Column(modifier = Modifier.height(playerHeight), content = playerContent)
+                PlayerPanelCards(track = entry.track, coverColor = coverColor, onOpenQueue = { showQueue = true })
+                Spacer(Modifier.height(24.dp))
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp),
+                content = playerContent,
+            )
+        }
+    }
+
+    if (showQueue && !isPanel) {
+        QueueSheet(onDismiss = { showQueue = false }, onAddSongs = onAddSongs)
+    }
+    if (showMore) {
+        MoreSheet(entry = entry, onDismiss = { showMore = false }, onLeave = onLeave)
+    }
+}
+
+private val PanelCornerRadius = 24.dp
+
+private fun playerShape(isPanel: Boolean): RoundedCornerShape {
+    if (isPanel) {
+        return RoundedCornerShape(PanelCornerRadius)
+    }
+    return RoundedCornerShape(topStart = PlayerCornerRadius, topEnd = PlayerCornerRadius)
 }
 
 // Closing keeps the dragged offset so the exit slide continues from where the finger left off.
@@ -241,38 +299,36 @@ private suspend fun settleDismissDrag(
 }
 
 @Composable
-private fun MoreSheet(entry: QueueEntry, onDismiss: () -> Unit, onClose: () -> Unit) {
+private fun MoreSheet(entry: QueueEntry, onDismiss: () -> Unit, onLeave: () -> Unit) {
     val navController = LocalNavController.current
     TrackActionSheet(
         track = entry.track,
         kind = entry.kind,
         onDismiss = onDismiss,
         onOpenAlbum = { album ->
-            onClose()
+            onLeave()
             navController.openAlbum(album.id)
         },
         onOpenArtist = { artist ->
-            onClose()
+            onLeave()
             navController.openArtist(artist.id)
         },
         onOpenRabbitHole = { artist ->
-            onClose()
+            onLeave()
             navController.openRabbitHole(artist.id)
         },
     )
 }
 
 @Composable
-private fun NowPlayingTopBar(playContext: String, onClose: () -> Unit, onMore: () -> Unit) {
+private fun NowPlayingTopBar(playContext: String, isPanel: Boolean, onClose: () -> Unit, onMore: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onClose) {
-            Icon(DriftIcons.ChevronDown.outline, contentDescription = "Close player")
-        }
+        CloseButton(isPanel = isPanel, onClose = onClose)
         // Balances the data saver button on the right, so the title stays centred.
         Spacer(Modifier.size(48.dp))
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -293,6 +349,17 @@ private fun NowPlayingTopBar(playContext: String, onClose: () -> Unit, onMore: (
         IconButton(onClick = onMore) {
             Icon(DriftIcons.More.outline, contentDescription = "More")
         }
+    }
+}
+
+@Composable
+private fun CloseButton(isPanel: Boolean, onClose: () -> Unit) {
+    IconButton(onClick = onClose) {
+        if (isPanel) {
+            Icon(DriftIcons.SidePanel.outline, contentDescription = "Hide player panel")
+            return@IconButton
+        }
+        Icon(DriftIcons.ChevronDown.outline, contentDescription = "Close player")
     }
 }
 
@@ -336,7 +403,7 @@ private fun NowPlayingCover(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TrackInfoRow(entry: QueueEntry, onClose: () -> Unit) {
+private fun TrackInfoRow(entry: QueueEntry, onLeave: () -> Unit) {
     val navController = LocalNavController.current
 
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -350,7 +417,7 @@ private fun TrackInfoRow(entry: QueueEntry, onClose: () -> Unit) {
             ArtistLinks(
                 artists = entry.track.artists,
                 onOpenArtist = { artist ->
-                    onClose()
+                    onLeave()
                     navController.openArtist(artist.id)
                 },
             )

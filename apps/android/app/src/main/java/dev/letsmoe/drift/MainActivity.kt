@@ -2,6 +2,7 @@ package dev.letsmoe.drift
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +21,8 @@ import dev.letsmoe.drift.ui.player.rememberPlaybackAccent
 import dev.letsmoe.drift.ui.theme.DriftAppTheme
 import kotlinx.coroutines.launch
 
+private const val TABLET_SMALLEST_WIDTH_DP = 600
+
 class MainActivity : ComponentActivity() {
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -27,6 +30,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        keepPhonesUpright()
         preferHighestRefreshRate()
         val container = (application as DriftApplication).container
         setContent {
@@ -62,6 +66,14 @@ class MainActivity : ComponentActivity() {
         val link = intent?.data?.toString()
         if (link != null) {
             container.jamController.offerInvite(link)
+        }
+    }
+
+    // Phones are laid out for portrait only; tablets and unfolded foldables turn freely and get the
+    // wide layout in landscape.
+    private fun keepPhonesUpright() {
+        if (resources.configuration.smallestScreenWidthDp < TABLET_SMALLEST_WIDTH_DP) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
     }
 
