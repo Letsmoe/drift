@@ -3,12 +3,14 @@ package dev.letsmoe.drift.ui.screens.artist
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,34 +68,55 @@ fun ArtistScreen(artistId: String, modifier: Modifier = Modifier) {
 @Composable
 private fun ArtistContent(artistId: String, page: ArtistPage, modifier: Modifier) {
     val listState = rememberLazyListState()
-    val context = "artist:$artistId"
-    val openItem = rememberItemOpener(context)
     var showMorePopular by rememberSaveable { mutableStateOf(false) }
     EnsureRatings(page.topSongs)
 
-    DetailScaffold(
-        title = page.name,
-        listState = listState,
-        modifier = modifier,
-        titleScrollThreshold = ArtistHeroHeight - 120.dp,
-    ) {
-        LazyColumn(state = listState, contentPadding = detailListPadding()) {
-            item { ArtistHero(name = page.name, thumbnails = page.thumbnails) }
-            item { ArtistActions(artistId = artistId, page = page, context = context) }
-            popularSection(
+    BoxWithConstraints(modifier = modifier) {
+        val pageWidth = maxWidth
+        val heroHeight = artistHeroHeight(pageWidth = pageWidth, pageHeight = maxHeight)
+        DetailScaffold(
+            title = page.name,
+            listState = listState,
+            titleScrollThreshold = heroHeight - 120.dp,
+        ) {
+            ArtistList(
+                artistId = artistId,
                 page = page,
-                context = context,
-                showMore = showMorePopular,
+                listState = listState,
+                hero = { ArtistHero(name = page.name, thumbnails = page.thumbnails, height = heroHeight, width = pageWidth) },
+                showMorePopular = showMorePopular,
                 onToggleShowMore = { showMorePopular = !showMorePopular },
             )
-            for (shelf in page.shelves) {
-                if (shelf.items.isNotEmpty()) {
-                    item { ShelfRow(shelf = shelf, onItemClick = openItem, modifier = Modifier.padding(top = 16.dp)) }
-                }
-            }
-            if (page.description.isNotEmpty()) {
-                item { AboutCard(page = page) }
-            }
+        }
+    }
+}
+
+@Composable
+private fun ArtistList(
+    artistId: String,
+    page: ArtistPage,
+    listState: LazyListState,
+    hero: @Composable () -> Unit,
+    showMorePopular: Boolean,
+    onToggleShowMore: () -> Unit,
+) {
+    val context = "artist:$artistId"
+    val openItem = rememberItemOpener(context)
+    val shelves = page.shelves.filter { shelf -> shelf.items.isNotEmpty() }
+    LazyColumn(state = listState, contentPadding = detailListPadding()) {
+        item { hero() }
+        item { ArtistActions(artistId = artistId, page = page, context = context) }
+        popularSection(
+            page = page,
+            context = context,
+            showMore = showMorePopular,
+            onToggleShowMore = onToggleShowMore,
+        )
+        for (shelf in shelves) {
+            item { ShelfRow(shelf = shelf, onItemClick = openItem, modifier = Modifier.padding(top = 16.dp)) }
+        }
+        if (page.description.isNotEmpty()) {
+            item { AboutCard(page = page) }
         }
     }
 }

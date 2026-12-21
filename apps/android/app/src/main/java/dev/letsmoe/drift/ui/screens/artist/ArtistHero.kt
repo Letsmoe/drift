@@ -15,20 +15,42 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.letsmoe.drift.core.model.Thumbnail
 import dev.letsmoe.drift.ui.components.CoverFill
 
 val ArtistHeroHeight = 360.dp
-private const val HERO_REQUEST_WIDTH_DP = 480
+private val HeroRequestMinWidth = 480.dp
+private val WidePageMinWidth = 600.dp
+private val WideHeroMinHeight = 240.dp
+private const val WIDE_HERO_HEIGHT_FRACTION = 0.45f
+
+/**
+ * How tall the artist image is on a page of the given size. On a phone it is about square; on a
+ * wide page (a tablet, or the pane beside the player) a square would fill the screen, so it
+ * becomes a banner of part of the page's height.
+ */
+fun artistHeroHeight(pageWidth: Dp, pageHeight: Dp): Dp {
+    if (pageWidth < WidePageMinWidth) {
+        return ArtistHeroHeight
+    }
+    return (pageHeight * WIDE_HERO_HEIGHT_FRACTION).coerceIn(WideHeroMinHeight, ArtistHeroHeight)
+}
 
 /** Full-bleed artist image fading into the background, with the name bottom-left. */
 @Composable
-fun ArtistHero(name: String, thumbnails: List<Thumbnail>, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxWidth().height(ArtistHeroHeight)) {
+fun ArtistHero(
+    name: String,
+    thumbnails: List<Thumbnail>,
+    height: Dp,
+    width: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.fillMaxWidth().height(height)) {
         CoverFill(
             thumbnails = thumbnails,
-            requestSize = HERO_REQUEST_WIDTH_DP.dp,
+            requestSize = width.coerceAtLeast(HeroRequestMinWidth),
             modifier = Modifier.fillMaxSize(),
             shape = RoundedCornerShape(0.dp),
         )
