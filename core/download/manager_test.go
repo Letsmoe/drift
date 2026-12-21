@@ -22,9 +22,8 @@ func TestDownloadsTrackAndExposesLocalFiles(t *testing.T) {
 	if !found {
 		t.Fatal("no local audio for a finished download")
 	}
-	contents, err := os.ReadFile(audio.Path)
-	if err != nil || !bytes.Equal(contents, audioPayload) {
-		t.Errorf("stored audio differs from the stream (err %v)", err)
+	if !bytes.Equal(readLocal(t, audio), audioPayload) || audio.Size != int64(len(audioPayload)) {
+		t.Errorf("stored audio differs from the stream")
 	}
 	if audio.MimeType != `audio/webm; codecs="opus"` {
 		t.Errorf("mime type = %q", audio.MimeType)
@@ -84,9 +83,8 @@ func TestResumesAnInterruptedTransferFromThePartialFile(t *testing.T) {
 	waitForState(t, manager, "abc", StateDone)
 
 	audio, _ := manager.AudioFile("abc")
-	contents, err := os.ReadFile(audio.Path)
-	if err != nil || !bytes.Equal(contents, audioPayload) {
-		t.Fatalf("resumed file differs from the stream (err %v)", err)
+	if !bytes.Equal(readLocal(t, audio), audioPayload) {
+		t.Fatalf("resumed file differs from the stream")
 	}
 	ranges := fixture.cdn.recordedRanges()
 	if len(ranges) != 2 || ranges[0] != "bytes=0-" || ranges[1] == "bytes=0-" {

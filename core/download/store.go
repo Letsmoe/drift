@@ -18,13 +18,15 @@ type executor interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-const itemColumns = `video_id, track, kind, state, explicit, file_path, cover_path, format, size_bytes, error, downloaded_at`
+const itemColumns = `video_id, track, kind, state, explicit, file_path, cover_path, format, size_bytes, error, downloaded_at, storage`
 
 // storedDownload is one download row.
 type storedDownload struct {
-	item      Item
-	state     State
+	item  Item
+	state State
+	// filePath is the audio's location inside the storage named by place.
 	filePath  string
+	place     Place
 	coverPath string
 	errorText string
 }
@@ -97,10 +99,10 @@ func (manager *Manager) loadDownloads(ctx context.Context, where string, args ..
 
 func (manager *Manager) scanDownload(row interface{ Scan(dest ...any) error }) (storedDownload, error) {
 	var stored storedDownload
-	var trackJSON, kind, state, downloadedAt string
+	var trackJSON, kind, state, downloadedAt, place string
 	var explicit int
 	err := row.Scan(&stored.item.Status.VideoID, &trackJSON, &kind, &state, &explicit, &stored.filePath,
-		&stored.coverPath, &stored.item.Format, &stored.item.SizeBytes, &stored.errorText, &downloadedAt)
+		&stored.coverPath, &stored.item.Format, &stored.item.SizeBytes, &stored.errorText, &downloadedAt, &place)
 	if err != nil {
 		return storedDownload{}, fmt.Errorf("download: scan: %w", err)
 	}
@@ -111,6 +113,7 @@ func (manager *Manager) scanDownload(row interface{ Scan(dest ...any) error }) (
 	stored.item.Kind = music.ItemKind(kind)
 	stored.item.Explicit = explicit == 1
 	stored.state = State(state)
+	stored.place = Place(place)
 	stored.item.DownloadedAt = parseOptionalTime(downloadedAt)
 	manager.fillStatus(&stored)
 	manager.attachCover(&stored)
@@ -145,8 +148,8 @@ func (manager *Manager) markState(ctx context.Context, videoID string, from, to 
 // removed meanwhile, in which case the caller deletes the files.
 func (manager *Manager) markDone(ctx context.Context, videoID string, file finishedFiles) (bool, error) {
 	result, err := manager.db.ExecContext(ctx, `UPDATE download SET state = 'done', file_path = ?, cover_path = ?,
-		format = ?, size_bytes = ?, error = '', downloaded_at = ? WHERE video_id = ?`,
-		file.audioPath, file.coverPath, file.mimeType, file.sizeBytes, library.FormatTime(manager.now()), videoID)
+		format = ?, size_bytes = ?, error = '', downloaded_at = ?, storage = ? WHERE video_id = ?`,
+		file.audioPath, file.coverPath, file.mimeType, file.sizeBytes, library.FormatTime(manager.now()), string(file.place), videoID)
 	if err != nil {
 		return false, fmt.Errorf("download: mark %s done: %w", videoID, err)
 	}
@@ -165,12 +168,17 @@ func (manager *Manager) markFailed(ctx context.Context, videoID, message string)
 	return nil
 }
 
-// finishedFiles describes what a completed download left on disk.
+// finishedFiles describes what a completed download left behind.
 type finishedFiles struct {
+	// audioPath is the audio's location inside the storage named by place.
 	audioPath string
-	coverPath string
-	mimeType  string
-	sizeBytes int64
+	place     Place
+	// stagedPath is the complete file as downloaded, which stays until the row is
+	// written and goes when the audio was kept somewhere else.
+	stagedPath string
+	coverPath  string
+	mimeType   string
+	sizeBytes  int64
 }
 
 // oldestQueued returns the next download to run. It must not take manager.mutex.

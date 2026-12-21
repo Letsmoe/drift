@@ -1,9 +1,11 @@
 package stream
 
 import (
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -20,23 +22,45 @@ func (files fakeLocalFiles) CoverFile(videoID string) (LocalFile, bool) {
 	return files.cover, videoID == "video"
 }
 
-func writeLocalFile(t *testing.T, name, contents string) string {
+func writeLocalFile(t *testing.T, name, contents, mimeType string) LocalFile {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), name)
 	err := os.WriteFile(path, []byte(contents), 0o600)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return path
+	file, err := LocalPath(path, mimeType)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return file
 }
+
+func TestProxyServesStoredAudioThatIsNotAPath(t *testing.T) {
+	proxy, _ := newTestProxy("http://unused.invalid")
+	proxy.SetLocalFiles(fakeLocalFiles{audio: LocalFile{
+		MimeType: "audio/ogg",
+		Size:     11,
+		Open: func() (io.ReadSeekCloser, error) {
+			return nopSeekCloser{Reader: strings.NewReader("local-audio")}, nil
+		},
+	}})
+
+	response := requestRange(t, proxy, "bytes=6-10")
+
+	if response.statusCode != http.StatusPartialContent || response.body != "audio" {
+		t.Errorf("got %d %q, want 206 \"audio\"", response.statusCode, response.body)
+	}
+}
+
+type nopSeekCloser struct{ *strings.Reader }
+
+func (nopSeekCloser) Close() error { return nil }
 
 func TestProxyServesDownloadedAudioWithoutTheCDN(t *testing.T) {
 	cdn := newFakeCDN(t, 0)
 	proxy, players := newTestProxy(cdn.URL)
-	proxy.SetLocalFiles(fakeLocalFiles{audio: LocalFile{
-		Path:     writeLocalFile(t, "video.webm", "local-audio"),
-		MimeType: "audio/webm",
-	}})
+	proxy.SetLocalFiles(fakeLocalFiles{audio: writeLocalFile(t, "video.webm", "local-audio", "audio/webm")})
 
 	response := requestRange(t, proxy, "bytes=6-10")
 
@@ -65,10 +89,7 @@ func TestProxyFallsBackToCDNForOtherVideos(t *testing.T) {
 
 func TestProxyServesCover(t *testing.T) {
 	proxy, _ := newTestProxy("http://unused.invalid")
-	proxy.SetLocalFiles(fakeLocalFiles{cover: LocalFile{
-		Path:     writeLocalFile(t, "video.jpg", "jpeg-bytes"),
-		MimeType: "image/jpeg",
-	}})
+	proxy.SetLocalFiles(fakeLocalFiles{cover: writeLocalFile(t, "video.jpg", "jpeg-bytes", "image/jpeg")})
 
 	response := requestPath(t, proxy, CoverPath("video"))
 

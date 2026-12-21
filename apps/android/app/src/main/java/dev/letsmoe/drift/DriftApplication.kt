@@ -2,6 +2,7 @@ package dev.letsmoe.drift
 
 import android.app.Application
 import android.content.Context
+import android.os.Build
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -13,9 +14,11 @@ import dev.letsmoe.drift.importing.platform.ContentResolverImportFileStore
 import dev.letsmoe.drift.importing.platform.ServiceImportKeepAlive
 import dev.letsmoe.drift.importing.platform.WebViewYouTubeSession
 import dev.letsmoe.drift.discover.PreviewPlayer
+import dev.letsmoe.drift.downloads.DownloadLocationState
 import dev.letsmoe.drift.downloads.DownloadNetworkPolicy
 import dev.letsmoe.drift.downloads.DownloadsState
 import dev.letsmoe.drift.downloads.platform.ConnectivityNetworkMonitor
+import dev.letsmoe.drift.downloads.platform.MediaStoreDownloadVolume
 import dev.letsmoe.drift.jam.JamController
 import dev.letsmoe.drift.jam.JamKeepAliveWatcher
 import dev.letsmoe.drift.jam.platform.NsdJamNetwork
@@ -83,6 +86,7 @@ class AppContainer(context: Context) {
     val trackGains = TrackGains(core)
     val sharedEqualizer = SharedEqualizer()
     val downloadsState = DownloadsState(core, applicationScope)
+    val downloadLocationState = DownloadLocationState(core, applicationScope)
     val downloadNetworkPolicy = DownloadNetworkPolicy(
         core = core,
         downloadOnlyOnWifi = settings.downloadOnlyOnWifi,
@@ -107,6 +111,7 @@ class AppContainer(context: Context) {
     )
 
     init {
+        offerSharedMusicFolder(context)
         jamKeepAliveWatcher.start()
         lyricsPrefetcher.start()
         keepDownloadLyricsInLineWithSetting()
@@ -117,6 +122,15 @@ class AppContainer(context: Context) {
             isPlaying = playerController.isPlaying,
             positionMs = playerController.positionMs,
         )
+    }
+
+    // MediaStore lets an app write to a folder under Music with no storage permission from Android 10.
+    // Before that the setting is not offered and downloads stay private.
+    private fun offerSharedMusicFolder(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return
+        }
+        core.useDownloadVolume(MediaStoreDownloadVolume(context.contentResolver))
     }
 
     // Downloads read lyrics too, and ask LRCLIB only while the setting allows it.

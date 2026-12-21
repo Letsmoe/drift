@@ -148,6 +148,31 @@ data class DownloadUpdate(
     val summary: DownloadSummary = DownloadSummary(),
 )
 
+/** Where the audio of finished downloads is kept; [wireName] is the core's place. */
+@Serializable
+enum class DownloadPlace(val wireName: String) {
+    /** The app's own folder, which no other app can reach. */
+    @SerialName("private")
+    Private("private"),
+
+    /** The shared Music folder, as tagged files that other apps can play. */
+    @SerialName("public")
+    Public("public"),
+}
+
+/** Where downloads are kept and how far a move to another place has come. */
+@Serializable
+data class DownloadLocationStatus(
+    val place: DownloadPlace = DownloadPlace.Private,
+    /** True when the device can keep downloads in the Music folder. */
+    val publicAvailable: Boolean = false,
+    val moving: Boolean = false,
+    /** Finished downloads that are not in [place] yet. */
+    val remaining: Int = 0,
+    /** The last failure of a move; empty when there was none. */
+    val error: String = "",
+)
+
 /** Storage taken by finished downloads. */
 @Serializable
 data class StorageUsage(

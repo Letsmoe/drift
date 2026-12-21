@@ -7,6 +7,8 @@ import dev.letsmoe.drift.core.model.CoverColors
 import dev.letsmoe.drift.core.model.DiscoverItem
 import dev.letsmoe.drift.core.model.DownloadCollection
 import dev.letsmoe.drift.core.model.DownloadItem
+import dev.letsmoe.drift.core.model.DownloadLocationStatus
+import dev.letsmoe.drift.core.model.DownloadPlace
 import dev.letsmoe.drift.core.model.DownloadStatus
 import dev.letsmoe.drift.core.model.DownloadSummary
 import dev.letsmoe.drift.core.model.DownloadUpdate
@@ -62,6 +64,7 @@ import dev.letsmoe.drift.core.model.Vibe
 import dev.letsmoe.drift.core.model.VibeMix
 import dev.letsmoe.drift.core.model.YouTubeAccountStatus
 import dev.letsmoe.drift.mobile.DownloadListener
+import dev.letsmoe.drift.mobile.DownloadVolume
 import dev.letsmoe.drift.mobile.ImportListener
 import dev.letsmoe.drift.jam.JamNetwork
 import dev.letsmoe.drift.jam.NearbyJamListener
@@ -683,6 +686,22 @@ class DriftCore(dataDirectory: String) {
     suspend fun downloadSummary(): DownloadSummary = call { DriftJson.decodeFromString(core.downloadSummary()) }
 
     suspend fun storageUsage(): StorageUsage = call { DriftJson.decodeFromString(core.storageUsage()) }
+
+    /**
+     * Hands the core the shared Music folder, or null when the device has none. Call it once at
+     * startup: downloads meant for the Music folder wait until it is there.
+     */
+    fun useDownloadVolume(volume: DownloadVolume?) {
+        core.setDownloadVolume(volume)
+    }
+
+    suspend fun downloadLocation(): DownloadLocationStatus =
+        call { DriftJson.decodeFromString(core.downloadLocation()) }
+
+    /** Keeps new downloads in [place] and moves the finished ones there in the background. */
+    suspend fun setDownloadLocation(place: DownloadPlace) {
+        call { core.setDownloadLocation(place.wireName) }
+    }
 
     /** On, the most played songs and newest likes are downloaded within the limit; off, their files go. */
     suspend fun setSmartDownloads(enabled: Boolean) {

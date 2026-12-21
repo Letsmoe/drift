@@ -34,6 +34,11 @@ type fakeCDN struct {
 	// breakFirst cuts the first response after breakAfter bytes.
 	breakFirst bool
 	breakAfter int
+	// payload replaces audioPayload as the audio of every video; set it before the first download.
+	payload []byte
+	// coverBytes replaces the fake cover; set it before the first download.
+	coverBytes []byte
+	coverType  string
 
 	mutex  sync.Mutex
 	ranges []string
@@ -52,8 +57,7 @@ func newFakeCDN(t *testing.T) *fakeCDN {
 
 func (cdn *fakeCDN) serve(writer http.ResponseWriter, request *http.Request) {
 	if strings.HasPrefix(request.URL.Path, "/cover") {
-		writer.Header().Set("Content-Type", "image/jpeg")
-		_, _ = writer.Write([]byte("cover-bytes"))
+		cdn.serveCover(writer)
 		return
 	}
 	cdn.recordRange(request.Header.Get("Range"))
@@ -65,10 +69,14 @@ func (cdn *fakeCDN) serve(writer http.ResponseWriter, request *http.Request) {
 	}
 	var first int
 	_, _ = fmt.Sscanf(request.Header.Get("Range"), "bytes=%d-", &first)
-	body := audioPayload[first:]
+	payload := audioPayload
+	if cdn.payload != nil {
+		payload = cdn.payload
+	}
+	body := payload[first:]
 	writer.Header().Set("Content-Type", "audio/webm")
 	writer.Header().Set("Content-Length", strconv.Itoa(len(body)))
-	writer.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", first, len(audioPayload)-1, len(audioPayload)))
+	writer.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", first, len(payload)-1, len(payload)))
 	writer.WriteHeader(http.StatusPartialContent)
 	if cdn.breakFirst && cdn.broken.CompareAndSwap(false, true) {
 		_, _ = writer.Write(body[:cdn.breakAfter])
@@ -76,6 +84,16 @@ func (cdn *fakeCDN) serve(writer http.ResponseWriter, request *http.Request) {
 		panic(http.ErrAbortHandler)
 	}
 	_, _ = writer.Write(body)
+}
+
+func (cdn *fakeCDN) serveCover(writer http.ResponseWriter) {
+	if cdn.coverBytes == nil {
+		writer.Header().Set("Content-Type", "image/jpeg")
+		_, _ = writer.Write([]byte("cover-bytes"))
+		return
+	}
+	writer.Header().Set("Content-Type", cdn.coverType)
+	_, _ = writer.Write(cdn.coverBytes)
 }
 
 func (cdn *fakeCDN) recordQuality(quality string) {
@@ -105,6 +123,8 @@ func (cdn *fakeCDN) recordedRanges() []string {
 // fakeResolver points every video at the fake CDN; Invalidate moves to a new URL generation.
 type fakeResolver struct {
 	cdnURL string
+	// mimeType replaces the default WebM Opus; set it before the first download.
+	mimeType string
 
 	mutex       sync.Mutex
 	generation  int
@@ -114,10 +134,14 @@ type fakeResolver struct {
 func (resolver *fakeResolver) ResolveBest(_ context.Context, videoID string) (stream.Stream, error) {
 	resolver.mutex.Lock()
 	defer resolver.mutex.Unlock()
+	mimeType := resolver.mimeType
+	if mimeType == "" {
+		mimeType = `audio/webm; codecs="opus"`
+	}
 	return stream.Stream{
 		VideoID:  videoID,
 		URL:      fmt.Sprintf("%s/audio/%s?g=%d", resolver.cdnURL, videoID, resolver.generation),
-		MimeType: `audio/webm; codecs="opus"`,
+		MimeType: mimeType,
 	}, nil
 }
 
