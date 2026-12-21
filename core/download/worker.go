@@ -36,7 +36,7 @@ func (manager *Manager) startQueued() {
 func (manager *Manager) claimNext() (claim, bool) {
 	manager.mutex.Lock()
 	defer manager.mutex.Unlock()
-	if manager.paused || !manager.allowed || len(manager.active) >= manager.concurrency {
+	if manager.paused || !manager.allowed || len(manager.active) >= manager.concurrency || !manager.storageReady() {
 		return claim{}, false
 	}
 	videoID, found, err := manager.oldestQueued()
@@ -109,8 +109,14 @@ func (manager *Manager) recordFinished(ctx context.Context, videoID string, file
 		return err
 	}
 	if !stillWanted {
-		removeFiles(files.audioPath, files.coverPath)
+		manager.removeAudio(files.place, files.audioPath)
+		removeFiles(files.stagedPath, files.coverPath)
+		return nil
 	}
+	if files.stagedPath != files.audioPath {
+		removeFiles(files.stagedPath)
+	}
+	manager.startMove()
 	return nil
 }
 

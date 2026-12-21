@@ -3,7 +3,6 @@ package mobile
 import (
 	"context"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -20,9 +19,8 @@ import (
 func (core *Core) jamAudioProbe(ctx context.Context, videoID string) (jam.AudioIdentity, error) {
 	if core.downloads != nil {
 		file, found := core.downloads.AudioFile(videoID)
-		info, statErr := os.Stat(file.Path)
-		if found && statErr == nil {
-			return jam.AudioIdentity{MimeType: containerOf(file.MimeType), ContentLength: info.Size()}, nil
+		if found && canOpen(file) {
+			return jam.AudioIdentity{MimeType: containerOf(file.MimeType), ContentLength: file.Size}, nil
 		}
 	}
 	// The party ignores data saver, so every phone picks from the best formats.
@@ -35,6 +33,16 @@ func (core *Core) jamAudioProbe(ctx context.Context, videoID string) (jam.AudioI
 		Bitrate:       resolved.Bitrate,
 		ContentLength: resolved.ContentLength,
 	}, nil
+}
+
+// canOpen is false for a downloaded file that has gone from its storage.
+func canOpen(file stream.LocalFile) bool {
+	opened, err := file.Open()
+	if err != nil {
+		return false
+	}
+	_ = opened.Close()
+	return true
 }
 
 // containerOf drops the codec parameters of a MIME type: `audio/webm; codecs="opus"` is `audio/webm`.

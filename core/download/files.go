@@ -10,6 +10,8 @@ import (
 var audioExtensions = map[string]string{
 	"audio/webm": ".webm",
 	"audio/mp4":  ".m4a",
+	// Opus remuxed from WebM for the public folder; moved back, it keeps this container.
+	"audio/ogg": ".opus",
 }
 
 var coverExtensions = map[string]string{
@@ -28,12 +30,16 @@ func mediaType(contentType string) string {
 	return parsed
 }
 
-func (manager *Manager) audioPath(videoID, mimeType string) string {
+func audioExtension(mimeType string) string {
 	extension, known := audioExtensions[mediaType(mimeType)]
 	if !known {
-		extension = ".audio"
+		return ".audio"
 	}
-	return filepath.Join(manager.directory, videoID+extension)
+	return extension
+}
+
+func (manager *Manager) audioPath(videoID, mimeType string) string {
+	return filepath.Join(manager.directory, videoID+audioExtension(mimeType))
 }
 
 func (manager *Manager) coverPath(videoID, contentType string) string {

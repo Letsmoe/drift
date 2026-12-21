@@ -30,19 +30,16 @@ type audioFile struct {
 	size     int64
 }
 
-// fetchTrack downloads the audio and, best effort, the cover and the lyrics.
+// fetchTrack downloads the audio and, best effort, the cover and the lyrics,
+// then hands the audio to the storage the user chose.
 func (manager *Manager) fetchTrack(ctx context.Context, videoID string) (finishedFiles, error) {
 	audio, err := manager.fetchAudio(ctx, videoID)
 	if err != nil {
 		return finishedFiles{}, err
 	}
 	manager.fetchLyricsQuietly(ctx, videoID)
-	return finishedFiles{
-		audioPath: audio.path,
-		mimeType:  audio.mimeType,
-		sizeBytes: audio.size,
-		coverPath: manager.fetchCoverQuietly(ctx, videoID),
-	}, nil
+	coverPath := manager.fetchCoverQuietly(ctx, videoID)
+	return manager.keepAudio(ctx, videoID, audio, coverPath)
 }
 
 // fetchAudio retries once with a fresh URL when the CDN rejects the cached one.

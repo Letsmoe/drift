@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 
 	"github.com/letsmoe/drift/core/music"
 	"github.com/letsmoe/drift/core/stream"
@@ -71,9 +72,13 @@ func (manager *Manager) DeleteAll(ctx context.Context) error {
 
 func (manager *Manager) deleteDownload(ctx context.Context, videoID string) error {
 	manager.cancelActive(videoID, errRemoved)
+	audio, hadAudio := manager.findAudio(videoID)
 	_, err := manager.db.ExecContext(ctx, `DELETE FROM download WHERE video_id = ?`, videoID)
 	if err != nil {
 		return fmt.Errorf("download: delete %s: %w", videoID, err)
+	}
+	if hadAudio {
+		manager.removeAudio(audio.place, audio.location)
 	}
 	removeDownloadFiles(manager.directory, videoID)
 	manager.clearProgress(videoID)
@@ -128,14 +133,18 @@ func (manager *Manager) StorageUsage(ctx context.Context) (Usage, error) {
 
 // AudioFile implements stream.LocalFiles: the finished download of videoID.
 func (manager *Manager) AudioFile(videoID string) (stream.LocalFile, bool) {
-	var path, format string
-	err := manager.db.QueryRowContext(context.Background(),
-		`SELECT file_path, format FROM download WHERE video_id = ? AND state = 'done'`, videoID).Scan(&path, &format)
-	if err != nil {
-		logUnexpected(manager, err)
+	audio, found := manager.findAudio(videoID)
+	if !found {
 		return stream.LocalFile{}, false
 	}
-	return stream.LocalFile{Path: path, MimeType: format}, path != ""
+	_, available := manager.storageFor(audio.place)
+	if !available {
+		return stream.LocalFile{}, false
+	}
+	open := func() (io.ReadSeekCloser, error) {
+		return manager.openAudio(videoID, audio)
+	}
+	return stream.LocalFile{MimeType: audio.mimeType, Size: audio.sizeBytes, Open: open}, true
 }
 
 // CoverFile implements stream.LocalFiles: the downloaded cover of videoID.
@@ -147,7 +156,8 @@ func (manager *Manager) CoverFile(videoID string) (stream.LocalFile, bool) {
 		logUnexpected(manager, err)
 		return stream.LocalFile{}, false
 	}
-	return stream.LocalFile{Path: path, MimeType: coverMimeType(path)}, true
+	file, err := stream.LocalPath(path, coverMimeType(path))
+	return file, err == nil
 }
 
 func logUnexpected(manager *Manager, err error) {

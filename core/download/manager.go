@@ -74,6 +74,17 @@ type Manager struct {
 	// syncMutex serializes collection syncs, which read, diff and rewrite membership.
 	syncMutex sync.Mutex
 
+	// private keeps audio in the downloads directory; public exists once the
+	// platform has supplied a shared folder (SetPublicVolume).
+	private      Storage
+	storageMutex sync.Mutex
+	public       Storage
+
+	// moveMutex guards the state of the background move between places.
+	moveMutex   sync.Mutex
+	moving      bool
+	moveFailure string
+
 	mutex   sync.Mutex
 	paused  bool
 	allowed bool
@@ -155,6 +166,7 @@ func New(lib *library.Library, resolver Resolver, directory string, options ...O
 		db:           lib.DB(),
 		resolver:     resolver,
 		directory:    directory,
+		private:      privateStorage{directory: directory},
 		httpClient:   &http.Client{},
 		logger:       slog.New(slog.DiscardHandler),
 		now:          time.Now,
