@@ -68,6 +68,8 @@ type Resolver struct {
 	cacheMutex     sync.Mutex
 	cache          map[cacheKey]Stream
 	loudnessMemory LoudnessMemory
+
+	unavailableMemory UnavailableMemory
 }
 
 // ResolverOption configures a Resolver.
@@ -145,10 +147,12 @@ func (resolver *Resolver) resolveQuality(ctx context.Context, videoID string, wa
 		if err == nil {
 			resolver.store(stream, wanted)
 			resolver.rememberLoudness(ctx, stream)
+			resolver.clearUnavailable(ctx, videoID)
 			return stream, nil
 		}
 		failures = append(failures, err)
 	}
+	resolver.noteUnavailable(ctx, videoID, failures)
 	return Stream{}, fmt.Errorf("resolve %s: %w", videoID, errors.Join(failures...))
 }
 
