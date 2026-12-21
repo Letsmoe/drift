@@ -317,13 +317,12 @@ export class Player {
 
 	// A region lock does not pass, so there is nothing to retry: say why and move on.
 	async #skipUnavailable(entry: QueueEntry): Promise<void> {
-		const message = `${entry.track.title}: ${unavailableMessage}`;
 		this.fail(unavailableMessage);
 		if (this.#failedSkips >= maximumFailedSkips) {
 			return;
 		}
 		this.#failedSkips += 1;
-		toast.show(message);
+		toast.show(`${entry.track.title} is not available in your country.`);
 		await this.next();
 	}
 
