@@ -82,7 +82,7 @@ func TestPublicStorageRemuxesWebMIntoTaggedOpusUnderArtistAndAlbum(t *testing.T)
 	if !bytes.HasPrefix(content, []byte("OggS")) || !bytes.Contains(content, []byte("OpusTags")) {
 		t.Error("the stored file is not Ogg Opus with tags")
 	}
-	if !bytes.Contains(content, []byte("TITLE=Ray Of Sun")) || !bytes.Contains(content, []byte("ARTIST=Dimension")) {
+	if !bytes.Contains(content, []byte("TITLE=Ray Of Sun")) || !bytes.Contains(content, []byte("ARTIST=Sub Focus, Dimension")) {
 		t.Error("title and artists are not in the file's comments")
 	}
 	if stored.SizeBytes != int64(len(content)) || mediaType(stored.MimeType) != "audio/ogg" {

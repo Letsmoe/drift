@@ -207,8 +207,8 @@ func TestWebMToOpusWritesVorbisComments(t *testing.T) {
 	if comments["TITLE"][0] != "Ray Of Sun" || comments["ALBUM"][0] != "Portals" {
 		t.Errorf("title and album = %v, %v", comments["TITLE"], comments["ALBUM"])
 	}
-	if len(comments["ARTIST"]) != 2 || comments["ARTIST"][1] != "Dimension" {
-		t.Errorf("artists = %v, want one ARTIST per artist", comments["ARTIST"])
+	if len(comments["ARTIST"]) != 1 || comments["ARTIST"][0] != "Sub Focus, Dimension" {
+		t.Errorf("artists = %v, want one field with every artist", comments["ARTIST"])
 	}
 	if comments["ALBUMARTIST"][0] != "Sub Focus" {
 		t.Errorf("album artist = %v, want the first artist", comments["ALBUMARTIST"])

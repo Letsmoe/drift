@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"strings"
 )
 
 const (
@@ -132,8 +133,9 @@ func vorbisComments(tags Tags) []string {
 	if tags.Title != "" {
 		comments = append(comments, "TITLE="+tags.Title)
 	}
-	for _, artist := range tags.Artists {
-		comments = append(comments, "ARTIST="+artist)
+	if len(tags.Artists) > 0 {
+		// One field with every artist: Android's media store keeps only the last of several.
+		comments = append(comments, "ARTIST="+strings.Join(tags.Artists, ", "))
 	}
 	if len(tags.Artists) > 0 {
 		comments = append(comments, "ALBUMARTIST="+tags.Artists[0])
