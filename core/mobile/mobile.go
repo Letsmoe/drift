@@ -79,6 +79,8 @@ type Core struct {
 	releases        *releases.Service
 	releaseListener atomic.Pointer[ReleaseListener]
 
+	unavailableListener atomic.Pointer[UnavailableListener]
+
 	// jamSession is created by the first jam call, with the platform set by then.
 	jamMutex    sync.Mutex
 	jamSession  *jam.Jam
@@ -146,6 +148,7 @@ func (core *Core) openLibrary(dataDir string) {
 	}
 	core.library = lib
 	core.resolver.UseLoudnessMemory(lib)
+	core.watchUnavailable(lib)
 	core.lyrics.UseStore(lib)
 	core.engine = recommend.New(lib, core.innertube, recommend.WithLogger(core.logger))
 	core.previews = preview.NewLocator(lib, core.innertube, core.logger)
