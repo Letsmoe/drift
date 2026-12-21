@@ -24,7 +24,11 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -181,47 +185,65 @@ fun NowPlayingScreen(
         )
     }
 
-    Box(modifier = surface) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp),
+    val playerContent: @Composable ColumnScope.() -> Unit = {
+        NowPlayingTopBar(
+            playContext = playContext,
+            isPanel = isPanel,
+            onClose = onClose,
+            onMore = { showMore = true },
+        )
+        NowPlayingStage(
+            track = entry.track,
+            isLyricsOpen = showLyrics,
+            tint = { coverColor },
+            modifier = Modifier.weight(1f),
         ) {
-            NowPlayingTopBar(
-                playContext = playContext,
-                isPanel = isPanel,
-                onClose = onClose,
-                onMore = { showMore = true },
+            NowPlayingCover(
+                entry = entry,
+                sharedCover = sharedCover,
+                canOpenLyrics = !showLyrics,
+                onOpenLyrics = { showLyrics = true },
             )
-            NowPlayingStage(
-                track = entry.track,
-                isLyricsOpen = showLyrics,
-                tint = { coverColor },
-                modifier = Modifier.weight(1f),
+        }
+        TrackInfoRow(entry = entry, onLeave = onLeave)
+        Spacer(Modifier.height(8.dp))
+        SeekBar()
+        Spacer(Modifier.height(8.dp))
+        TransportControls()
+        Spacer(Modifier.height(12.dp))
+        NowPlayingBottomRow(
+            track = entry.track,
+            isLyricsOpen = showLyrics,
+            onToggleLyrics = { showLyrics = !showLyrics },
+            onOpenQueue = { showQueue = true },
+            onClosePlayer = onLeave,
+        )
+        Spacer(Modifier.height(8.dp))
+    }
+
+    BoxWithConstraints(modifier = surface) {
+        if (isPanel) {
+            // The player fills the panel's first screen; the cards follow when it is scrolled.
+            val playerHeight = maxHeight
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp),
             ) {
-                NowPlayingCover(
-                    entry = entry,
-                    sharedCover = sharedCover,
-                    canOpenLyrics = !showLyrics,
-                    onOpenLyrics = { showLyrics = true },
-                )
+                Column(modifier = Modifier.height(playerHeight), content = playerContent)
+                PlayerPanelCards(track = entry.track, coverColor = coverColor, onOpenQueue = { showQueue = true })
+                Spacer(Modifier.height(24.dp))
             }
-            TrackInfoRow(entry = entry, onLeave = onLeave)
-            Spacer(Modifier.height(8.dp))
-            SeekBar()
-            Spacer(Modifier.height(8.dp))
-            TransportControls()
-            Spacer(Modifier.height(12.dp))
-            NowPlayingBottomRow(
-                track = entry.track,
-                isLyricsOpen = showLyrics,
-                onToggleLyrics = { showLyrics = !showLyrics },
-                onOpenQueue = { showQueue = true },
-                onClosePlayer = onLeave,
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp),
+                content = playerContent,
             )
-            Spacer(Modifier.height(8.dp))
         }
     }
 

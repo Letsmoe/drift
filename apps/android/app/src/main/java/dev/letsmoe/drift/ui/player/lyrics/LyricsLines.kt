@@ -70,9 +70,17 @@ private enum class LinePosition { Past, Active, Upcoming }
  * The lines of [lyrics]. Synced lyrics follow the playing position, highlight the current line and
  * seek when a line is tapped; dragging the list pauses following for a few seconds. Plain lyrics
  * are just scrollable text. Pressing and holding any line calls [onShareLine] with its index.
+ * Without [followsOnly] synced lyrics can also be dragged; with it they only follow the song, so a
+ * drag reaches whatever scrolls around them.
  */
 @Composable
-internal fun LyricsLines(lyrics: Lyrics, tint: Color, onShareLine: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun LyricsLines(
+    lyrics: Lyrics,
+    tint: Color,
+    onShareLine: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    followsOnly: Boolean = false,
+) {
     val player = LocalAppContainer.current.playerController
     val positionMs = player.positionMs.collectAsStateWithLifecycle()
     val activeIndexState = remember(lyrics) {
@@ -96,7 +104,9 @@ internal fun LyricsLines(lyrics: Lyrics, tint: Color, onShareLine: (Int) -> Unit
             }
         }
 
-        LazyColumn(state = listState, modifier = Modifier.fadingEdges()) {
+        // Plain lyrics never follow, so they stay draggable or their later lines could not be read.
+        val isDraggable = !followsOnly || !lyrics.synced
+        LazyColumn(state = listState, userScrollEnabled = isDraggable, modifier = Modifier.fadingEdges()) {
             item { Spacer(Modifier.height(if (lyrics.synced) focusHeight else 24.dp)) }
             itemsIndexed(lyrics.lines) { index, line ->
                 LyricLineRow(
