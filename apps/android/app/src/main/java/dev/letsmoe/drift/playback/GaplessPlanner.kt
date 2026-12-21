@@ -13,7 +13,7 @@ object GaplessPlanner {
     /** The entry that plays after the current one, or null when advancing would not land on another entry. */
     fun nextEntry(state: QueueState): QueueEntry? {
         val nextIndex = CrossfadePlanner.nextIndex(state.entries.size, state.index, state.repeat) { position ->
-            state.entries[position].hidden
+            state.entries[position].isSkipped
         }
         if (nextIndex == null) {
             return null

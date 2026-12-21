@@ -37,6 +37,12 @@ class LyricsPrefetcherTest {
     }
 
     @Test
+    fun anUnavailableNextSongIsSteppedOver() {
+        val queue = state(0, entry("now"), entry("locked").copy(unavailable = true), entry("next"))
+        assertEquals(listOf("now", "next"), videoIds(queue))
+    }
+
+    @Test
     fun episodesHaveNoLyrics() {
         val queue = state(0, entry("now"), entry("talk", kind = ItemKind.Episode))
         assertEquals(listOf("now"), videoIds(queue))
