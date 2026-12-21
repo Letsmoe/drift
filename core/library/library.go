@@ -42,6 +42,11 @@ type Library struct {
 
 	hiddenMutex sync.Mutex
 	hidden      *HiddenSet
+
+	// unavailable maps each remembered unavailable video to when it was checked;
+	// nil until first read.
+	unavailableMutex sync.Mutex
+	unavailable      map[string]time.Time
 }
 
 // Option configures Open.
