@@ -26,6 +26,7 @@ func refusingServer(t *testing.T, status int, refusals int32) (*httptest.Server,
 func clientWithoutRetryPause(baseURL string) *Client {
 	client := NewClient(WithBaseURL(baseURL))
 	client.retryDelays = []time.Duration{0, 0}
+	client.playerRetryDelays = []time.Duration{0, 0, 0}
 	return client
 }
 

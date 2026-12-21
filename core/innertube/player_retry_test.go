@@ -1,6 +1,7 @@
 package innertube
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // botCheckServer answers the first refusals player requests with refusalStatus,
@@ -73,8 +75,47 @@ func TestPlayerGivesUpAfterTheAttemptLimit(t *testing.T) {
 	if !errors.As(err, &playabilityError) || playabilityError.Status != "LOGIN_REQUIRED" {
 		t.Fatalf("err = %v, want the bot check", err)
 	}
-	if len(server.playerVisitorIDs) != playerAttempts {
-		t.Errorf("player requests = %d, want %d", len(server.playerVisitorIDs), playerAttempts)
+	wantRequests := len(defaultPlayerRetryDelays) + 1
+	if len(server.playerVisitorIDs) != wantRequests {
+		t.Errorf("player requests = %d, want %d", len(server.playerVisitorIDs), wantRequests)
+	}
+}
+
+func TestPlayerWaitsBetweenBotCheckRetries(t *testing.T) {
+	server := newBotCheckServer(t, 2, "LOGIN_REQUIRED")
+	client := NewClient(WithBaseURL(server.URL))
+	client.playerRetryDelays = []time.Duration{80 * time.Millisecond, 160 * time.Millisecond}
+
+	started := time.Now()
+	if _, err := client.Player(t.Context(), VisionOS, "dQw4w9WgXcQ"); err != nil {
+		t.Fatalf("player after two bot checks: %v", err)
+	}
+
+	// Each wait is at least half its delay, so two waits take 120 ms at the least.
+	if elapsed := time.Since(started); elapsed < 120*time.Millisecond {
+		t.Errorf("two retries took %v, want them spaced by the configured delays", elapsed)
+	}
+}
+
+func TestPlayerStopsWaitingWhenTheContextEnds(t *testing.T) {
+	server := newBotCheckServer(t, 100, "LOGIN_REQUIRED")
+	client := NewClient(WithBaseURL(server.URL))
+	client.playerRetryDelays = []time.Duration{time.Hour, time.Hour}
+
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	started := time.Now()
+	_, err := client.Player(ctx, VisionOS, "dQw4w9WgXcQ")
+
+	if time.Since(started) > 5*time.Second {
+		t.Fatal("the wait did not stop at the context deadline")
+	}
+	var playabilityError *PlayabilityError
+	if !errors.As(err, &playabilityError) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("err = %v, want the bot check and the deadline", err)
+	}
+	if len(server.playerVisitorIDs) != 1 {
+		t.Errorf("player requests = %d, want 1", len(server.playerVisitorIDs))
 	}
 }
 
