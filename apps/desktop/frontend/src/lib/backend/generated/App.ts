@@ -111,6 +111,10 @@ export function IsSaved(kind: string, id: string): Promise<boolean> {
 	return call('IsSaved', [kind, id]);
 }
 
+export function IsTrackUnavailable(videoID: string): Promise<boolean> {
+	return call('IsTrackUnavailable', [videoID]);
+}
+
 export function LibraryPlaylist(id: string): Promise<library.Playlist> {
 	return call('LibraryPlaylist', [id]);
 }
@@ -426,6 +430,10 @@ export function TogetherState(): Promise<together.State> {
 
 export function TrackGain(videoID: string): Promise<number> {
 	return call('TrackGain', [videoID]);
+}
+
+export function UnavailableVideoIDs(): Promise<string[]> {
+	return call('UnavailableVideoIDs', []);
 }
 
 export function UnblockRecommendation(kind: string, id: string): Promise<void> {

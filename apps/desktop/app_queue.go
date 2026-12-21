@@ -42,6 +42,7 @@ func (app *App) newQueue() *queue.Queue {
 	return queue.New(
 		queue.WithExtender(engineExtender{app: app}),
 		queue.WithRecommender(engineExtender{app: app}),
+		queue.WithUnavailable(app.isUnavailable),
 		queue.WithOnChange(app.emitQueueState),
 		queue.WithLogger(app.logger),
 	)
