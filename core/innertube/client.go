@@ -36,6 +36,9 @@ type Client struct {
 	region   string
 	// retryDelays are the pauses before each retry; one entry per retry.
 	retryDelays []time.Duration
+	// playerRetryDelays are the pauses before each repeat of a player request
+	// answered with a bot check; one entry per repeat.
+	playerRetryDelays []time.Duration
 
 	visitorMutex sync.Mutex
 	visitorData  string
@@ -76,10 +79,11 @@ func WithVisitorData(visitorData string) Option {
 // NewClient creates a client with English/US defaults.
 func NewClient(options ...Option) *Client {
 	client := &Client{
-		httpClient:  &http.Client{Timeout: defaultTimeout},
-		language:    "en",
-		region:      "US",
-		retryDelays: defaultRetryDelays,
+		httpClient:        &http.Client{Timeout: defaultTimeout},
+		language:          "en",
+		region:            "US",
+		retryDelays:       defaultRetryDelays,
+		playerRetryDelays: defaultPlayerRetryDelays,
 	}
 	for _, option := range options {
 		option(client)

@@ -92,14 +92,18 @@ type adaptiveFormat struct {
 	URL           string
 }
 
-// playerAttempts is how often a player request is sent while YouTube answers
-// it with LOGIN_REQUIRED. Anonymous VISIONOS requests get "Sign in to confirm
-// you're not a bot" for about a third of all videos at random, and the same
-// video usually plays on the next request, more often with a fresh visitor ID.
-const playerAttempts = 4
+// defaultPlayerRetryDelays are the pauses before each repeat of a player
+// request that YouTube answered with LOGIN_REQUIRED. Anonymous VISIONOS
+// requests get "Sign in to confirm you're not a bot" for about a third of all
+// videos at random, and the same video usually plays on the next request, more
+// often with a fresh visitor ID. Requests sent back to back all fall into the
+// same short refusal window, so they are spaced out; a song start waits on
+// this, so the total stays at about 3.5 s (at most 5.25 s with the jitter).
+var defaultPlayerRetryDelays = []time.Duration{500 * time.Millisecond, time.Second, 2 * time.Second}
 
-// Player requests the streams of videoID as profile, with a fresh visitor ID
-// after each bot check.
+// Player requests the streams of videoID as profile. After a bot check it
+// waits, then asks again with a fresh visitor ID, once per entry of the
+// client's player retry delays.
 func (client *Client) Player(ctx context.Context, profile Profile, videoID string) (Player, error) {
 	call, err := client.visitorCall(ctx, profile, "player", func(context requestContext) any {
 		return playerRequest{Context: context, VideoID: videoID, ContentCheckOK: true, RacyCheckOK: true}
@@ -109,7 +113,14 @@ func (client *Client) Player(ctx context.Context, profile Profile, videoID strin
 	}
 
 	player, err := client.playerOnce(ctx, profile, call)
-	for attempt := 1; attempt < playerAttempts && isLoginRequired(err) && ctx.Err() == nil; attempt++ {
+	for _, delay := range client.playerRetryDelays {
+		if !isLoginRequired(err) {
+			break
+		}
+		waitErr := waitWithJitter(ctx, delay)
+		if waitErr != nil {
+			return Player{}, errors.Join(err, waitErr)
+		}
 		call = client.withFreshVisitorData(ctx, call)
 		player, err = client.playerOnce(ctx, profile, call)
 	}

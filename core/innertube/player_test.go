@@ -83,7 +83,9 @@ func TestPlayerPlayabilityError(t *testing.T) {
 	server := newFakeServer(t)
 	server.responses["player"] = []byte(`{"playabilityStatus":{"status":"LOGIN_REQUIRED","reason":"Sign in to confirm you're not a bot"}}`)
 
-	_, err := server.client().Player(t.Context(), VisionOS, "UM6Cts99XdA")
+	client := server.client()
+	client.playerRetryDelays = []time.Duration{0, 0, 0}
+	_, err := client.Player(t.Context(), VisionOS, "UM6Cts99XdA")
 
 	var playabilityError *PlayabilityError
 	if !errors.As(err, &playabilityError) || playabilityError.Status != "LOGIN_REQUIRED" {
