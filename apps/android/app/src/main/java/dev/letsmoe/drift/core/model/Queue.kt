@@ -26,7 +26,13 @@ data class QueueEntry(
     val addedBy: String = "",
     /** The song or its artist is hidden: the queue steps over it unless the user picks it. */
     val hidden: Boolean = false,
-)
+    /** YouTube refuses to play the song here (a region lock): the queue steps over it unless the user picks it. */
+    val unavailable: Boolean = false,
+) {
+    /** Whether the queue passes over this entry when it moves on by itself. */
+    val isSkipped: Boolean
+        get() = hidden || unavailable
+}
 
 @Serializable
 data class QueueState(

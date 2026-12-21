@@ -31,6 +31,7 @@ import dev.letsmoe.drift.core.model.Reason
 import dev.letsmoe.drift.core.model.RecommendedItem
 import dev.letsmoe.drift.core.model.RecommendedRow
 import dev.letsmoe.drift.core.model.Track
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.components.DaypartGlyph
 import dev.letsmoe.drift.ui.components.DeepCutGlyph
@@ -173,6 +174,7 @@ fun RecommendedCardRow(
     modifier: Modifier = Modifier,
 ) {
     val playerController = LocalAppContainer.current.playerController
+    val unavailableVideoIds by LocalAppContainer.current.unavailableState.videoIds.collectAsStateWithLifecycle()
     val isDismissed = rememberIsDismissed()
     var menuItem by remember { mutableStateOf<RecommendedItem?>(null) }
     val shownItems = row.items.filter { item -> !isDismissed(item.track) }
@@ -193,6 +195,7 @@ fun RecommendedCardRow(
                 subtitle = item.track.artistNames,
                 thumbnails = item.track.thumbnails,
                 size = cardSizeFor(isFeatured),
+                isUnavailable = item.track.videoId in unavailableVideoIds,
                 modifier = Modifier
                     .moreOfThisPulse(item.track.videoId)
                     .animateItem(

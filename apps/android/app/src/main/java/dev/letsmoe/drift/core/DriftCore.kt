@@ -72,6 +72,7 @@ import dev.letsmoe.drift.mobile.JamPlatform
 import dev.letsmoe.drift.mobile.Listener
 import dev.letsmoe.drift.mobile.Mobile
 import dev.letsmoe.drift.mobile.ReleaseListener
+import dev.letsmoe.drift.mobile.UnavailableListener
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -411,6 +412,22 @@ class DriftCore(dataDirectory: String) {
     }
 
     suspend fun hiddenItems(): HiddenItems = call { DriftJson.decodeFromString(core.hiddenItems()) }
+
+    // Unavailable songs
+
+    /** The videos YouTube refuses to play for this viewer (a region lock), remembered for a week or until one plays again. */
+    suspend fun unavailableVideoIds(): List<String> =
+        call { DriftJson.decodeFromString(core.unavailableVideoIDs()) }
+
+    /** After a playback error: true when the song is region locked rather than the connection failing. */
+    suspend fun isTrackUnavailable(videoId: String): Boolean = call { core.isTrackUnavailable(videoId) }
+
+    /** [onChange] hears the whole set whenever it changes, on a core thread; a later call replaces the listener. */
+    fun listenToUnavailable(onChange: (List<String>) -> Unit) {
+        core.setUnavailableListener(
+            UnavailableListener { videoIdsJson -> onChange(DriftJson.decodeFromString<List<String>>(videoIdsJson)) },
+        )
+    }
 
     suspend fun recommendationSteering(): Steering =
         call { DriftJson.decodeFromString(core.recommendationSteering()) }

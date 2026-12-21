@@ -14,15 +14,18 @@ import dev.letsmoe.drift.ui.icons.DriftIcons
 import dev.letsmoe.drift.ui.navigation.EmphasizedEasing
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
-private const val HIDDEN_ALPHA = 0.45f
+private const val DIMMED_ALPHA = 0.45f
 private const val DIM_MS = 260
 
-/** Fades the content to [HIDDEN_ALPHA] while [isHidden]; the alpha is read in the graphics layer, so it never recomposes. */
-fun Modifier.hiddenDim(isHidden: Boolean): Modifier = composed {
+/**
+ * Fades the content to [DIMMED_ALPHA] while [isDimmed], for songs the queue steps over (hidden or
+ * unavailable); the alpha is read in the graphics layer, so it never recomposes.
+ */
+fun Modifier.dimmed(isDimmed: Boolean): Modifier = composed {
     val alpha by animateFloatAsState(
-        targetValue = if (isHidden) HIDDEN_ALPHA else 1f,
+        targetValue = if (isDimmed) DIMMED_ALPHA else 1f,
         animationSpec = tween(DIM_MS, easing = EmphasizedEasing),
-        label = "hiddenDim",
+        label = "dimmed",
     )
     graphicsLayer { this.alpha = alpha }
 }
@@ -33,6 +36,17 @@ fun HiddenMark(modifier: Modifier = Modifier) {
     Icon(
         imageVector = DriftIcons.Hidden.outline,
         contentDescription = "Hidden",
+        tint = DriftTheme.colors.textMuted,
+        modifier = modifier.size(16.dp),
+    )
+}
+
+/** The small prohibit icon next to a song YouTube will not play in this country. */
+@Composable
+fun UnavailableMark(modifier: Modifier = Modifier) {
+    Icon(
+        imageVector = DriftIcons.Unavailable.outline,
+        contentDescription = "Not available in your country",
         tint = DriftTheme.colors.textMuted,
         modifier = modifier.size(16.dp),
     )

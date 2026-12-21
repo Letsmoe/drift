@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +24,9 @@ import dev.letsmoe.drift.core.model.ItemKind
 import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.components.Cover
 import dev.letsmoe.drift.ui.components.RoundPlayButton
+import dev.letsmoe.drift.ui.components.UnavailableMark
+import dev.letsmoe.drift.ui.components.dimmed
+import dev.letsmoe.drift.unavailable.isUnavailableIn
 import dev.letsmoe.drift.ui.theme.DriftTheme
 
 /** The best match of a search: big cover, title, kind and, for songs and episodes, a play button. */
@@ -32,10 +36,13 @@ fun TopResultCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier
     val currentTrack by playerController.currentTrack.collectAsStateWithLifecycle()
     val isPlayerPlaying by playerController.isPlaying.collectAsStateWithLifecycle()
     val isTrackPlaying = item.track != null && currentTrack?.videoId == item.track.videoId && isPlayerPlaying
+    val unavailableVideoIds by LocalAppContainer.current.unavailableState.videoIds.collectAsStateWithLifecycle()
+    val isUnavailable = item.isUnavailableIn(unavailableVideoIds)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .dimmed(isUnavailable)
             .clip(RoundedCornerShape(20.dp))
             .background(DriftTheme.colors.surfaceRaised)
             .clickable(onClick = onClick)
@@ -51,13 +58,21 @@ fun TopResultCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = topResultSubtitle(item),
-                style = MaterialTheme.typography.bodySmall,
-                color = DriftTheme.colors.textMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (isUnavailable) {
+                    UnavailableMark(modifier = Modifier.size(14.dp))
+                }
+                Text(
+                    text = topResultSubtitle(item),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DriftTheme.colors.textMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (item.track != null) {
             RoundPlayButton(isPlaying = isTrackPlaying, onClick = onClick, size = 48.dp, contentDescription = "Play ${item.title}")

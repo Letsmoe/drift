@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -50,7 +51,9 @@ fun SongTile(
     val playerController = LocalAppContainer.current.playerController
     val currentTrack by playerController.currentTrack.collectAsStateWithLifecycle()
     val isPlaying by playerController.isPlaying.collectAsStateWithLifecycle()
+    val unavailableVideoIds by LocalAppContainer.current.unavailableState.videoIds.collectAsStateWithLifecycle()
     val isCurrent = currentTrack?.videoId == track.videoId
+    val isUnavailable = track.videoId in unavailableVideoIds
     var titleColor = MaterialTheme.colorScheme.onSurface
     if (isCurrent) {
         titleColor = DriftTheme.colors.accent
@@ -63,6 +66,7 @@ fun SongTile(
         modifier = modifier
             .fillMaxWidth()
             .height(tileHeight)
+            .dimmed(isUnavailable)
             .moreOfThisPulse(track.videoId)
             .pressScaleClickable(onClick = onClick, onLongClick = onLongClick, pressedScale = TILE_PRESSED_SCALE)
             .padding(vertical = 6.dp),
@@ -78,13 +82,21 @@ fun SongTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = track.artistNames,
-                style = MaterialTheme.typography.bodySmall,
-                color = DriftTheme.colors.textDim,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (isUnavailable) {
+                    UnavailableMark(modifier = Modifier.size(14.dp))
+                }
+                Text(
+                    text = track.artistNames,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DriftTheme.colors.textDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (reason.isNotEmpty()) {
                 Text(
                     text = reason,

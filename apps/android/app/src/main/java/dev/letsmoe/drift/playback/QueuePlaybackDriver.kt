@@ -64,6 +64,9 @@ class QueuePlaybackDriver(
     /** While the jam's party speaker plays, the schedule drives the player and the queue does not. */
     private var partySuspended = false
 
+    /** Region locked songs skipped since something last played; reset by playback. */
+    private var unavailableSkipsInARow = 0
+
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (!partySuspended && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
@@ -78,6 +81,9 @@ class QueuePlaybackDriver(
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                unavailableSkipsInARow = 0
+            }
             if (!partySuspended && !isPlaying) {
                 reportProgress(completed = false)
                 rememberPosition()
@@ -85,7 +91,8 @@ class QueuePlaybackDriver(
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            fail(error.message ?: "Playback failed")
+            val failedItem = player.currentMediaItem
+            scope.launch { respondToPlayerError(error, failedItem) }
         }
     }
 
@@ -503,6 +510,41 @@ class QueuePlaybackDriver(
         reporter.start(entry, state.context)
         player.seekTo(0)
         player.play()
+    }
+
+    // The core's proxy notes a refusal before it answers the player, so by now it knows whether the song is region locked.
+    private suspend fun respondToPlayerError(error: PlaybackException, failedItem: MediaItem?) {
+        val message = error.message ?: "Playback failed"
+        val videoId = failedItem?.mediaId
+        if (videoId.isNullOrEmpty() || !askIfUnavailable(videoId)) {
+            fail(message)
+            return
+        }
+        if (player.currentMediaItem?.mediaId != videoId) {
+            return
+        }
+        when (PlaybackFailurePlanner.respond(isUnavailable = true, skippedInARow = unavailableSkipsInARow)) {
+            FailureResponse.SkipUnavailable -> skipUnavailable(failedItem)
+            else -> fail(PlaybackFailurePlanner.UNAVAILABLE_ERROR_MESSAGE)
+        }
+    }
+
+    private suspend fun askIfUnavailable(videoId: String): Boolean {
+        try {
+            return core.isTrackUnavailable(videoId)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            return false
+        }
+    }
+
+    private fun skipUnavailable(failedItem: MediaItem) {
+        fail(PlaybackFailurePlanner.UNAVAILABLE_ERROR_MESSAGE)
+        unavailableSkipsInARow += 1
+        val title = failedItem.mediaMetadata.title?.toString().orEmpty()
+        events.notify(PlaybackFailurePlanner.skippedNotice(title))
+        skipToNext()
     }
 
     private fun fail(message: String) {

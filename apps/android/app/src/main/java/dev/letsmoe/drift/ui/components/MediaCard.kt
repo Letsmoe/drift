@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -18,7 +19,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.letsmoe.drift.ui.LocalAppContainer
+import dev.letsmoe.drift.unavailable.isUnavailableIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -35,7 +40,8 @@ val MediaCardSize = 160.dp
 
 /**
  * A square cover with a title and subtitle underneath; the cover is a circle for artists.
- * [onLongClick] adds a long-press with haptic feedback.
+ * [onLongClick] adds a long-press with haptic feedback. A card for a song YouTube will not play
+ * here ([isUnavailable]) is dimmed and marked.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -48,12 +54,14 @@ fun MediaCard(
     circle: Boolean = false,
     size: Dp = MediaCardSize,
     onLongClick: (() -> Unit)? = null,
+    isUnavailable: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val haptics = LocalHapticFeedback.current
     Column(
         modifier = modifier
             .width(size)
+            .dimmed(isUnavailable)
             .pressScale(interactionSource)
             .clip(RoundedCornerShape(12.dp))
             .combinedClickable(
@@ -79,6 +87,9 @@ fun MediaCard(
                 .width(size)
                 .padding(top = 8.dp),
         )
+        if (isUnavailable) {
+            UnavailableMark(modifier = Modifier.padding(top = 2.dp).size(14.dp))
+        }
         if (subtitle.isNotEmpty()) {
             Text(
                 text = subtitle,
@@ -96,7 +107,9 @@ fun MediaCard(
 /** A card for a shelf [Item]; artists get a circle. */
 @Composable
 fun MediaCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = MediaCardSize) {
+    val unavailableVideoIds by LocalAppContainer.current.unavailableState.videoIds.collectAsStateWithLifecycle()
     MediaCard(
+        isUnavailable = item.isUnavailableIn(unavailableVideoIds),
         title = item.title,
         subtitle = item.subtitle,
         thumbnails = item.thumbnails,

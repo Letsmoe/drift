@@ -51,7 +51,7 @@ object CrossfadePlanner {
 
     /**
      * The queue index advancing lands on, or null when it stays. Like the core's queue it steps
-     * over hidden entries (as told by [isHidden], by index) and, on repeat all, wraps around.
+     * over skipped entries, hidden or unavailable (as told by [isHidden], by index) and, on repeat all, wraps around.
      */
     fun nextIndex(entryCount: Int, index: Int, repeat: RepeatMode, isHidden: (Int) -> Boolean = { false }): Int? {
         if (repeat == RepeatMode.One || entryCount < 2 || index < 0) {

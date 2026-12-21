@@ -33,6 +33,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.letsmoe.drift.ui.LocalAppContainer
+import dev.letsmoe.drift.ui.components.showMessage
 import dev.letsmoe.drift.ui.LocalBottomOverlayPadding
 import dev.letsmoe.drift.ui.LocalNavController
 import dev.letsmoe.drift.ui.LocalOpenNowPlaying
@@ -97,6 +98,7 @@ fun AppShell() {
     var shareCardRequest by remember { mutableStateOf<ShareCardRequest?>(null) }
     OpenJamForInvites(navController)
     OpenNewReleasesFromNotification(navController)
+    ShowPlaybackNotices(snackbarHostState)
 
     CompositionLocalProvider(
         LocalNavController provides navController,
@@ -162,6 +164,15 @@ private fun OpenNewReleasesFromNotification(navController: androidx.navigation.N
             navController.openNewReleases()
             releasesState.pageOpened()
         }
+    }
+}
+
+// A song the player skipped on its own, such as one that is region locked, is explained in a snackbar.
+@Composable
+private fun ShowPlaybackNotices(snackbarHostState: SnackbarHostState) {
+    val playbackEvents = LocalAppContainer.current.playbackEvents
+    LaunchedEffect(playbackEvents) {
+        playbackEvents.notices.collect { message -> snackbarHostState.showMessage(message) }
     }
 }
 
