@@ -1,12 +1,34 @@
 package dev.letsmoe.drift.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.navigation.NavHostController
+import dev.letsmoe.drift.ui.player.NowPlayingPresentation
+import dev.letsmoe.drift.ui.player.NowPlayingScreen
+import dev.letsmoe.drift.ui.player.rememberSharedCoverModifier
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -73,12 +95,20 @@ import dev.letsmoe.drift.ui.theme.Canvas
 import dev.letsmoe.drift.ui.theme.LocalArtColors
 import dev.letsmoe.drift.ui.theme.artBackdrop
 
+/** From this window width the player sits beside the pages instead of covering them. */
+private val WideLayoutMinWidth = 840.dp
+private val PlayerPanelWidth = 360.dp
+private val PaneGap = 8.dp
+private val PaneCornerRadius = 24.dp
+private val WideDockMaxWidth = 520.dp
+
 /**
- * The app frame: the NavHost under a floating stack of mini player + tab bar, with the Now
- * Playing screen as an overlay above everything. Screens draw edge to edge; they handle the
- * status bar themselves (top bars use statusBarsPadding) and pad their scrolling content with
- * [LocalBottomOverlayPadding]. The mini player cover and the Now Playing cover are one shared
- * element, so opening the player makes the cover fly up.
+ * The app frame. On a phone: the NavHost under a floating stack of mini player + tab bar, with the
+ * Now Playing screen as an overlay above everything. On a wide window: the same NavHost and dock
+ * in a rounded pane, with Now Playing as a panel beside it that the user can hide. Screens draw
+ * edge to edge; they handle the status bar themselves (top bars use statusBarsPadding) and pad
+ * their scrolling content with [LocalBottomOverlayPadding]. The mini player cover and the Now
+ * Playing cover are one shared element, so opening the player makes the cover fly.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -87,58 +117,159 @@ fun AppShell() {
     val playerController = LocalAppContainer.current.playerController
     val currentTrack by playerController.currentTrack.collectAsStateWithLifecycle()
     var isNowPlayingOpen by rememberSaveable { mutableStateOf(false) }
+    var isPlayerPanelHidden by rememberSaveable { mutableStateOf(false) }
     var overlayHeight by remember { mutableStateOf(0.dp) }
-    val density = LocalDensity.current
-    val isPlayerShown = isNowPlayingOpen && currentTrack != null
     val artColors = rememberNowPlayingArtColors()
     val snackbarHostState = remember { SnackbarHostState() }
-    val selectedTab = selectedTabOf(navController)
-    // Discover plays its own previews, so the queue's mini player would only get in the way there.
-    val isMiniPlayerHidden = isPlayerShown || selectedTab == Tab.Discover
     var shareCardRequest by remember { mutableStateOf<ShareCardRequest?>(null) }
     OpenJamForInvites(navController)
     OpenNewReleasesFromNotification(navController)
     ShowPlaybackNotices(snackbarHostState)
 
-    CompositionLocalProvider(
-        LocalNavController provides navController,
-        LocalOpenNowPlaying provides { isNowPlayingOpen = true },
-        LocalOpenShareCard provides { request -> shareCardRequest = request },
-        LocalSnackbarHostState provides snackbarHostState,
-        LocalBottomOverlayPadding provides overlayHeight,
-        LocalArtColors provides artColors,
-    ) {
-        SharedTransitionLayout {
-            Box(modifier = Modifier.fillMaxSize().background(Canvas)) {
-                AppNavHost(navController)
-                BottomDock(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { size -> overlayHeight = with(density) { size.height.toDp() } },
-                ) {
-                    MiniPlayer(
-                        isVisible = !isMiniPlayerHidden,
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        onOpen = { isNowPlayingOpen = true },
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Canvas)) {
+        val isWide = maxWidth >= WideLayoutMinWidth
+        val openPlayer = {
+            isNowPlayingOpen = true
+            isPlayerPanelHidden = false
+        }
+        CompositionLocalProvider(
+            LocalNavController provides navController,
+            LocalOpenNowPlaying provides openPlayer,
+            LocalOpenShareCard provides { request -> shareCardRequest = request },
+            LocalSnackbarHostState provides snackbarHostState,
+            LocalBottomOverlayPadding provides overlayHeight,
+            LocalArtColors provides artColors,
+        ) {
+            SharedTransitionLayout {
+                val frame = ShellFrame(
+                    navController = navController,
+                    snackbarHostState = snackbarHostState,
+                    sharedTransitionScope = this,
+                    onDockHeight = { height -> overlayHeight = height },
+                    onOpenPlayer = openPlayer,
+                )
+                if (isWide) {
+                    WideFrame(
+                        frame = frame,
+                        isPanelShown = currentTrack != null && !isPlayerPanelHidden,
+                        onHidePanel = { isPlayerPanelHidden = true },
                     )
-                    FloatingNavBar(
-                        selectedTab = selectedTab,
-                        onSelect = { tab -> navController.switchToTab(tab.route) },
+                } else {
+                    PhoneFrame(
+                        frame = frame,
+                        isPlayerShown = isNowPlayingOpen && currentTrack != null,
+                        onClosePlayer = { isNowPlayingOpen = false },
                     )
                 }
-                NowPlayingOverlay(
-                    isOpen = isPlayerShown,
-                    sharedTransitionScope = this@SharedTransitionLayout,
-                    onClose = { isNowPlayingOpen = false },
-                )
                 ShareCardHost(request = shareCardRequest, onClose = { shareCardRequest = null })
-                AppSnackbarHost(
-                    hostState = snackbarHostState,
-                    isPlayerShown = isPlayerShown,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
             }
         }
+    }
+}
+
+/** What both frames are built from. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+private class ShellFrame(
+    val navController: NavHostController,
+    val snackbarHostState: SnackbarHostState,
+    val sharedTransitionScope: SharedTransitionScope,
+    val onDockHeight: (Dp) -> Unit,
+    val onOpenPlayer: () -> Unit,
+)
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun PhoneFrame(frame: ShellFrame, isPlayerShown: Boolean, onClosePlayer: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        AppNavHost(frame.navController)
+        Dock(frame = frame, isMiniPlayerAllowed = !isPlayerShown, modifier = Modifier.align(Alignment.BottomCenter))
+        NowPlayingOverlay(
+            isOpen = isPlayerShown,
+            sharedTransitionScope = frame.sharedTransitionScope,
+            onClose = onClosePlayer,
+        )
+        AppSnackbarHost(
+            hostState = frame.snackbarHostState,
+            isPlayerShown = isPlayerShown,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+// The pages in a rounded pane, the player panel beside it. Both sit inside the system bars, so
+// the insets are consumed here and the screens' own status bar padding comes out as zero.
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun WideFrame(frame: ShellFrame, isPanelShown: Boolean, onHidePanel: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(PaneGap),
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(PaneCornerRadius)),
+        ) {
+            AppNavHost(frame.navController)
+            Dock(
+                frame = frame,
+                isMiniPlayerAllowed = !isPanelShown,
+                modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = WideDockMaxWidth),
+            )
+            AppSnackbarHost(
+                hostState = frame.snackbarHostState,
+                isPlayerShown = false,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+        PlayerPanel(frame = frame, isShown = isPanelShown, onHide = onHidePanel)
+    }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun PlayerPanel(frame: ShellFrame, isShown: Boolean, onHide: () -> Unit) {
+    AnimatedVisibility(
+        visible = isShown,
+        enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
+        exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut(),
+    ) {
+        val sharedCover = rememberSharedCoverModifier(frame.sharedTransitionScope, this)
+        NowPlayingScreen(
+            onClose = onHide,
+            sharedCover = sharedCover,
+            presentation = NowPlayingPresentation.Panel,
+            modifier = Modifier
+                .padding(start = PaneGap)
+                .width(PlayerPanelWidth)
+                .fillMaxHeight(),
+        )
+    }
+}
+
+// The floating mini player and tab bar. Discover plays its own previews, so the queue's mini
+// player would only get in the way there.
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun Dock(frame: ShellFrame, isMiniPlayerAllowed: Boolean, modifier: Modifier) {
+    val density = LocalDensity.current
+    val selectedTab = selectedTabOf(frame.navController)
+    BottomDock(
+        modifier = modifier.onSizeChanged { size -> frame.onDockHeight(with(density) { size.height.toDp() }) },
+    ) {
+        MiniPlayer(
+            isVisible = isMiniPlayerAllowed && selectedTab != Tab.Discover,
+            sharedTransitionScope = frame.sharedTransitionScope,
+            onOpen = frame.onOpenPlayer,
+        )
+        FloatingNavBar(
+            selectedTab = selectedTab,
+            onSelect = { tab -> frame.navController.switchToTab(tab.route) },
+        )
     }
 }
 
