@@ -158,5 +158,6 @@ private fun DownloadsSection(settings: SettingsStore) {
             isChecked = downloadOnlyOnWifi,
             onCheckedChange = settings::setDownloadOnlyOnWifi,
         )
+        DownloadLocationRows()
     }
 }
