@@ -1,7 +1,9 @@
 package dev.letsmoe.drift.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.foundation.background
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
@@ -221,8 +223,25 @@ fun NowPlayingScreen(
         Spacer(Modifier.height(8.dp))
     }
 
+    val onAddSongs = {
+        showQueue = false
+        onLeave()
+        navController.openSearchForJam()
+    }
+
     BoxWithConstraints(modifier = surface) {
-        if (isPanel) {
+        if (isPanel && showQueue) {
+            BackHandler { showQueue = false }
+            QueueContent(
+                onDismiss = { showQueue = false },
+                onAddSongs = onAddSongs,
+                onBack = { showQueue = false },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(top = 8.dp),
+            )
+        } else if (isPanel) {
             // The player fills the panel's first screen; the cards follow when it is scrolled.
             val playerHeight = maxHeight
             Column(
@@ -247,15 +266,8 @@ fun NowPlayingScreen(
         }
     }
 
-    if (showQueue) {
-        QueueSheet(
-            onDismiss = { showQueue = false },
-            onAddSongs = {
-                showQueue = false
-                onLeave()
-                navController.openSearchForJam()
-            },
-        )
+    if (showQueue && !isPanel) {
+        QueueSheet(onDismiss = { showQueue = false }, onAddSongs = onAddSongs)
     }
     if (showMore) {
         MoreSheet(entry = entry, onDismiss = { showMore = false }, onLeave = onLeave)
