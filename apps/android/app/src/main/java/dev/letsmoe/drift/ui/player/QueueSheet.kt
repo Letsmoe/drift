@@ -60,7 +60,8 @@ import dev.letsmoe.drift.ui.LocalAppContainer
 import dev.letsmoe.drift.ui.components.AddedByAvatar
 import dev.letsmoe.drift.ui.components.Cover
 import dev.letsmoe.drift.ui.components.HiddenMark
-import dev.letsmoe.drift.ui.components.hiddenDim
+import dev.letsmoe.drift.ui.components.UnavailableMark
+import dev.letsmoe.drift.ui.components.dimmed
 import dev.letsmoe.drift.ui.components.PlayingIndicator
 import dev.letsmoe.drift.ui.components.SteerSheet
 import dev.letsmoe.drift.ui.components.TrackActionSheet
@@ -401,7 +402,7 @@ private fun UpcomingRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(lerp(surface, liftedSurface, lift))
-                    .hiddenDim(entry.hidden)
+                    .dimmed(entry.isSkipped)
                     .combinedClickable(
                         onClick = onJump,
                         onLongClick = {
@@ -417,6 +418,9 @@ private fun UpcomingRow(
                 EntryText(entry, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
                 if (entry.hidden) {
                     HiddenMark()
+                }
+                if (entry.unavailable) {
+                    UnavailableMark()
                 }
                 AddedByAvatar(entry)
                 if (QueueGesture.Reorder in gestures) {

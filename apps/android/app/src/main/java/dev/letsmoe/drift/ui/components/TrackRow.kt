@@ -80,12 +80,14 @@ fun TrackRow(
     val likedVideoIds by container.libraryState.likedVideoIds.collectAsStateWithLifecycle()
     val downloadState by rememberDownloadState(track.videoId)
     val hiddenItems by container.hiddenState.items.collectAsStateWithLifecycle()
+    val unavailableVideoIds by container.unavailableState.videoIds.collectAsStateWithLifecycle()
     var showActions by remember { mutableStateOf(false) }
     var showPlaylistPicker by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
 
     val isCurrent = currentTrack?.videoId == track.videoId
     val isHidden = kind != ItemKind.Episode && hiddenItems.hides(track)
+    val isUnavailable = kind != ItemKind.Episode && track.videoId in unavailableVideoIds
     val titleColor = if (isCurrent) DriftTheme.colors.accent else MaterialTheme.colorScheme.onSurface
 
     SwipeToSaveRow(onSave = { showPlaylistPicker = true }, enabled = swipeToSave) {
@@ -93,7 +95,7 @@ fun TrackRow(
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
-                .hiddenDim(isHidden)
+                .dimmed(isHidden || isUnavailable)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = longClickAction(longPressOpensActions) {
@@ -122,6 +124,7 @@ fun TrackRow(
                 TrackSubtitleLine(
                     subtitle = subtitle,
                     isHidden = isHidden,
+                    isUnavailable = isUnavailable,
                     isLiked = track.videoId in likedVideoIds,
                     downloadState = downloadState,
                 )
@@ -164,12 +167,18 @@ private fun longClickAction(enabled: Boolean, action: () -> Unit): (() -> Unit)?
 private val subtitleMarkSize = 14.dp
 
 /**
- * The subtitle with the row's status marks (hidden, liked, downloaded) in front of it, so they
- * take no width from the title.
+ * The subtitle with the row's status marks (hidden, unavailable, liked, downloaded) in front of it,
+ * so they take no width from the title.
  */
 @Composable
-private fun TrackSubtitleLine(subtitle: String, isHidden: Boolean, isLiked: Boolean, downloadState: DownloadState) {
-    val hasMarks = isHidden || isLiked || downloadState != DownloadState.None
+private fun TrackSubtitleLine(
+    subtitle: String,
+    isHidden: Boolean,
+    isUnavailable: Boolean,
+    isLiked: Boolean,
+    downloadState: DownloadState,
+) {
+    val hasMarks = isHidden || isUnavailable || isLiked || downloadState != DownloadState.None
     if (subtitle.isEmpty() && !hasMarks) {
         return
     }
@@ -180,6 +189,9 @@ private fun TrackSubtitleLine(subtitle: String, isHidden: Boolean, isLiked: Bool
     ) {
         if (isHidden) {
             HiddenMark(modifier = Modifier.size(subtitleMarkSize))
+        }
+        if (isUnavailable) {
+            UnavailableMark(modifier = Modifier.size(subtitleMarkSize))
         }
         if (isLiked) {
             Icon(

@@ -26,6 +26,8 @@ import com.adamglin.phosphoricons.fill.Compass as FillCompass
 import com.adamglin.phosphoricons.regular.Compass as RegularCompass
 import com.adamglin.phosphoricons.fill.Clock as FillClock
 import com.adamglin.phosphoricons.regular.Clock as RegularClock
+import com.adamglin.phosphoricons.fill.Prohibit as FillProhibit
+import com.adamglin.phosphoricons.regular.Prohibit as RegularProhibit
 import com.adamglin.phosphoricons.fill.EyeSlash as FillEyeslash
 import com.adamglin.phosphoricons.regular.EyeSlash as RegularEyeslash
 import com.adamglin.phosphoricons.fill.Disc as FillDisc
@@ -168,6 +170,7 @@ object DriftIcons {
     val ThumbsDown = DriftIcon(PhosphorIcons.Regular.RegularThumbsdown, PhosphorIcons.Fill.FillThumbsdown)
     val Steer = DriftIcon(PhosphorIcons.Regular.RegularSlidershorizontal, PhosphorIcons.Fill.FillSlidershorizontal)
     val Hidden = DriftIcon(PhosphorIcons.Regular.RegularEyeslash, PhosphorIcons.Fill.FillEyeslash)
+    val Unavailable = DriftIcon(PhosphorIcons.Regular.RegularProhibit, PhosphorIcons.Fill.FillProhibit)
     val Sparkle = DriftIcon(PhosphorIcons.Regular.RegularSparkle, PhosphorIcons.Fill.FillSparkle)
     val Calendar = DriftIcon(PhosphorIcons.Regular.RegularCalendarblank, PhosphorIcons.Fill.FillCalendarblank)
     val Equalizer = DriftIcon(PhosphorIcons.Regular.RegularEqualizer, PhosphorIcons.Fill.FillEqualizer)
