@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -197,7 +199,9 @@ private fun PhoneFrame(frame: ShellFrame, isPlayerShown: Boolean, onClosePlayer:
 }
 
 // The pages in a rounded pane, the player panel beside it. Both sit inside the system bars, so
-// the insets are consumed here and the screens' own status bar padding comes out as zero.
+// those insets are consumed here and the screens' own status bar padding comes out as zero. The
+// keyboard is left out: it covers both panes like it covers a phone screen, instead of squashing
+// the panel into the space above it, and pages that need to clear it still see its inset.
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun WideFrame(frame: ShellFrame, isPanelShown: Boolean, onHidePanel: () -> Unit) {
@@ -205,7 +209,7 @@ private fun WideFrame(frame: ShellFrame, isPanelShown: Boolean, onHidePanel: () 
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
             .padding(PaneGap),
     ) {
         Box(
