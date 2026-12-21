@@ -78,7 +78,10 @@ func (storage *publicStorage) prepare(song Song) preparedFile {
 	if err == nil {
 		return preparedFile{path: tagged.path, mimeType: tagged.mimeType, extension: tagged.extension, temporary: true}
 	}
-	storage.logger.Warn("download: kept without tags", "videoId", song.Track.VideoID, "error", err)
+	if mediaType(song.MimeType) != "audio/ogg" {
+		// An Ogg file here was remuxed and tagged before; it moves between places as it is.
+		storage.logger.Warn("download: kept without tags", "videoId", song.Track.VideoID, "error", err)
+	}
 	return preparedFile{path: song.SourcePath, mimeType: song.MimeType, extension: audioExtension(song.MimeType)}
 }
 
